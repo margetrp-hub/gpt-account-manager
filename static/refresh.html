@@ -1,14 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GPT账号管理助手 - 凭证刷新</title>
+  <link rel="stylesheet" href="/vendor/ai-design-system/tokens.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
   <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/user-settings.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/engine-runtime.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/app-shell.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/ux-enhancements.js?v={{APP_VERSION}}" defer></script>
   <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
 </head>
 <body data-app-section="core" data-app-current="refresh">
@@ -93,6 +99,7 @@
               <button id="cleanFailed" class="ghost danger" type="button">清理失败</button>
               <button id="exportCpa" type="button">下载 CPA JSON</button>
               <button id="exportSub2" type="button">下载 sub2 JSON</button>
+              <button id="pushRefreshPoolBtn" type="button">一键推池</button>
               <button id="clearQueue" class="ghost danger" type="button">清空队列</button>
             </div>
           </div>

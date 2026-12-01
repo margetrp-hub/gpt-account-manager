@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.2.0
+
+- **消费 `AI-Design-System` 0.7.0 统一设计语言**：引入 `@ai-design-system/tokens` 与 `@ai-design-system/styles`（`tokens.css` / `core.css` / `languages.css` / `effects.css`）并与 Glacier Liquid Glass 2.2 桥接，新增基于 `--ui-spot-x` / `--ui-spot-y` 的 1px 指针追踪光学边缘微光，全站统一弹窗与 `Esc` 关闭、紧凑/标准密度及字号实时缩放。
+- **新增统一双栏设置中心（`/settings.html`）**：集中管理外观（深浅色/色板/密度/字号/光学微光）、双引擎切换与本机探活、iCloud / CFMail 一键建址凭据、个人推池目标预设与 AES-256-GCM 口令加密备份。
+- **新增「一键测活诊断条」与「一键推池」**：邮箱管理页（`/mailboxes.html`）支持 4 并发一键测活与 4 格健康分桶过滤（`存活可用` / `需切本机` / `授权/配置异常` / `待测活`）；邮箱管理页与凭证刷新页（`/refresh.html`）支持一键推池（CPA Auth JSON、Sub2API、reg-factory 邮箱池、TXT/Webhook）或零配置一键复制，双引擎后端新增 `POST /client-api/pool/push` 与 `POST /client-api/mail/provision`。
+- **新增「极速查码条」与邮箱导入预设芯片**：收件箱（`/`）顶部新增最近验证码一键复制卡片条、登录链接直达按钮、封禁邮件提醒与 3 步上手引导卡；导入弹窗内置 8 枚一键预设芯片（Outlook、CFMail、iCloud 分享链接、iCloud API、外部接码 API、Gmail、QQ、163）并修复 URL-only 分享链接预检误报。
+- **WebCrypto 口令加密备份**：`local-store.js` 新增 PBKDF2-SHA256 + AES-256-GCM 加解密导出与自动识别加密文件解密导入。
+
 ## 2.1.0
 
 - **L1 Cloudflare Workers 一键免费云端引擎**：新增 `wrangler.jsonc` 与 `worker/` 无状态路由，支持 `Deploy to Cloudflare` 一键免费部署；群友所有账号、邮件缓存与统计数据全部保存在浏览器 `IndexedDB`（`gam_local_mail_v1`）与 `localStorage`，零服务端存库；支持环境变量配置顶部引流位（`GROUP_URL`、`DOCS_URL`、`RELAY_URL`、`STORE_URL`、`PUBLIC_POOL_URL`）与可关闭公告条（`ANNOUNCEMENT`）。

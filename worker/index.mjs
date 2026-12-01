@@ -1,7 +1,8 @@
 import { handleCpaRoute } from "./cpa.mjs";
-import { handleFetch, syncTempJwts } from "./mail.mjs";
+import { handleFetch, provisionMailbox, syncTempJwts } from "./mail.mjs";
 import { WorkerEngineError, coerceText, normalizeBaseUrl } from "./normalize.mjs";
 import { handlePhoneRoute } from "./phone.mjs";
+import { handlePoolPush } from "./pool.mjs";
 
 const REMOVED_EXACT = new Set([
   "/admin",
@@ -37,6 +38,7 @@ const HTML_ALIASES = {
   "/refresh": "/refresh.html",
   "/converter": "/converter.html",
   "/dashboard": "/dashboard.html",
+  "/settings": "/settings.html",
 };
 
 const CLOUD_CAPABILITIES = [
@@ -48,6 +50,8 @@ const CLOUD_CAPABILITIES = [
   "cpa-remote",
   "phone",
   "converter",
+  "pool-push",
+  "mail-provision",
 ];
 
 function jsonResponse(payload, status = 200) {
@@ -81,7 +85,7 @@ function buildTopLinks(env = {}) {
 function publicConfigPayload(env = {}) {
   return {
     title: coerceText(env.APP_TITLE) || "GPT账号管理助手",
-    version: coerceText(env.APP_VERSION) || "2.1.0",
+    version: coerceText(env.APP_VERSION) || "2.2.0",
     mode: "personal",
     engine: "cloudflare",
     capabilities: [...CLOUD_CAPABILITIES],
@@ -103,7 +107,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const normalized = path.toLowerCase().replace(/\/+$/, "") || "/";
-    const version = coerceText(env?.APP_VERSION) || "2.1.0";
+    const version = coerceText(env?.APP_VERSION) || "2.2.0";
 
     if (REMOVED_EXACT.has(normalized) || REMOVED_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
       return new Response("Not Found", { status: 404 });
@@ -142,6 +146,12 @@ export default {
         }
         if (request.method === "POST" && path === "/client-api/temp-addresses/sync-jwts") {
           return jsonResponse(await syncTempJwts(await readJsonBody(request)));
+        }
+        if (request.method === "POST" && path === "/client-api/mail/provision") {
+          return jsonResponse(await provisionMailbox(await readJsonBody(request), env));
+        }
+        if (request.method === "POST" && path === "/client-api/pool/push") {
+          return jsonResponse(await handlePoolPush(await readJsonBody(request)));
         }
         if (request.method === "POST" && path.startsWith("/client-api/cpa/")) {
           return jsonResponse(await handleCpaRoute(path, await readJsonBody(request)));

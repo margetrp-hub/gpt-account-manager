@@ -74,7 +74,7 @@ class HttpHandlersTests(unittest.TestCase):
     def make_handlers(self):
         self.cpa = DummyCpaHandlers()
         return HttpHandlers(
-            app_version="2.1.0",
+            app_version="2.2.0",
             public_app_title="GPT账号管理助手",
             static_dir=__import__("pathlib").Path("/static"),
             cpa_http_handlers=self.cpa,
@@ -104,6 +104,8 @@ class HttpHandlersTests(unittest.TestCase):
             phone_provider_balance=lambda payload: {"balance": "12.50", "payload": payload},
             phone_provider_active_activations=lambda payload: {"items": [], "payload": payload},
             phone_provider_activation_action=lambda payload: {"action": "resend", "payload": payload},
+            push_items_to_pool=lambda payload: {"success": True, "pushed": len(payload.get("items", [])), "payload": payload},
+            provision_mailbox_address=lambda payload: {"success": True, "provider": payload.get("provider", "icloud")},
         )
 
     def test_healthz_get_returns_personal_mode(self):
@@ -116,11 +118,13 @@ class HttpHandlersTests(unittest.TestCase):
         self.assertEqual(status, HTTPStatus.OK)
         self.assertEqual(payload["ok"], True)
         self.assertEqual(payload["app"], "gpt-account-manager")
-        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["version"], "2.2.0")
         self.assertEqual(payload["mode"], "personal")
         self.assertEqual(payload["engine"], "local")
         self.assertIn("icloud-api", payload["capabilities"])
         self.assertIn("external-api", payload["capabilities"])
+        self.assertIn("pool-push", payload["capabilities"])
+        self.assertIn("mail-provision", payload["capabilities"])
 
     def test_public_config_get_returns_personal_payload(self):
         handlers = self.make_handlers()
@@ -131,13 +135,29 @@ class HttpHandlersTests(unittest.TestCase):
         payload, status = handler.sent[0]
         self.assertEqual(status, HTTPStatus.OK)
         self.assertEqual(payload["title"], "GPT账号管理助手")
-        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["version"], "2.2.0")
         self.assertEqual(payload["mode"], "personal")
         self.assertEqual(payload["engine"], "local")
         self.assertEqual(payload["announcement"], "")
         self.assertEqual(payload["top_links"], [])
         self.assertIn("releases/latest", payload["portable_download_url"])
         self.assertIn("icloud-api", payload["capabilities"])
+
+    def test_settings_alias_and_pool_provision_routes(self):
+        handlers = self.make_handlers()
+        settings_get = DummyHandler(path="/settings")
+        handlers.handle_get(settings_get)
+        self.assertTrue(any(p.endswith("settings.html") for p in settings_get.static_files))
+
+        push_post = DummyHandler(path="/client-api/pool/push", payload={"items": [{"email": "a@example.com"}]})
+        handlers.handle_post(push_post)
+        self.assertEqual(push_post.sent[0][1], HTTPStatus.OK)
+        self.assertEqual(push_post.sent[0][0]["pushed"], 1)
+
+        provision_post = DummyHandler(path="/client-api/mail/provision", payload={"provider": "cfmail"})
+        handlers.handle_post(provision_post)
+        self.assertEqual(provision_post.sent[0][1], HTTPStatus.OK)
+        self.assertEqual(provision_post.sent[0][0]["provider"], "cfmail")
 
     def test_handler_options_returns_cors_and_private_network_headers(self):
         import server

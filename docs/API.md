@@ -1,10 +1,10 @@
 # GPT账号管理助手客户端接口说明
 
-`2.1.0` 双引擎个人轻量版继续仅保留浏览器前端自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
+`2.2.0` 双引擎个人轻量版继续仅保留浏览器前端自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
 
 ## 健康检查与基础配置
 
-- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.1.0", "mode": "personal", "engine": "local" | "cloudflare", "capabilities": [...]}`。
+- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.2.0", "mode": "personal", "engine": "local" | "cloudflare", "capabilities": [...]}`（含 `pool-push`、`mail-provision`）。
 - `GET /public-config`：返回 `title`、`version`、`mode`、`engine`（`"local"` 或 `"cloudflare"`）、`capabilities`、`announcement`、`top_links` 与 `portable_download_url`。
 
 ## 双引擎、CORS 与 `requires_local_engine`
@@ -33,3 +33,5 @@
 - `GET /client-api/dashboard-stats`：仪表盘聚合统计。
 - `POST /client-api/proxy/check`：代理出口检测。
 - `POST /client-api/phone-code/poll`、`POST /client-api/phone-provider/*`：长效接码平台余额、订单同步与取码。
+- `POST /client-api/pool/push`：一键推池（支持 CPA `/v0/management/auth-files`、Sub2API、reg-factory 邮箱池及自定义 Webhook；云端 Worker 拦截私网并返回 `requires_local_engine`）。
+- `POST /client-api/mail/provision`：一键申请新临时邮箱（支持 iCloud API `type=icloud|icloud-code` + 分享链接返回，及 CFMail `/api/new_address` / `/admin/new_address`）。

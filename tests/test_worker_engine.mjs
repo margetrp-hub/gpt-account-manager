@@ -5,7 +5,7 @@ import worker from "../worker/index.mjs";
 
 function makeEnv(extra = {}) {
   return {
-    APP_VERSION: "2.1.0",
+    APP_VERSION: "2.2.0",
     APP_TITLE: "GPT账号管理助手",
     ANNOUNCEMENT: "免费双引擎公测中",
     GROUP_LABEL: "交流群",
@@ -22,6 +22,12 @@ function makeEnv(extra = {}) {
             headers: { "Content-Type": "text/html" },
           });
         }
+        if (pathname === "/settings.html") {
+          return new Response("<html><title>Settings {{APP_VERSION}}</title></html>", {
+            status: 200,
+            headers: { "Content-Type": "text/html" },
+          });
+        }
         return new Response("static asset", { status: 200 });
       },
     },
@@ -29,17 +35,23 @@ function makeEnv(extra = {}) {
   };
 }
 
-test("worker serves healthz, public-config, HTML version injection, and blocks removed admin routes", async () => {
+test("worker serves healthz, public-config, HTML version injection, /settings route, and blocks removed admin routes", async () => {
   const env = makeEnv();
 
   const healthRes = await worker.fetch(new Request("https://demo.workers.dev/healthz"), env);
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.version, "2.1.0");
+  assert.equal(health.version, "2.2.0");
   assert.equal(health.mode, "personal");
   assert.equal(health.engine, "cloudflare");
   assert.ok(health.capabilities.includes("icloud-api"));
+  assert.ok(health.capabilities.includes("pool-push"));
+  assert.ok(health.capabilities.includes("mail-provision"));
+
+  const settingsRes = await worker.fetch(new Request("https://demo.workers.dev/settings"), env);
+  assert.equal(settingsRes.status, 200);
+  assert.equal(await settingsRes.text(), "<html><title>Settings 2.2.0</title></html>");
 
   const cfgRes = await worker.fetch(new Request("https://demo.workers.dev/public-config"), env);
   assert.equal(cfgRes.status, 200);
@@ -50,7 +62,7 @@ test("worker serves healthz, public-config, HTML version injection, and blocks r
 
   const htmlRes = await worker.fetch(new Request("https://demo.workers.dev/"), env);
   assert.equal(htmlRes.status, 200);
-  assert.equal(await htmlRes.text(), "<html><title>2.1.0</title></html>");
+  assert.equal(await htmlRes.text(), "<html><title>2.2.0</title></html>");
 
   for (const removed of ["/admin.html", "/admin-api/extract-jwts", "/api/messages", "/auth/login"]) {
     const res = await worker.fetch(new Request(`https://demo.workers.dev${removed}`), env);
@@ -222,6 +234,102 @@ test("worker forwards phone-provider balance and public CPA scan-401", async () 
     const cpaBody = await cpaRes.json();
     assert.equal(cpaBody.success, true);
     assert.equal(cpaBody.total, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("worker supports /client-api/pool/push (public OK & private SSRF blocked) and /client-api/mail/provision", async () => {
+  const env = makeEnv();
+  const ssrfPushRes = await worker.fetch(
+    new Request("https://demo.workers.dev/client-api/pool/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        target_type: "cpa",
+        endpoint: "http://127.0.0.1:8317",
+        token: "k1",
+        items: [{ email: "u@example.com", auth_file: { access_token: "at" } }],
+      }),
+    }),
+    env,
+  );
+  assert.equal(ssrfPushRes.status, 400);
+  const ssrfPushBody = await ssrfPushRes.json();
+  assert.equal(ssrfPushBody.error_code, "requires_local_engine");
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = typeof input === "string" ? input : input.url;
+    if (url.startsWith("https://pool.public.example/import")) {
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    if (url.startsWith("https://icloud-api.public.example/api/user/email")) {
+      return new Response(JSON.stringify({
+        code: 1,
+        data: { email: "newic@icloud.com", share_token: "shr-1" },
+      }), { status: 200 });
+    }
+    if (url === "https://cfmail.public.example/api/new_address") {
+      return new Response(JSON.stringify({
+        address: "newcf@temp.example.com",
+        jwt: "jwt-cf-1",
+      }), { status: 200 });
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  };
+
+  try {
+    const pushRes = await worker.fetch(
+      new Request("https://demo.workers.dev/client-api/pool/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_type: "reg-pool",
+          payload_format: "reg-pool",
+          endpoint: "https://pool.public.example/import",
+          items: [{ email: "a@outlook.com", source: "microsoft", password: "p", client_id: "c", refresh_token: "r" }],
+        }),
+      }),
+      env,
+    );
+    assert.equal(pushRes.status, 200);
+    const pushBody = await pushRes.json();
+    assert.equal(pushBody.success, true);
+    assert.equal(pushBody.pushed, 1);
+
+    const icRes = await worker.fetch(
+      new Request("https://demo.workers.dev/client-api/mail/provision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "icloud",
+          base_url: "https://icloud-api.public.example",
+          api_key: "key-1",
+        }),
+      }),
+      env,
+    );
+    assert.equal(icRes.status, 200);
+    const icBody = await icRes.json();
+    assert.equal(icBody.account.email, "newic@icloud.com");
+    assert.equal(icBody.account.imap_host, "https://icloud-api.public.example/api/share/shr-1");
+
+    const cfRes = await worker.fetch(
+      new Request("https://demo.workers.dev/client-api/mail/provision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "cfmail",
+          base_url: "https://cfmail.public.example",
+        }),
+      }),
+      env,
+    );
+    assert.equal(cfRes.status, 200);
+    const cfBody = await cfRes.json();
+    assert.equal(cfBody.account.email, "newcf@temp.example.com");
+    assert.equal(cfBody.account.jwt, "jwt-cf-1");
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -206,6 +206,7 @@ const els = {
   cleanFailed: document.querySelector("#cleanFailed"),
   exportCpa: document.querySelector("#exportCpa"),
   exportSub2: document.querySelector("#exportSub2"),
+  pushPoolBtn: document.querySelector("#pushRefreshPoolBtn"),
   clearQueue: document.querySelector("#clearQueue"),
   useProxy: document.querySelector("#useProxy"),
   proxyUrl: document.querySelector("#proxyUrl"),
@@ -3593,6 +3594,29 @@ document.querySelectorAll("[data-queue-filter]").forEach((button) => {
 });
 els.exportCpa.addEventListener("click", () => exportResults("cpa"));
 els.exportSub2.addEventListener("click", () => exportResults("sub2"));
+els.pushPoolBtn?.addEventListener("click", async () => {
+  const selected = selectedQueueRows({ fallback: "filtered" });
+  let items = selected
+    .map((row) => ({ email: row.email, name: row.name || row.email, auth_file: row.auth_file }))
+    .filter((item) => item.auth_file);
+  if (!items.length) {
+    const saved = await savedRefreshRows();
+    items = saved.map((entry) => ({
+      email: entry.row?.email || entry.authFile?.email || "",
+      name: entry.row?.name || entry.row?.email || entry.authFile?.email || "",
+      auth_file: entry.authFile,
+    }));
+  }
+  if (!items.length) {
+    toast("还没有可推送的刷新结果（请先执行凭证刷新）");
+    return;
+  }
+  window.GAM?.ux?.openPoolPushModal?.({
+    mode: "cpa",
+    items,
+    title: `准备推送 ${items.length} 条已刷新 Auth JSON 到个人 CPA / Sub2API / Webhook 目标池。`,
+  });
+});
 if (els.syncTempCredentials) {
   els.syncTempCredentials.addEventListener("click", syncTempCredentialsForQueue);
 }

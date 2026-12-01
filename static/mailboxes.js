@@ -82,6 +82,8 @@ const els = {
   copySelected: document.querySelector("#copySelectedMailboxes"),
   groupSelected: document.querySelector("#groupSelectedMailboxes"),
   verifySelected: document.querySelector("#verifySelectedMailboxes"),
+  pushPoolBtn: document.querySelector("#pushSelectedPoolBtn"),
+  healthStrip: document.querySelector("#mailboxHealthStrip"),
   enqueueSelected: document.querySelector("#enqueueSelectedMailboxes"),
   exportBtn: document.querySelector("#exportMailboxesBtn"),
   exportBackupBtn: document.querySelector("#exportMailboxBackupBtn"),
@@ -149,6 +151,7 @@ const state = {
   selected: new Set(),
   page: 1,
   sourceView: "all",
+  healthFilter: "all",
   syncRequestId: 0,
   filteredCacheKey: "",
   filteredCacheRows: [],
@@ -949,12 +952,49 @@ function pruneSelectedRowsToCurrentFilter() {
   });
 }
 
+function classifyAccountHealth(account) {
+  const status = String(account?.last_status || "").toLowerCase();
+  const errCode = String(account?.last_error_code || "").toLowerCase();
+  if (errCode === "requires_local_engine" || errCode === "outlook_scope_missing" || errCode === "generic_imap_failed") {
+    return "local";
+  }
+  if (["error", "failed"].includes(status) || Boolean(errCode || account?.last_error)) {
+    return "invalid";
+  }
+  if (["ok", "no_code", "verified", "success"].includes(status)) {
+    return "ok";
+  }
+  return "untested";
+}
+
+function renderHealthStrip() {
+  if (!els.healthStrip) return;
+  const counts = { all: state.accounts.length, ok: 0, local: 0, invalid: 0, untested: 0 };
+  state.accounts.forEach((acc) => {
+    const bucket = classifyAccountHealth(acc);
+    counts[bucket] = (counts[bucket] || 0) + 1;
+  });
+  const setText = (id, num) => {
+    const el = document.querySelector(id);
+    if (el) el.textContent = String(num);
+  };
+  setText("#healthCountAll", counts.all);
+  setText("#healthCountOk", counts.ok);
+  setText("#healthCountLocal", counts.local);
+  setText("#healthCountInvalid", counts.invalid);
+  setText("#healthCountUntested", counts.untested);
+  els.healthStrip.querySelectorAll("[data-health-filter]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.healthFilter === state.healthFilter);
+  });
+}
+
 function mailboxFilterCacheKey() {
   return JSON.stringify([
     accountsSignature(state.accounts),
     els.searchInput.value.trim().toLowerCase(),
     els.sourceFilter.value || "all",
     state.sourceView,
+    state.healthFilter || "all",
     els.groupFilter.value || "all",
   ]);
 }
@@ -965,6 +1005,7 @@ function filteredAccounts() {
   const query = els.searchInput.value.trim().toLowerCase();
   const selectedSource = els.sourceFilter.value || "all";
   const source = selectedSource === "all" ? state.sourceView : selectedSource;
+  const healthFilter = state.healthFilter || "all";
   const group = els.groupFilter.value;
   const rows = state.accounts.filter((account) => {
     if (source === "microsoft" && account.source !== "microsoft") return false;
@@ -972,6 +1013,7 @@ function filteredAccounts() {
     if (source === "generic" && account.source !== "generic") return false;
     if (source === "error" && !accountHasError(account)) return false;
     if (source === "banned" && !accountIsBanned(account)) return false;
+    if (healthFilter !== "all" && classifyAccountHealth(account) !== healthFilter) return false;
     if (group !== "all" && (account.category || "") !== group) return false;
     if (!query) return true;
     const haystack = [account.email, account.category, accountKindLabel(account), account.source].join(" ").toLowerCase();
@@ -1002,7 +1044,7 @@ function syncSelectionUi(visible = visibleAccountsForCurrentPage()) {
   els.selectAll.checked = Boolean(visible.length && selectedOnPage === visible.length);
   els.selectAll.indeterminate = Boolean(selectedOnPage && selectedOnPage < visible.length);
   if (els.verifySelected) {
-    els.verifySelected.disabled = !selectedRows().length;
+    els.verifySelected.disabled = !filteredAccounts().length;
   }
   if (els.enqueueSelected) {
     els.enqueueSelected.disabled = !selectedRows().length;
@@ -1066,6 +1108,8 @@ function renderTable() {
         : account.source === "generic"
           ? account.imap_host || account.pop3_host || account.mode
           : account.refresh_token;
+      const passwordOptional = account.source === "temp"
+        || (account.source === "generic" && ["icloud-api", "external-api"].includes(String(account.mode || "").toLowerCase()));
       const passwordValue = account.source === "temp" ? tempSitePasswordForAccount(account) : account.password;
       const boundPhone = phoneBindingForAccount(account);
       const group = account.category || "未分组";
@@ -1078,7 +1122,7 @@ function renderTable() {
             <strong class="mailbox-email">${escapeHtml(account.email)}${hasError ? `<em>（错误）</em>` : ""}</strong>
             ${boundPhone ? `<span class="mailbox-phone-binding">\u7ed1\u5b9a\u624b\u673a ${escapeHtml(boundPhone)}</span>` : ""}
           </td>
-          <td>${secretPreview(passwordValue, account.source === "temp" ? "未配置（可选）" : "未保存密码/令牌", { optional: account.source === "temp" })}</td>
+          <td>${secretPreview(passwordValue, passwordOptional ? (account.source === "temp" ? "未配置（可选）" : "免密（链接/API）") : "未保存密码/令牌", { optional: passwordOptional })}</td>
           <td><span class="mailbox-group-pill">${escapeHtml(group)}</span></td>
           <td>${secretPreview(tokenValue, account.source === "generic" ? "缺少主机/模式" : "缺少令牌")}</td>
           <td><span class="source-badge ${badgeClass}">${escapeHtml(accountKindLabel(account))}</span></td>
@@ -1100,6 +1144,7 @@ function renderTable() {
 
 function renderAll() {
   renderSideFilters();
+  renderHealthStrip();
   renderGroupFilter();
   renderTable();
 }
@@ -1219,56 +1264,71 @@ async function copyText(text, message) {
 }
 
 async function verifySelectedMailboxes() {
-  const rows = resolvedMailboxActionRows({ fallback: "none" });
+  const selected = resolvedMailboxActionRows({ fallback: "none" });
+  const rows = (selected.length ? selected : filteredAccounts()).slice(0, 200);
   if (!rows.length) {
-    toast("请先选择邮箱");
+    toast("当前没有可测活的邮箱");
     return;
   }
-  const oldText = els.verifySelected?.textContent || "验证邮箱";
+  const oldText = els.verifySelected?.textContent || "一键测活";
   if (els.verifySelected) {
     els.verifySelected.disabled = true;
-    els.verifySelected.textContent = "验证中...";
+    els.verifySelected.textContent = "测活中...";
   }
   let ok = 0;
   let noCode = 0;
+  let needLocal = 0;
   let failed = 0;
-  setStatus(`正在验证 ${rows.length} 个邮箱...`);
+  let completed = 0;
+  setStatus(`正在并发测活 ${rows.length} 个邮箱...`);
   try {
-    for (const account of rows) {
-      try {
-        const response = await fetch("/client-api/fetch", {
-          method: "POST",
-          headers: apiHeaders(),
-          body: JSON.stringify(mailboxFetchPayload(account)),
-        });
-        const data = await readJsonResponse(response, "验证邮箱失败");
-        const result = (data.results || []).find((item) =>
-          String(item?.email || "").toLowerCase() === String(account.email || "").toLowerCase()
-        ) || (data.results || [])[0] || {
-          ok: false,
-          error_code: "mail_pickup_unavailable",
-          error_label: response.ok ? "邮箱没有返回取信结果" : (data.error || "验证邮箱失败"),
-          error: data.error || "邮箱没有返回取信结果",
-        };
-        const applied = applyMailboxVerifyResult(account, result);
-        if (applied.status === "ok") ok += 1;
-        else if (applied.status === "no_code") noCode += 1;
-        else failed += 1;
-      } catch (error) {
-        failed += 1;
-        applyMailboxVerifyResult(account, {
-          ok: false,
-          error_code: "mail_pickup_unavailable",
-          error_label: "验证邮箱失败",
-          error: error?.message || "验证邮箱失败",
-        });
+    let cursor = 0;
+    const concurrency = Math.min(4, rows.length);
+    async function worker() {
+      while (cursor < rows.length) {
+        const account = rows[cursor];
+        cursor += 1;
+        try {
+          const response = await fetch("/client-api/fetch", {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify(mailboxFetchPayload(account)),
+          });
+          const data = await readJsonResponse(response, "验证邮箱失败");
+          const result = (data.results || []).find((item) =>
+            String(item?.email || "").toLowerCase() === String(account.email || "").toLowerCase()
+          ) || (data.results || [])[0] || {
+            ok: false,
+            error_code: data?.error_code || "mail_pickup_unavailable",
+            error_label: response.ok ? "邮箱没有返回取信结果" : (data.error || "验证邮箱失败"),
+            error: data.error || "邮箱没有返回取信结果",
+          };
+          const applied = applyMailboxVerifyResult(account, result);
+          if (applied.status === "ok") ok += 1;
+          else if (applied.status === "no_code") noCode += 1;
+          else if (classifyAccountHealth(account) === "local") needLocal += 1;
+          else failed += 1;
+        } catch (error) {
+          failed += 1;
+          applyMailboxVerifyResult(account, {
+            ok: false,
+            error_code: "mail_pickup_unavailable",
+            error_label: "验证邮箱失败",
+            error: error?.message || "验证邮箱失败",
+          });
+        } finally {
+          completed += 1;
+          setStatus(`一键测活进度 ${completed}/${rows.length} · 可用 ${ok + noCode} · 需本机 ${needLocal} · 异常 ${failed}`);
+        }
       }
     }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
     invalidateFilteredAccountsCache();
     saveAll();
     renderAll();
-    setStatus(`验证完成：有验证码 ${ok}，未发现验证码 ${noCode}，失败 ${failed}`, failed ? "error" : "ok");
-    toast(`验证完成：可收件 ${ok + noCode}，失败 ${failed}`);
+    const summaryMsg = `测活完成：存活可用 ${ok + noCode}（含验证码 ${ok}），需切本机 ${needLocal}，异常 ${failed}`;
+    setStatus(summaryMsg, failed ? "error" : "ok");
+    toast(summaryMsg);
   } finally {
     if (els.verifySelected) {
       els.verifySelected.disabled = false;
@@ -1681,6 +1741,29 @@ els.copySelected.addEventListener("click", async () => {
 
 els.groupSelected.addEventListener("click", setSelectedGroup);
 els.verifySelected?.addEventListener("click", verifySelectedMailboxes);
+els.healthStrip?.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-health-filter]");
+  if (!btn) return;
+  state.healthFilter = btn.dataset.healthFilter || "all";
+  state.page = 1;
+  invalidateFilteredAccountsCache();
+  renderAll();
+});
+els.pushPoolBtn?.addEventListener("click", () => {
+  const selected = resolvedMailboxActionRows({ fallback: "none" });
+  const poolRows = selected.length
+    ? selected
+    : (() => {
+        const filtered = filteredAccounts();
+        const healthy = filtered.filter((acc) => classifyAccountHealth(acc) === "ok");
+        return healthy.length ? healthy : filtered;
+      })();
+  window.GAM?.ux?.openPoolPushModal?.({
+    mode: "mailbox",
+    items: poolRows,
+    title: `准备推送 ${poolRows.length} 个邮箱（${selected.length ? "已勾选" : "当前筛选/存活可用"}）；可直连 reg 邮箱池 / Webhook 或一键复制 TXT。`,
+  });
+});
 els.enqueueSelected?.addEventListener("click", enqueueSelectedAccounts);
 els.deleteSelected.addEventListener("click", () => deleteAccounts(resolvedMailboxActionRows()));
 els.exportBtn.addEventListener("click", () => {

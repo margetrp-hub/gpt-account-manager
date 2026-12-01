@@ -14,17 +14,18 @@ REPO_URL = "https://github.com/margetrp-hub/gpt-account-manager"
 
 def load_version() -> str:
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    return str(pkg.get("version") or "2.1.0").strip()
+    return str(pkg.get("version") or "2.2.0").strip()
 
 
 def build_converter_html(version: str) -> str:
     raw = (STATIC_DIR / "converter.html").read_text(encoding="utf-8")
     html_text = raw.replace("{{APP_VERSION}}", version)
     html_text = html_text.replace('href="/favicon.svg"', 'href="./favicon.svg"')
+    html_text = html_text.replace('href="/vendor/ai-design-system/', 'href="./vendor/ai-design-system/')
     html_text = html_text.replace(f'href="/forge-theme.css?v={version}"', f'href="./forge-theme.css?v={version}"')
     html_text = html_text.replace(f'src="/i18n.js?v={version}"', f'src="./i18n.js?v={version}"')
     html_text = re.sub(
-        r'\s*<script src="/shared/(?:local-store|engine-runtime|app-shell)\.js\?v=[^"]*" defer></script>\s*',
+        r'\s*<script src="/shared/(?:local-store|user-settings|engine-runtime|ux-enhancements|app-shell)\.js\?v=[^"]*" defer></script>\s*',
         "\n",
         html_text,
     )
@@ -48,13 +49,14 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
     deploy_cf_url = f"https://deploy.workers.cloudflare.com/?url={REPO_URL}"
     portable_url = f"{REPO_URL}/releases/latest"
     cards = [
-        ("收件箱 & 智能查码", "支持 Outlook（Graph 优先 / IMAP）、CFMail（/api/parsed_mails 优先）、iCloud 外部 API/分享链接、通用外部接码 API、CloudMail 及 Gmail / QQ / 163，自动规避 CSS 伪码并支持 ABCD-1234 短横线验证码。"),
-        ("邮箱资产管理", "批量导入多格式凭据、分组筛选、活跃度统计、TXT/JSON 导出与全量 IndexedDB/localStorage 备份恢复。"),
+        ("收件箱 & 极速查码", "顶部极速查码卡一键复制验证码/打开验证链接，支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163。"),
+        ("一键测活 & 邮箱管理", "4 并发一键测活与 4 格诊断分桶（存活可用/需切本机/授权异常/待测活），内置 8 枚常用邮箱预设芯片。"),
+        ("一键推池 & 导出", "支持从邮箱管理或凭证刷新一键推池至个人 CPA、Sub2API、reg-factory 邮箱池或自定义 Webhook，并可零配置一键复制。"),
+        ("设置中心 & 加密备份", "基于 AI-Design-System 0.7.0 统一设计系统，集中配置外观密度字号、iCloud/CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
         ("订阅状态核验", "统一整理 FREE / PLUS / PRO / 封禁状态，接通本机便携引擎后支持一键在线核验。"),
         ("CPA 仓管", "直连公网或本机 CLIProxyAPI / CPA 管理端点，扫描 401/失效凭证并快速修复。"),
         ("OAuth 凭证刷新", "支持长效手机接码池（HeroSMS / SMSBower）与本机协议刷新 OpenAI OAuth 凭证。"),
-        ("Session 转换器", "纯前端解析并转换 sub2api、CPA、Cockpit、9router、AxonHub、Codex-Manager 格式。"),
-        ("风险仪表盘", "汇总封禁邮件趋势、缓存邮件规模、邮箱资产与刷新结果，云端版同样完整本地可用。"),
+        ("Session 转换器 & 仪表盘", "纯前端转换 sub2api、CPA、Cockpit、9router、AxonHub、Codex-Manager，并聚合风险仪表盘。"),
     ]
     cards_html = "\n".join(
         f'<article class="glass-card"><h3>{title}</h3><p>{desc}</p></article>'
@@ -264,7 +266,7 @@ docker compose up -d</pre>
     </section>
 
     <section class="glass-panel">
-      <h2>7 大个人核心功能</h2>
+      <h2>8 大个人核心能力</h2>
       <div class="grid">
         {cards_html}
       </div>
@@ -307,6 +309,11 @@ def main() -> None:
         src = STATIC_DIR / filename
         if src.exists():
             shutil.copy2(src, DIST_DIR / filename)
+
+    vendor_src = STATIC_DIR / "vendor" / "ai-design-system"
+    vendor_dst = DIST_DIR / "vendor" / "ai-design-system"
+    if vendor_src.exists():
+        shutil.copytree(vendor_src, vendor_dst, dirs_exist_ok=True)
 
     screenshots_src = DOCS_DIR / "screenshots"
     screenshots_dst = DIST_DIR / "screenshots"

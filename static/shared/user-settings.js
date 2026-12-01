@@ -1,0 +1,281 @@
+(function initUserSettings(rootScope) {
+  const SETTINGS_KEY = "ctgptm.settings.v2";
+
+  const DEFAULT_APPEARANCE = {
+    theme: "light",
+    palette: "cobalt",
+    density: "default",
+    fontScale: 1,
+    spotlight: true,
+  };
+
+  const DEFAULT_MAIL_PROVIDERS = {
+    cfmailBaseUrl: "",
+    cfmailSitePassword: "",
+    cfmailAdminPassword: "",
+    icloudApiBase: "",
+    icloudApiKey: "",
+    icloudMailType: "icloud-code",
+    icloudService: "openai",
+    externalTemplates: [
+      {
+        name: "通用 URL 模板示例",
+        urlTemplate: "https://api.example.com/mail?email={email}&token={token}",
+        hint: "支持 {email} / {token} / {username} 占位符，返回 JSON 或文本均可提取验证码。",
+      },
+    ],
+  };
+
+  function deepClone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function coerceText(value) {
+    return value === null || value === undefined ? "" : String(value).trim();
+  }
+
+  function createDefaultSettings() {
+    return {
+      appearance: { ...DEFAULT_APPEARANCE },
+      mailProviders: deepClone(DEFAULT_MAIL_PROVIDERS),
+      poolTargets: [],
+    };
+  }
+
+  function normalizeTarget(raw = {}, index = 0) {
+    const type = coerceText(raw.type || "webhook").toLowerCase();
+    return {
+      id: coerceText(raw.id) || `pool_${Date.now()}_${index}`,
+      name: coerceText(raw.name) || (type === "cpa" ? "我的 CPA 仓库" : "自定义目标池"),
+      type: ["cpa", "sub2api", "reg-pool", "webhook"].includes(type) ? type : "webhook",
+      endpoint: coerceText(raw.endpoint || raw.base_url).replace(/\/+$/, ""),
+      token: coerceText(raw.token || raw.management_key || raw.api_key),
+      headerName: coerceText(raw.headerName || raw.header_name) || "Authorization",
+      headerPrefix: raw.headerPrefix !== undefined ? String(raw.headerPrefix) : (raw.header_prefix !== undefined ? String(raw.header_prefix) : "Bearer"),
+      payloadFormat: coerceText(raw.payloadFormat || raw.payload_format || (type === "cpa" ? "cpa" : type === "sub2api" ? "sub2api" : type === "reg-pool" ? "reg-pool" : "json-items")),
+    };
+  }
+
+  function normalizeSettings(raw = {}) {
+    const base = createDefaultSettings();
+    const app = raw.appearance && typeof raw.appearance === "object" ? raw.appearance : {};
+    const mail = raw.mailProviders && typeof raw.mailProviders === "object" ? raw.mailProviders : {};
+    const fontScaleNum = Number(app.fontScale ?? 1);
+    const clampedScale = Number.isFinite(fontScaleNum) ? Math.max(0.9, Math.min(1.25, Math.round(fontScaleNum * 100) / 100)) : 1;
+
+    base.appearance = {
+      theme: app.theme === "dark" ? "dark" : "light",
+      palette: ["cobalt", "iris", "default"].includes(app.palette) ? app.palette : "cobalt",
+      density: app.density === "compact" ? "compact" : "default",
+      fontScale: clampedScale,
+      spotlight: app.spotlight !== false,
+    };
+
+    base.mailProviders = {
+      cfmailBaseUrl: coerceText(mail.cfmailBaseUrl).replace(/\/+$/, ""),
+      cfmailSitePassword: coerceText(mail.cfmailSitePassword),
+      cfmailAdminPassword: coerceText(mail.cfmailAdminPassword),
+      icloudApiBase: coerceText(mail.icloudApiBase).replace(/\/+$/, ""),
+      icloudApiKey: coerceText(mail.icloudApiKey),
+      icloudMailType: mail.icloudMailType === "icloud" ? "icloud" : "icloud-code",
+      icloudService: coerceText(mail.icloudService) || "openai",
+      externalTemplates: Array.isArray(mail.externalTemplates) && mail.externalTemplates.length
+        ? mail.externalTemplates.map((t) => ({
+            name: coerceText(t?.name) || "自定义 API",
+            urlTemplate: coerceText(t?.urlTemplate),
+            hint: coerceText(t?.hint),
+          })).filter((t) => t.urlTemplate)
+        : deepClone(DEFAULT_MAIL_PROVIDERS.externalTemplates),
+    };
+
+    base.poolTargets = Array.isArray(raw.poolTargets)
+      ? raw.poolTargets.map((item, idx) => normalizeTarget(item, idx)).filter((t) => t.endpoint || t.name)
+      : [];
+
+    return base;
+  }
+
+  function getStorage(storageArg) {
+    if (storageArg) return storageArg;
+    if (typeof localStorage !== "undefined") return localStorage;
+    return null;
+  }
+
+  function loadSettings(storageArg) {
+    const store = getStorage(storageArg);
+    const defaults = createDefaultSettings();
+    if (!store) return defaults;
+    try {
+      const legacyTheme = store.getItem("gam.theme");
+      const raw = store.getItem(SETTINGS_KEY);
+      if (!raw) {
+        if (legacyTheme === "dark") defaults.appearance.theme = "dark";
+        return defaults;
+      }
+      const parsed = normalizeSettings(JSON.parse(raw));
+      if (!parsed.appearance.theme && legacyTheme === "dark") parsed.appearance.theme = "dark";
+      return parsed;
+    } catch {
+      return defaults;
+    }
+  }
+
+  function saveSettings(nextSettings, storageArg) {
+    const store = getStorage(storageArg);
+    const normalized = normalizeSettings(nextSettings);
+    if (store) {
+      try {
+        store.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+        store.setItem("gam.theme", normalized.appearance.theme);
+      } catch {
+        // ignore quota errors
+      }
+    }
+    return normalized;
+  }
+
+  function applyAppearanceToDocument(appearance = {}, docArg) {
+    const doc = docArg || (typeof document !== "undefined" ? document : null);
+    if (!doc || !doc.documentElement) return;
+    const root = doc.documentElement;
+    const theme = appearance.theme === "dark" ? "dark" : "light";
+    const palette = ["cobalt", "iris", "default"].includes(appearance.palette) ? appearance.palette : "cobalt";
+    const density = appearance.density === "compact" ? "compact" : "default";
+    const fontScale = Number(appearance.fontScale ?? 1) || 1;
+    const spotlight = appearance.spotlight !== false;
+
+    root.classList.add("ui-theme");
+    root.dataset.theme = theme;
+    root.dataset.uiDesign = "glass";
+    root.dataset.uiMaterial = "liquid";
+    root.dataset.uiMode = theme;
+    if (palette === "default") {
+      delete root.dataset.uiPalette;
+    } else {
+      root.dataset.uiPalette = palette;
+    }
+    root.dataset.uiDensity = density;
+    root.dataset.uiSpotlight = spotlight ? "on" : "off";
+    root.style.setProperty("--ui-font-scale", String(fontScale));
+  }
+
+  function syncLegacyScopedSettings(workspaceId = "public", settingsArg, storageArg) {
+    const store = getStorage(storageArg);
+    if (!store) return;
+    const settings = settingsArg ? normalizeSettings(settingsArg) : loadSettings(store);
+    const mail = settings.mailProviders || {};
+    if (mail.cfmailBaseUrl || mail.cfmailSitePassword || mail.cfmailAdminPassword) {
+      const tempPayload = {
+        base_url: mail.cfmailBaseUrl || "",
+        site_password: mail.cfmailSitePassword || "",
+        admin_password: mail.cfmailAdminPassword || "",
+      };
+      try {
+        store.setItem(`ctgptm.tempSettings:${workspaceId}`, JSON.stringify(tempPayload));
+      } catch {
+        // ignore
+      }
+    }
+    const cpaTarget = (settings.poolTargets || []).find((t) => t.type === "cpa");
+    if (cpaTarget && cpaTarget.endpoint) {
+      try {
+        const existingRaw = store.getItem(`ctgptm.cpaSettings:${workspaceId}`);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        store.setItem(`ctgptm.cpaSettings:${workspaceId}`, JSON.stringify({
+          ...existing,
+          base_url: cpaTarget.endpoint,
+          management_key: cpaTarget.token || existing.management_key || "",
+        }));
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function formatAccountLine(item = {}) {
+    const email = coerceText(item.email);
+    const source = coerceText(item.source || "generic").toLowerCase();
+    if (source === "microsoft") {
+      return [
+        email,
+        coerceText(item.password),
+        coerceText(item.client_id),
+        coerceText(item.refresh_token),
+        coerceText(item.category),
+      ].filter((v, idx) => idx < 4 || Boolean(v)).join("----");
+    }
+    if (source === "temp") {
+      return [
+        email,
+        coerceText(item.jwt),
+        coerceText(item.base_url),
+        coerceText(item.site_password),
+        coerceText(item.category),
+      ].filter((v, idx) => idx < 2 || Boolean(v)).join("----");
+    }
+    return [
+      email,
+      coerceText(item.password),
+      coerceText(item.imap_host || item.pop3_host),
+      coerceText(item.mode || "auto"),
+      coerceText(item.category),
+    ].filter((v, idx) => idx < 3 || Boolean(v)).join("----");
+  }
+
+  function formatItemsForPool(items = [], format = "txt-lines") {
+    const rows = Array.isArray(items) ? items : [];
+    const fmt = coerceText(format || "txt-lines").toLowerCase();
+    if (fmt === "txt-lines") {
+      return rows.map((row) => (typeof row === "string" ? row : formatAccountLine(row))).filter(Boolean).join("\n");
+    }
+    if (fmt === "reg-pool") {
+      return JSON.stringify({
+        source: "gpt-account-manager",
+        accounts: rows.map((item) => ({
+          email: coerceText(item.email),
+          source: coerceText(item.source || "generic"),
+          mode: coerceText(item.mode || ""),
+          password: coerceText(item.password),
+          client_id: coerceText(item.client_id),
+          refresh_token: coerceText(item.refresh_token),
+          jwt: coerceText(item.jwt),
+          base_url: coerceText(item.base_url),
+          imap_host: coerceText(item.imap_host),
+          category: coerceText(item.category),
+          line: formatAccountLine(item),
+        })),
+      }, null, 2);
+    }
+    if (fmt === "sub2api" || fmt === "cpa") {
+      return JSON.stringify(
+        rows.map((item) => item?.auth_file || item?.auth_json || item),
+        null,
+        2,
+      );
+    }
+    return JSON.stringify({ format: fmt || "json-items", count: rows.length, items: rows }, null, 2);
+  }
+
+  const api = {
+    SETTINGS_KEY,
+    DEFAULT_APPEARANCE,
+    DEFAULT_MAIL_PROVIDERS,
+    createDefaultSettings,
+    normalizeSettings,
+    normalizeTarget,
+    loadSettings,
+    saveSettings,
+    applyAppearanceToDocument,
+    syncLegacyScopedSettings,
+    formatAccountLine,
+    formatItemsForPool,
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+  if (rootScope) {
+    rootScope.GAM = rootScope.GAM || {};
+    rootScope.GAM.userSettings = api;
+  }
+}(typeof window !== "undefined" ? window : globalThis));

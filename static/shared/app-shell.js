@@ -7,6 +7,7 @@
     { key: "refresh", href: "/refresh.html", icon: "↻", label: "凭证刷新" },
     { key: "converter", href: "/converter.html", icon: "⇄", label: "Session 转换" },
     { key: "dashboard", href: "/dashboard.html", icon: "▣", label: "仪表盘" },
+    { key: "settings", href: "/settings.html", icon: "⚙", label: "设置" },
   ];
 
   const PLUGIN_MODULES = [];
@@ -20,6 +21,7 @@
     refresh: "凭证刷新",
     converter: "Session 转换",
     dashboard: "仪表盘",
+    settings: "设置",
   };
 
   function renderLinks(container, modules, currentKey) {

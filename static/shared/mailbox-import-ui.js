@@ -16,7 +16,10 @@
       const duplicateCount = rows.length - new Set(rows.map((row) => row.id)).size;
       const missing = rows.filter((row) =>
         row.source === "temp" ? !row.jwt
-          : row.source === "generic" ? !row.password
+          : row.source === "generic"
+            ? (["icloud-api", "external-api"].includes(String(row.mode || "").toLowerCase())
+              ? !(row.imap_host || row.pop3_host || row.password)
+              : !row.password)
             : (!row.password || !row.client_id || !row.refresh_token)
       ).length;
       return {

@@ -129,7 +129,7 @@ test("deleteMessages removes matched cache rows and records ignored keys against
 
 test("buildDashboardStats aggregates mailbox errors, daily counts, and banned summary", () => {
   const stats = store.buildDashboardStats({
-    appVersion: "2.1.0",
+    appVersion: "2.2.0",
     workspaceId: "ws_test",
     accounts: [{ email: "o@outlook.com", last_status: "ok" }],
     tempAddresses: [{ email: "t@temp.com", last_status: "error", last_error_code: "temp_invalid_credential" }],
@@ -147,10 +147,32 @@ test("buildDashboardStats aggregates mailbox errors, daily counts, and banned su
     ],
   });
   assert.equal(stats.success, true);
-  assert.equal(stats.version, "2.1.0");
+  assert.equal(stats.version, "2.2.0");
   assert.equal(stats.mailboxes.total, 3);
   assert.equal(stats.mailboxes.error, 1);
   assert.equal(stats.banned_mail.total, 1);
   assert.equal(stats.messages.cached_total, 1);
   assert.equal(stats.risk.level, "high");
+});
+
+test("encryptBackupPayload and decryptBackupPayload roundtrip with AES-256-GCM and reject wrong passphrase", async () => {
+  const sampleBundle = {
+    format: "gpt-account-manager-backup-v2",
+    workspace_id: "ws_crypto",
+    local_storage: { "ctgptm.mail.accounts:ws_crypto": "[]" },
+    messages: [{ mid: "m1", subject: "Verification 123456" }],
+  };
+  const envelope = await store.encryptBackupPayload(sampleBundle, "my-secret-pass-2026");
+  assert.equal(envelope.format, "gam-encrypted-backup-v1");
+  assert.equal(envelope.cipher, "AES-GCM");
+  assert.ok(envelope.salt && envelope.iv && envelope.ciphertext);
+
+  const decrypted = await store.decryptBackupPayload(envelope, "my-secret-pass-2026");
+  assert.equal(decrypted.workspace_id, "ws_crypto");
+  assert.equal(decrypted.messages[0].mid, "m1");
+
+  await assert.rejects(
+    () => store.decryptBackupPayload(envelope, "wrong-passphrase"),
+    /口令错误|损坏/,
+  );
 });

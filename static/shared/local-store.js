@@ -622,22 +622,123 @@
     };
   }
 
-  async function importFullBackup(workspaceId = "public", bundle = {}) {
+  function uint8ToBase64(bytes) {
+    if (typeof Buffer !== "undefined") {
+      return Buffer.from(bytes).toString("base64");
+    }
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+
+  function base64ToUint8(b64) {
+    if (typeof Buffer !== "undefined") {
+      return new Uint8Array(Buffer.from(b64, "base64"));
+    }
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  async function deriveAesKey(passphrase, saltBytes, usage) {
+    const cryptoObj = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    if (!cryptoObj?.subtle) {
+      throw new Error("当前运行环境不支持 WebCrypto 加密");
+    }
+    const secret = String(passphrase || "");
+    if (!secret) {
+      throw new Error("请输入加密口令");
+    }
+    const baseKey = await cryptoObj.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      "PBKDF2",
+      false,
+      ["deriveKey"],
+    );
+    return cryptoObj.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: saltBytes,
+        iterations: 150000,
+        hash: "SHA-256",
+      },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      usage,
+    );
+  }
+
+  async function encryptBackupPayload(bundle, passphrase) {
+    const cryptoObj = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    if (!cryptoObj?.subtle) {
+      throw new Error("当前运行环境不支持 WebCrypto 加密");
+    }
+    const salt = cryptoObj.getRandomValues(new Uint8Array(16));
+    const iv = cryptoObj.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(passphrase, salt, ["encrypt"]);
+    const plaintext = new TextEncoder().encode(JSON.stringify(bundle));
+    const cipherBuf = await cryptoObj.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+    return {
+      format: "gam-encrypted-backup-v1",
+      kdf: "PBKDF2-SHA256",
+      iterations: 150000,
+      cipher: "AES-GCM",
+      exported_at: new Date().toISOString(),
+      salt: uint8ToBase64(salt),
+      iv: uint8ToBase64(iv),
+      ciphertext: uint8ToBase64(new Uint8Array(cipherBuf)),
+    };
+  }
+
+  async function decryptBackupPayload(envelope, passphrase) {
+    const cryptoObj = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    if (!cryptoObj?.subtle) {
+      throw new Error("当前运行环境不支持 WebCrypto 解密");
+    }
+    if (!envelope || envelope.format !== "gam-encrypted-backup-v1" || !envelope.salt || !envelope.iv || !envelope.ciphertext) {
+      throw new Error("无效的加密备份格式");
+    }
+    const salt = base64ToUint8(envelope.salt);
+    const iv = base64ToUint8(envelope.iv);
+    const cipherBytes = base64ToUint8(envelope.ciphertext);
+    const key = await deriveAesKey(passphrase, salt, ["decrypt"]);
+    let plainBuf = null;
+    try {
+      plainBuf = await cryptoObj.subtle.decrypt({ name: "AES-GCM", iv }, key, cipherBytes);
+    } catch {
+      throw new Error("加密口令错误或备份文件已损坏");
+    }
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+  }
+
+  async function importFullBackup(workspaceId = "public", bundle = {}, passphrase = "") {
     if (!bundle || typeof bundle !== "object") throw new Error("无效备份文件");
-    if (bundle.local_storage && typeof bundle.local_storage === "object" && typeof localStorage !== "undefined") {
-      Object.entries(bundle.local_storage).forEach(([key, value]) => {
-        if (key.includes("ctgptm.") && typeof value === "string") {
+    let resolved = bundle;
+    if (bundle.format === "gam-encrypted-backup-v1") {
+      resolved = await decryptBackupPayload(bundle, passphrase);
+    }
+    if (!resolved || typeof resolved !== "object") throw new Error("无效备份内容");
+    if (resolved.local_storage && typeof resolved.local_storage === "object" && typeof localStorage !== "undefined") {
+      Object.entries(resolved.local_storage).forEach(([key, value]) => {
+        if ((key.includes("ctgptm.") || key.startsWith("gam.")) && typeof value === "string") {
           localStorage.setItem(key, value);
         }
       });
     }
-    if (Array.isArray(bundle.ignored_keys)) {
+    if (Array.isArray(resolved.ignored_keys)) {
       const currentIgnored = await loadIgnored(workspaceId);
-      bundle.ignored_keys.forEach((k) => currentIgnored.add(String(k)));
+      resolved.ignored_keys.forEach((k) => currentIgnored.add(String(k)));
       await saveIgnored(workspaceId, currentIgnored);
     }
-    if (Array.isArray(bundle.messages)) {
-      await mergeIncomingMessages(workspaceId, bundle.messages);
+    if (Array.isArray(resolved.messages)) {
+      await mergeIncomingMessages(workspaceId, resolved.messages);
     }
     return true;
   }
@@ -661,6 +762,8 @@
     mergeIncomingMessages,
     exportFullBackup,
     importFullBackup,
+    encryptBackupPayload,
+    decryptBackupPayload,
   };
 
   if (typeof module !== "undefined" && module.exports) {

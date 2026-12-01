@@ -72,6 +72,8 @@ class HttpHandlers:
     phone_provider_activation_action: PayloadHandler
     public_config_payload: Callable[[], dict[str, Any]] | None = None
     healthz_payload: Callable[[], dict[str, Any]] | None = None
+    push_items_to_pool: PayloadHandler | None = None
+    provision_mailbox_address: PayloadHandler | None = None
 
     def handle_get(self, handler: Any) -> bool:
         parsed_request = urllib.parse.urlparse(handler.path)
@@ -151,6 +153,7 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
+                        "pool-push", "mail-provision",
                     ],
                 })
             return True
@@ -166,6 +169,7 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
+                        "pool-push", "mail-provision",
                     ],
                     "announcement": "",
                     "top_links": [],
@@ -180,6 +184,7 @@ class HttpHandlers:
             "/refresh": "refresh.html",
             "/mailboxes": "mailboxes.html",
             "/warehouse": "warehouse.html",
+            "/settings": "settings.html",
         }
         normalized = request_path.lower().rstrip("/")
         if normalized in static_aliases:
@@ -358,5 +363,17 @@ class HttpHandlers:
                 handler.send_json(self.phone_provider_activation_action(handler.read_json()))
             except Exception as exc:
                 return self._bad_request(handler, exc, code=getattr(exc, "error_code", "phone_provider_action_failed"))
+            return True
+        if handler.path == "/client-api/pool/push" and self.push_items_to_pool is not None:
+            try:
+                handler.send_json(self.push_items_to_pool(handler.read_json()))
+            except Exception as exc:
+                return self._bad_request(handler, exc, code=getattr(exc, "error_code", "pool_push_failed"))
+            return True
+        if handler.path == "/client-api/mail/provision" and self.provision_mailbox_address is not None:
+            try:
+                handler.send_json(self.provision_mailbox_address(handler.read_json()))
+            except Exception as exc:
+                return self._bad_request(handler, exc, code=getattr(exc, "error_code", "mail_provision_failed"))
             return True
         return False

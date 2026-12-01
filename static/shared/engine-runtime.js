@@ -8,12 +8,18 @@
 
   const savedTheme = (() => {
     try {
+      const s = window.GAM?.userSettings?.loadSettings?.();
+      if (s?.appearance) {
+        window.GAM.userSettings.applyAppearanceToDocument(s.appearance);
+        return s.appearance.theme;
+      }
       return localStorage.getItem(THEME_KEY) || "light";
     } catch {
       return "light";
     }
   })();
   document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.uiMode = document.documentElement.dataset.theme;
 
   const nativeFetch = window.fetch.bind(window);
   const CLOUD_FETCH_JOBS = new Map();
@@ -78,8 +84,16 @@
     const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     const next = current === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
+    document.documentElement.dataset.uiMode = next;
     try {
       localStorage.setItem(THEME_KEY, next);
+      const settingsApi = window.GAM?.userSettings;
+      if (settingsApi) {
+        const cur = settingsApi.loadSettings();
+        cur.appearance.theme = next;
+        settingsApi.saveSettings(cur);
+        settingsApi.applyAppearanceToDocument(cur.appearance);
+      }
     } catch {
       // ignore
     }
@@ -580,12 +594,16 @@
           <input id="gamLocalEngineUrlInput" type="url" placeholder="http://127.0.0.1:8765">
           <button type="button" id="gamProbeLocalBtn">检测连接</button>
         </div>
+        <div class="gam-engine-field">
+          <input id="gamBackupPassphraseInput" type="password" autocomplete="off" placeholder="可选：备份加密口令（导出 AES-GCM / 导入加密备份用）">
+        </div>
         <div id="gamEngineProbeStatus" class="gam-engine-status"></div>
         <div class="gam-engine-actions">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="gam-pill-btn" href="${downloadUrl}" target="_blank" rel="noreferrer">⬇ 下载 Windows 便携版</a>
             <button type="button" id="gamExportFullBackupBtn">导出全量备份</button>
             <label class="gam-pill-btn" style="cursor:pointer;">导入全量备份<input id="gamImportFullBackupInput" type="file" accept=".json,application/json" hidden></label>
+            <a class="gam-pill-btn" href="/settings.html">⚙ 外观与推池设置</a>
           </div>
           <button type="button" id="gamSaveEngineModalBtn" class="primary">确定</button>
         </div>
@@ -639,14 +657,18 @@
       const store = window.GAM?.localStore;
       if (!store) return;
       const wsId = getWorkspaceId();
-      const backup = await store.exportFullBackup(wsId);
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const rawBackup = await store.exportFullBackup(wsId);
+      const pass = String(backdrop.querySelector("#gamBackupPassphraseInput")?.value || "").trim();
+      const payload = pass ? await store.encryptBackupPayload(rawBackup, pass) : rawBackup;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `gpt-account-manager-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `gpt-account-manager-${pass ? "encrypted-" : ""}backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
-      statusEl.textContent = "已导出完整备份（含浏览器账号与 IndexedDB 邮件缓存）。";
+      statusEl.textContent = pass
+        ? "已导出 AES-256-GCM 加密备份（含浏览器账号与 IndexedDB 缓存）。"
+        : "已导出完整备份（含浏览器账号与 IndexedDB 缓存）。";
     });
 
     backdrop.querySelector("#gamImportFullBackupInput").addEventListener("change", async (ev) => {
@@ -654,7 +676,11 @@
       if (!file || !window.GAM?.localStore) return;
       try {
         const parsed = JSON.parse(await file.text());
-        await window.GAM.localStore.importFullBackup(getWorkspaceId(), parsed);
+        let pass = String(backdrop.querySelector("#gamBackupPassphraseInput")?.value || "").trim();
+        if (parsed?.format === "gam-encrypted-backup-v1" && !pass) {
+          pass = String(window.prompt("检测到加密备份文件，请输入解密口令：") || "").trim();
+        }
+        await window.GAM.localStore.importFullBackup(getWorkspaceId(), parsed, pass);
         statusEl.textContent = "备份导入成功，正在刷新页面...";
         setTimeout(() => window.location.reload(), 600);
       } catch (err) {

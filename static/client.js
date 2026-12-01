@@ -1505,8 +1505,144 @@ function renderCategories() {
   return mailboxWorkspace.renderCategories();
 }
 
+function renderQuickOtpAndOnboarding() {
+  const quickBar = document.querySelector("#quickOtpBar");
+  const onboarding = document.querySelector("#onboardingStrip");
+  const inMailView = state.activeView === "mail";
+
+  if (onboarding) {
+    if (inMailView && !state.accounts.length) {
+      const downloadUrl = window.GAM?.engineRuntime?.getPublicConfig?.()?.portable_download_url
+        || "https://github.com/margetrp-hub/gpt-account-manager/releases/latest";
+      onboarding.hidden = false;
+      onboarding.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <p class="eyebrow" style="margin:0;">Quick Start · 3 步上手</p>
+            <h2 style="margin:2px 0 0;font-size:18px;">零存库个人邮箱查码与账号工作台</h2>
+          </div>
+          <span class="ui-badge" data-tone="accent">数据只存在你当前浏览器 IndexedDB</span>
+        </div>
+        <div class="gam-onboarding-grid">
+          <article class="gam-onboarding-card">
+            <div>
+              <strong>1. 导入或一键生成邮箱</strong>
+              <p>支持 Outlook 四段、CFMail、iCloud 分享链接/API、外部接码 API，以及 Gmail / QQ / 163 授权码。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="primary" id="onboardImportBtn">立即导入邮箱</button>
+              <a class="gam-pill-btn" href="/settings.html">去一键生成</a>
+            </div>
+          </article>
+          <article class="gam-onboarding-card">
+            <div>
+              <strong>2. 极速收信、一键测活与推池</strong>
+              <p>点击「收取邮件」自动提取 6 位与短横线验证码；在「邮箱管理」支持并发测活并一键推送到个人目标池。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="gam-pill-btn" href="/mailboxes.html">前往邮箱管理</a>
+              <a class="gam-pill-btn" href="/settings.html">设置主题/目标池</a>
+            </div>
+          </article>
+          <article class="gam-onboarding-card">
+            <div>
+              <strong>3. 按需切换本机满血便携版</strong>
+              <p>若遇到 Gmail / QQ IMAP、OpenAI 协议刷新或本地 127.0.0.1:8317 CPA，下载免安装便携版即可无缝接管。</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="gam-pill-btn" href="${escapeHtml(downloadUrl)}" target="_blank" rel="noreferrer">⬇ 下载便携版</a>
+            </div>
+          </article>
+        </div>
+      `;
+      onboarding.querySelector("#onboardImportBtn")?.addEventListener("click", () => openImportDialog("auto"));
+    } else {
+      onboarding.hidden = true;
+    }
+  }
+
+  if (!quickBar) return;
+  if (!inMailView || !state.messages.length) {
+    quickBar.hidden = true;
+    return;
+  }
+
+  const codeCards = [];
+  const riskMessages = [];
+  for (const msg of state.messages) {
+    if (msg.is_banned || String(msg.mail_type || "").toLowerCase() === "banned") {
+      riskMessages.push(msg);
+    }
+    const codes = Array.isArray(msg.codes) ? msg.codes.filter(Boolean) : [];
+    if (codes.length && codeCards.length < 4) {
+      const links = Array.isArray(msg.links) ? msg.links.filter(Boolean) : [];
+      codeCards.push({
+        code: codes[0],
+        account: msg.account || "-",
+        subject: msg.subject || "(无主题)",
+        service: mailServiceLabel(msg),
+        link: links[0] || "",
+      });
+    }
+  }
+
+  if (!codeCards.length && !riskMessages.length) {
+    quickBar.hidden = true;
+    return;
+  }
+
+  quickBar.hidden = false;
+  quickBar.innerHTML = "";
+
+  if (riskMessages.length) {
+    const banner = document.createElement("div");
+    banner.className = "gam-risk-banner";
+    banner.innerHTML = `<span>⚠ 检测到 ${riskMessages.length} 封封禁 / 停用告警邮件（最新：${escapeHtml(riskMessages[0].account || "-")}）</span><button type="button" id="quickFilterBannedBtn">只看封禁邮件</button>`;
+    banner.querySelector("#quickFilterBannedBtn").addEventListener("click", () => {
+      if (els.typeFilter) {
+        els.typeFilter.value = "banned";
+        els.typeFilter.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+    quickBar.appendChild(banner);
+  }
+
+  if (codeCards.length) {
+    const head = document.createElement("div");
+    head.className = "gam-quick-otp-head";
+    head.innerHTML = `<div class="gam-quick-otp-title"><span>⚡ 极速查码（最近 ${codeCards.length} 条）</span></div><span style="font-size:12px;color:var(--lg-muted);">点击验证码可直接复制</span>`;
+    quickBar.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "gam-quick-otp-grid";
+    codeCards.forEach((item) => {
+      const card = document.createElement("article");
+      card.className = "gam-quick-otp-card";
+      card.innerHTML = `
+        <div class="gam-quick-otp-code-row">
+          <span class="gam-quick-otp-code">${escapeHtml(item.code)}</span>
+          <div style="display:flex;gap:6px;">
+            ${item.link ? `<a class="gam-pill-btn" href="${escapeHtml(item.link)}" target="_blank" rel="noreferrer">打开链接</a>` : ""}
+            <button type="button" class="primary">复制</button>
+          </div>
+        </div>
+        <div class="gam-quick-otp-meta">${escapeHtml(item.service)} · ${escapeHtml(item.account)}</div>
+        <div class="gam-quick-otp-meta">${escapeHtml(item.subject)}</div>
+      `;
+      card.querySelector("button").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(item.code);
+        toast(`已复制验证码 ${item.code}`);
+      });
+      grid.appendChild(card);
+    });
+    quickBar.appendChild(grid);
+  }
+}
+
 function renderAccounts() {
-  return mailboxWorkspace.renderAccounts();
+  const res = mailboxWorkspace.renderAccounts();
+  renderQuickOtpAndOnboarding();
+  return res;
 }
 
 function mailKey(message) {
@@ -1669,6 +1805,7 @@ function iframeDocument(content) {
 }
 
 function renderMessages() {
+  renderQuickOtpAndOnboarding();
   const messages = state.messages;
   const size = Number(els.pageSize.value || 20);
   const total = Number(state.messageTotal || messages.length || 0);

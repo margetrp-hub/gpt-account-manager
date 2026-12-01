@@ -1,14 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GPT账号管理助手 - 邮箱管理</title>
+  <link rel="stylesheet" href="/vendor/ai-design-system/tokens.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
   <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/user-settings.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/engine-runtime.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/app-shell.js?v={{APP_VERSION}}-mailbox-nav" defer></script>
+  <script src="/shared/ux-enhancements.js?v={{APP_VERSION}}" defer></script>
   <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
 </head>
 <body data-app-section="core" data-app-current="mailboxes">
@@ -113,12 +119,36 @@
           <label class="mailbox-select-all"><input id="selectAllMailboxes" type="checkbox"> 全选当前页</label>
           <button id="copySelectedMailboxes" type="button">批量复制</button>
           <button id="groupSelectedMailboxes" type="button">批量设置分组</button>
-          <button id="verifySelectedMailboxes" type="button">验证邮箱</button>
+          <button id="verifySelectedMailboxes" class="primary" type="button">一键测活</button>
+          <button id="pushSelectedPoolBtn" type="button">一键推池</button>
           <button id="enqueueSelectedMailboxes" type="button">加入刷新队列</button>
           <button id="exportMailboxesBtn" type="button">导出邮箱 TXT</button>
           <button id="exportMailboxBackupBtn" type="button">导出 JSON 备份</button>
           <button id="deleteSelectedMailboxes" class="danger" type="button">批量删除</button>
           <span id="mailboxActionStatus">等待同步。</span>
+        </div>
+
+        <div id="mailboxHealthStrip" class="gam-health-strip" role="toolbar" aria-label="邮箱测活诊断分组">
+          <button type="button" class="gam-health-pill is-active" data-health-filter="all">
+            <span>全部邮箱</span>
+            <strong id="healthCountAll">0</strong>
+          </button>
+          <button type="button" class="gam-health-pill" data-health-filter="ok" data-tone="ok">
+            <span>✓ 存活可用</span>
+            <strong id="healthCountOk">0</strong>
+          </button>
+          <button type="button" class="gam-health-pill" data-health-filter="local" data-tone="local">
+            <span>⚡ 需切本机引擎</span>
+            <strong id="healthCountLocal">0</strong>
+          </button>
+          <button type="button" class="gam-health-pill" data-health-filter="invalid" data-tone="invalid">
+            <span>× 授权/配置异常</span>
+            <strong id="healthCountInvalid">0</strong>
+          </button>
+          <button type="button" class="gam-health-pill" data-health-filter="untested">
+            <span>○ 待测活</span>
+            <strong id="healthCountUntested">0</strong>
+          </button>
         </div>
 
         <div class="mailbox-table-wrap">

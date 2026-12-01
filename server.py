@@ -186,6 +186,8 @@ LOCAL_ENGINE_CAPABILITIES = [
     "phone",
     "subscription",
     "converter",
+    "pool-push",
+    "mail-provision",
 ]
 DEFAULT_TEMP_WORKER_URL = ""
 TEMP_WORKER_DNS_FALLBACK_IPS = [
@@ -2738,12 +2740,20 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 def _safe_external_http_text(
     url: str,
     *,
+    method: str = "GET",
+    data: bytes | None = None,
     headers: dict[str, str] | None = None,
     timeout: int = 20,
     max_bytes: int = 262144,
     allow_redirects: bool = False,
+    allow_private: bool = False,
 ) -> tuple[int, str]:
-    validate_remote_base_url(url)
+    if allow_private:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise RuntimeError("目标地址仅支持 http 或 https")
+    else:
+        validate_remote_base_url(url)
     req_headers = {
         **DEFAULT_HTTP_HEADERS,
         "Accept": "application/json, text/plain, text/html",
@@ -2751,7 +2761,7 @@ def _safe_external_http_text(
         "Pragma": "no-cache",
         **(headers or {}),
     }
-    req = urllib.request.Request(url, headers=req_headers)
+    req = urllib.request.Request(url, data=data, headers=req_headers, method=method.upper())
     try:
         if allow_redirects:
             with urlopen_with_dns_retry(req, timeout=timeout) as resp:
@@ -2769,6 +2779,281 @@ def _safe_external_http_text(
         raise RuntimeError(f"HTTP {exc.code}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(network_error_message(url, exc)) from exc
+
+
+def _pool_format_account_line(item: dict[str, Any]) -> str:
+    email_addr = coerce_text(item.get("email"))
+    source = coerce_text(item.get("source") or "generic").lower()
+    if source == "microsoft":
+        parts = [
+            email_addr,
+            coerce_text(item.get("password")),
+            coerce_text(item.get("client_id")),
+            coerce_text(item.get("refresh_token")),
+            coerce_text(item.get("category")),
+        ]
+        while len(parts) > 4 and not parts[-1]:
+            parts.pop()
+        return "----".join(parts)
+    if source == "temp":
+        parts = [
+            email_addr,
+            coerce_text(item.get("jwt")),
+            coerce_text(item.get("base_url")),
+            coerce_text(item.get("site_password")),
+            coerce_text(item.get("category")),
+        ]
+        while len(parts) > 2 and not parts[-1]:
+            parts.pop()
+        return "----".join(parts)
+    parts = [
+        email_addr,
+        coerce_text(item.get("password")),
+        coerce_text(item.get("imap_host") or item.get("pop3_host")),
+        coerce_text(item.get("mode") or "auto"),
+        coerce_text(item.get("category")),
+    ]
+    while len(parts) > 3 and not parts[-1]:
+        parts.pop()
+    return "----".join(parts)
+
+
+def push_items_to_pool(payload: dict[str, Any]) -> dict[str, Any]:
+    target_type = coerce_text(payload.get("target_type") or payload.get("targetType") or "webhook").lower()
+    payload_format = coerce_text(payload.get("payload_format") or payload.get("payloadFormat") or target_type).lower()
+    raw_endpoint = normalize_base_url(coerce_text(payload.get("endpoint") or payload.get("base_url") or payload.get("url")))
+    if not raw_endpoint:
+        raise RuntimeError("请填写目标推送地址")
+    parsed = urllib.parse.urlparse(raw_endpoint)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise RuntimeError("推池目标地址仅支持 http 或 https")
+    items = payload.get("items") if isinstance(payload.get("items"), list) else []
+    if not items:
+        raise RuntimeError("没有可推送的账号或凭证条目")
+    if len(items) > 200:
+        raise RuntimeError("单次一键推池最多支持 200 条")
+
+    token = coerce_text(payload.get("token") or payload.get("management_key") or payload.get("api_key"))
+    headers: dict[str, str] = {}
+    if token:
+        header_name = coerce_text(payload.get("header_name") or payload.get("headerName")) or "Authorization"
+        raw_prefix = payload.get("header_prefix") if "header_prefix" in payload else payload.get("headerPrefix")
+        prefix = "Bearer" if raw_prefix is None else coerce_text(raw_prefix)
+        headers[header_name] = f"{prefix} {token}" if prefix else token
+        if header_name.lower() == "authorization" and target_type == "cpa":
+            headers["X-Management-Key"] = token
+
+    if target_type == "cpa":
+        if not token:
+            raise RuntimeError("推送到 CPA 需要管理密钥")
+        base = re.sub(r"/management\.html.*$", "", re.sub(r"/v0/management.*$", "", raw_endpoint, flags=re.I), flags=re.I)
+        results: list[dict[str, Any]] = []
+        pushed = 0
+        failed = 0
+        for idx, item in enumerate(items):
+            row = item if isinstance(item, dict) else {"value": item}
+            raw_name = first_text(row.get("name"), row.get("file_name"), row.get("email"), row.get("id"), f"account-{idx + 1}")
+            clean_name = re.sub(r"[^A-Za-z0-9._@-]+", "_", raw_name)
+            if not clean_name.lower().endswith(".json"):
+                clean_name = f"{clean_name}.json"
+            body_obj = row.get("auth_file") if isinstance(row.get("auth_file"), dict) else (
+                row.get("auth_json") if isinstance(row.get("auth_json"), dict) else row
+            )
+            try:
+                target_url = f"{base}/v0/management/auth-files?name={urllib.parse.quote(clean_name, safe='')}"
+                status_code, _ = _safe_external_http_text(
+                    target_url,
+                    method="POST",
+                    data=json.dumps(body_obj, ensure_ascii=False).encode("utf-8"),
+                    headers={**headers, "Content-Type": "application/json", "Accept": "application/json"},
+                    timeout=25,
+                    max_bytes=262144,
+                    allow_private=True,
+                )
+                pushed += 1
+                results.append({"name": clean_name, "ok": True, "status": status_code})
+            except Exception as exc:
+                failed += 1
+                results.append({"name": clean_name, "ok": False, "status": 0, "error": str(exc)[:160]})
+        return {
+            "success": pushed > 0 or failed == 0,
+            "target_type": target_type,
+            "payload_format": payload_format,
+            "total": len(items),
+            "pushed": pushed,
+            "failed": failed,
+            "results": results,
+            "message": f"已推送 {pushed}/{len(items)} 条至 CPA",
+        }
+
+    content_type = "application/json; charset=utf-8"
+    if payload_format == "txt-lines":
+        content_type = "text/plain; charset=utf-8"
+        body_text = "\n".join(
+            item if isinstance(item, str) else _pool_format_account_line(item)
+            for item in items
+            if isinstance(item, (str, dict))
+        )
+    elif payload_format == "reg-pool":
+        formatted = []
+        for item in items:
+            row = item if isinstance(item, dict) else {}
+            formatted.append({
+                "email": coerce_text(row.get("email")),
+                "source": coerce_text(row.get("source") or "generic"),
+                "mode": coerce_text(row.get("mode") or ""),
+                "password": coerce_text(row.get("password")),
+                "client_id": coerce_text(row.get("client_id")),
+                "refresh_token": coerce_text(row.get("refresh_token")),
+                "jwt": coerce_text(row.get("jwt")),
+                "base_url": coerce_text(row.get("base_url")),
+                "imap_host": coerce_text(row.get("imap_host")),
+                "category": coerce_text(row.get("category")),
+                "line": _pool_format_account_line(row),
+            })
+        body_text = json.dumps({"source": coerce_text(payload.get("pool_source") or "gpt-account-manager"), "accounts": formatted}, ensure_ascii=False)
+    elif payload_format == "sub2api":
+        body_text = json.dumps({
+            "format": "sub2api",
+            "accounts": [
+                (item.get("auth_file") if isinstance(item, dict) and isinstance(item.get("auth_file"), dict) else (
+                    item.get("auth_json") if isinstance(item, dict) and isinstance(item.get("auth_json"), dict) else item
+                ))
+                for item in items
+            ],
+        }, ensure_ascii=False)
+    else:
+        body_text = json.dumps({"format": payload_format or "json-items", "count": len(items), "items": items}, ensure_ascii=False)
+
+    status_code, _ = _safe_external_http_text(
+        raw_endpoint,
+        method="POST",
+        data=body_text.encode("utf-8"),
+        headers={**headers, "Content-Type": content_type, "Accept": "application/json, text/plain"},
+        timeout=25,
+        max_bytes=262144,
+        allow_private=True,
+    )
+    return {
+        "success": True,
+        "target_type": target_type,
+        "payload_format": payload_format,
+        "total": len(items),
+        "pushed": len(items),
+        "failed": 0,
+        "http_status": status_code,
+        "results": [{"name": raw_endpoint, "ok": True, "status": status_code}],
+        "message": f"已批量推送 {len(items)} 条到目标池",
+    }
+
+
+def provision_mailbox_address(payload: dict[str, Any]) -> dict[str, Any]:
+    provider = coerce_text(payload.get("provider") or "icloud").lower()
+    if provider in {"icloud", "icloud-api"}:
+        raw_base = normalize_base_url(coerce_text(payload.get("base_url") or payload.get("api_url") or payload.get("imap_host")))
+        if not raw_base:
+            raise RuntimeError("请先填写 iCloud API 接口地址")
+        root, query = _icloud_base_and_query(raw_base)
+        api_key = coerce_text(payload.get("api_key") or payload.get("apikey") or payload.get("password") or query.get("apikey"))
+        if not api_key:
+            raise RuntimeError("请先填写 iCloud API Key")
+        mail_type_raw = coerce_text(payload.get("mail_type") or query.get("type") or "icloud-code").lower()
+        mail_type = "icloud" if mail_type_raw == "icloud" else "icloud-code"
+        service = coerce_text(payload.get("service") or query.get("service") or "openai").lower() or "openai"
+        params = {"type": mail_type, "apikey": api_key, "share": "1"}
+        if mail_type == "icloud-code":
+            params["service"] = service
+        target_url = f"{root}/api/user/email?{urllib.parse.urlencode(params)}"
+        try:
+            _, text = _safe_external_http_text(target_url, timeout=25, max_bytes=262144)
+        except Exception as exc:
+            raise RuntimeError(f"iCloud 建址失败（{type(exc).__name__}）") from exc
+        try:
+            data = json.loads(text) if text.strip() else {}
+        except Exception as exc:
+            raise RuntimeError("iCloud 建址返回非 JSON") from exc
+        body = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else (data if isinstance(data, dict) else {})
+        email_addr = first_text(body.get("email"), body.get("address"), data.get("email") if isinstance(data, dict) else "", data.get("address") if isinstance(data, dict) else "").lower()
+        if "@" not in email_addr:
+            raise RuntimeError("iCloud 建址未返回有效邮箱地址")
+        share_token = first_text(body.get("share_token"), body.get("shareToken"), data.get("share_token") if isinstance(data, dict) else "", data.get("shareToken") if isinstance(data, dict) else "")
+        share_url = first_text(body.get("share_url"), body.get("shareUrl"), body.get("share_link"), body.get("shareLink"), data.get("share_url") if isinstance(data, dict) else "", data.get("shareUrl") if isinstance(data, dict) else "")
+        if share_token:
+            share_url = f"{root}/api/share/{urllib.parse.quote(share_token, safe='')}"
+        elif share_url.startswith("/"):
+            share_url = f"{root}{share_url}"
+        final_host = share_url or root
+        category = coerce_text(payload.get("category"))
+        line = (
+            f"{email_addr}----{final_host}----icloud-api" + (f"----{category}" if category else "")
+            if share_url
+            else f"{email_addr}----{api_key}----{root}----icloud-api" + (f"----{category}" if category else "")
+        )
+        return {
+            "success": True,
+            "provider": "icloud-api",
+            "account": {
+                "source": "generic",
+                "mode": "icloud-api",
+                "email": email_addr,
+                "password": "" if share_url else api_key,
+                "imap_host": final_host,
+                "category": category,
+                "line": line,
+            },
+        }
+
+    if provider in {"cfmail", "temp"}:
+        base_url = normalize_base_url(coerce_text(payload.get("base_url") or TEMP_WORKER_URL))
+        if not base_url:
+            raise RuntimeError("请先填写 CFMail Worker 地址")
+        admin_password = coerce_text(payload.get("admin_password"))
+        site_password = coerce_text(payload.get("site_password"))
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+        if site_password:
+            headers["x-custom-auth"] = site_password
+        if admin_password:
+            headers["x-admin-auth"] = admin_password
+        req_body: dict[str, Any] = {}
+        if coerce_text(payload.get("name")):
+            req_body["name"] = coerce_text(payload.get("name"))
+        if coerce_text(payload.get("domain")):
+            req_body["domain"] = coerce_text(payload.get("domain"))
+        endpoint = f"{base_url}/admin/new_address" if admin_password else f"{base_url}/api/new_address"
+        _, text = _safe_external_http_text(
+            endpoint,
+            method="POST",
+            data=json.dumps(req_body, ensure_ascii=False).encode("utf-8"),
+            headers=headers,
+            timeout=25,
+            max_bytes=262144,
+        )
+        try:
+            data = json.loads(text) if text.strip() else {}
+        except Exception as exc:
+            raise RuntimeError("CFMail 建址返回非 JSON") from exc
+        nested = data.get("data") if isinstance(data, dict) and isinstance(data.get("data"), dict) else {}
+        email_addr = first_text(data.get("address") if isinstance(data, dict) else "", data.get("email") if isinstance(data, dict) else "", nested.get("address"), nested.get("email")).lower()
+        jwt = first_text(data.get("jwt") if isinstance(data, dict) else "", data.get("token") if isinstance(data, dict) else "", nested.get("jwt"), nested.get("token"))
+        if "@" not in email_addr or not jwt:
+            raise RuntimeError("CFMail 建址未返回完整邮箱或 JWT")
+        category = coerce_text(payload.get("category"))
+        line = f"{email_addr}----{jwt}----{base_url}" + (f"----{site_password}" if site_password else "") + (f"----{category}" if category else "")
+        return {
+            "success": True,
+            "provider": "cfmail",
+            "account": {
+                "source": "temp",
+                "email": email_addr,
+                "jwt": jwt,
+                "base_url": base_url,
+                "site_password": site_password,
+                "category": category,
+                "line": line,
+            },
+        }
+
+    raise RuntimeError(f"暂不支持的一键建址服务：{provider}")
 
 
 def extract_codes_from_structured_payload(raw_or_obj: Any) -> tuple[list[str], list[str]]:
@@ -6326,6 +6611,8 @@ def http_handlers() -> HttpHandlers:
             phone_provider_activation_action=phone_provider_activation_action,
             public_config_payload=public_config_payload,
             healthz_payload=healthz_payload,
+            push_items_to_pool=push_items_to_pool,
+            provision_mailbox_address=provision_mailbox_address,
         )
         HTTP_HANDLERS = handlers
     return handlers

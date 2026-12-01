@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT账号管理助手 - 设置中心</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="/vendor/ai-design-system/tokens.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
+  <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/user-settings.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/engine-runtime.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/app-shell.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/ux-enhancements.js?v={{APP_VERSION}}" defer></script>
+  <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/base.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/mailbox-account-model.js?v={{APP_VERSION}}" defer></script>
+  <script src="/settings.js?v={{APP_VERSION}}" defer></script>
+</head>
+<body data-app-section="core" data-app-current="settings">
+  <div class="shell settings-shell">
+    <header class="topbar app-header">
+      <a class="brand" href="/" aria-label="GPT账号管理助手">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="23" height="23">
+            <path d="M12 3 3.5 7.4 12 12l8.5-4.6L12 3Z"></path>
+            <path d="m4 12 8 4.3 8-4.3"></path>
+            <path d="m4 16.5 8 4.3 8-4.3"></path>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>GPT账号管理助手</strong>
+          <em>统一设置中心 · 外观 · 双引擎 · 邮箱接入 · 一键推池 · 加密备份</em>
+        </span>
+      </a>
+      <div class="meta-row topnav" aria-label="顶部导航">
+        <a class="meta-chip github-link" href="https://github.com/margetrp-hub/gpt-account-manager" target="_blank" rel="noreferrer" aria-label="GitHub 开源项目">GitHub 源码</a>
+      </div>
+    </header>
+
+    <nav class="module-tabs" aria-label="功能导航" data-app-nav></nav>
+
+    <main class="panel gam-settings-shell" aria-labelledby="settingsCenterTitle">
+      <div class="gam-settings-layout">
+        <aside class="gam-settings-nav" aria-label="设置分组">
+          <small style="color:var(--lg-muted);font-size:11px;padding:0 10px 6px;">设置分组 · SETTINGS</small>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="appearance" aria-current="page">✦ 外观与设计库</button>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="engine">⚡ 双引擎与端口</button>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="mail">✉ 邮箱接入与一键建址</button>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="pool">⇄ 一键推池目标</button>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="backup">🔐 加密备份与安全</button>
+          <p style="margin:auto 10px 0;font-size:12px;color:var(--lg-muted);line-height:1.6;">所有密钥与目标池仅保存在你自己的浏览器本地，不会上传服务器。</p>
+        </aside>
+
+        <section class="gam-settings-content">
+          <header>
+            <p class="eyebrow" style="margin:0 0 4px;">Preference &amp; Integrations</p>
+            <h1 id="settingsCenterTitle" style="margin:0 0 6px;font-size:24px;">统一设置中心</h1>
+            <p style="margin:0;color:var(--lg-muted);font-size:13px;">在这里一次性配好视觉手感、云端/本机引擎、常用临时邮箱建址接口、一键推池目标及加密备份。</p>
+          </header>
+
+          <!-- Tab 1: 外观 -->
+          <div class="gam-settings-panel" data-settings-panel="appearance">
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">主题与 AI-Design-System 液态玻璃参数</h3>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>明暗外观</span>
+                  <select id="settingTheme">
+                    <option value="light">浅色冰川 (Glacier Light)</option>
+                    <option value="dark">深色午夜极光 (Aurora Dark)</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>主色板（设计库）</span>
+                  <select id="settingPalette">
+                    <option value="cobalt">钴蓝冰川 (Cobalt)</option>
+                    <option value="iris">鸢尾紫韵 (Iris)</option>
+                    <option value="default">中性水晶 (Neutral)</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>界面密度</span>
+                  <select id="settingDensity">
+                    <option value="default">舒朗标准 (Default)</option>
+                    <option value="compact">高密度工作台 (Compact)</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>字号缩放（全站同步）</span>
+                  <select id="settingFontScale">
+                    <option value="0.95">紧凑 95%</option>
+                    <option value="1">标准 100%</option>
+                    <option value="1.1">舒朗 110%</option>
+                    <option value="1.2">大号 120%</option>
+                  </select>
+                </label>
+              </div>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;">
+                <input id="settingSpotlight" type="checkbox" checked>
+                <span>启用液态玻璃 1px 指针追踪光学边缘微光</span>
+              </label>
+            </article>
+            <article class="gam-settings-card" id="appearancePreviewCard">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>实时质感预览卡片</strong>
+                <span class="ui-badge" data-tone="accent">AI-Design-System 0.7.0 × Glacier 2.2</span>
+              </div>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">移动鼠标划过本卡片边缘即可看到光学微光反射；切换到深色、紧凑密度或字号后，全部 8 个工具页面即刻同步。</p>
+            </article>
+          </div>
+
+          <!-- Tab 2: 双引擎 -->
+          <div class="gam-settings-panel" data-settings-panel="engine" hidden>
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">运行引擎模式</h3>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">云端免费版零安装打开即用；需要 Gmail/QQ/163 IMAP、OpenAI 协议刷新或本地 127.0.0.1:8317 CPA 时，可下载 Windows 免安装便携版并切换连回本机。</p>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>当前优先引擎</span>
+                  <select id="settingEngineMode">
+                    <option value="cloud">云端免费引擎（Cloudflare Workers / 浏览器存储）</option>
+                    <option value="local">本机便携引擎（Windows EXE / 本地 Python）</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>本机便携引擎地址</span>
+                  <input id="settingLocalEngineUrl" type="url" placeholder="http://127.0.0.1:8765">
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button type="button" id="settingProbeEngineBtn">检测本机引擎连接</button>
+                <a class="gam-pill-btn" id="settingPortableLink" href="https://github.com/margetrp-hub/gpt-account-manager/releases/latest" target="_blank" rel="noreferrer">⬇ 下载 Windows 免安装便携版</a>
+                <span id="settingEngineStatus" style="font-size:12px;color:var(--lg-muted);"></span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tab 3: 邮箱接入与一键建址 -->
+          <div class="gam-settings-panel" data-settings-panel="mail" hidden>
+            <article class="gam-settings-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:16px;">iCloud 外部 API 配置 &amp; 一键生成分享链接</h3>
+                <button type="button" class="primary" id="provisionIcloudBtn">⚡ 一键生成 iCloud 临时邮箱</button>
+              </div>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>iCloud API 根地址</span>
+                  <input id="settingIcloudBase" type="url" placeholder="https://icloud-mail.example">
+                </label>
+                <label class="gam-settings-field">
+                  <span>iCloud API Key</span>
+                  <input id="settingIcloudKey" type="password" autocomplete="off" placeholder="API Key（不会上传公共池）">
+                </label>
+                <label class="gam-settings-field">
+                  <span>分配类型</span>
+                  <select id="settingIcloudType">
+                    <option value="icloud-code">接码专用 (icloud-code，自动附带分享链接)</option>
+                    <option value="icloud">完整 iCloud 邮箱 (icloud)</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>目标服务标识</span>
+                  <input id="settingIcloudService" type="text" placeholder="openai">
+                </label>
+              </div>
+            </article>
+
+            <article class="gam-settings-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:16px;">CFMail 临时邮箱默认服务 &amp; 一键建址</h3>
+                <button type="button" class="primary" id="provisionCfmailBtn">⚡ 一键生成 CFMail 地址</button>
+              </div>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>CFMail Worker 地址</span>
+                  <input id="settingCfmailBase" type="url" placeholder="https://temp.example.com">
+                </label>
+                <label class="gam-settings-field">
+                  <span>站点访问口令 (可选 x-custom-auth)</span>
+                  <input id="settingCfmailSitePwd" type="password" autocomplete="off" placeholder="留空表示公开访问">
+                </label>
+                <label class="gam-settings-field">
+                  <span>管理员口令 (可选 x-admin-auth)</span>
+                  <input id="settingCfmailAdminPwd" type="password" autocomplete="off" placeholder="仅批量同步 JWT 时需要">
+                </label>
+              </div>
+              <div id="provisionResultBox" class="gam-preset-guide" hidden></div>
+            </article>
+
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">常见个人邮箱接入指引（Gmail / QQ / 163）</h3>
+              <div class="gam-preset-guide" style="margin:0;">
+                • <strong>Gmail</strong>：开启两步验证 → 生成「应用专用密码」(16 位) → 导入格式 <code>imap----you@gmail.com----16位应用密码</code>（需切换本机便携引擎走 IMAP）。<br>
+                • <strong>QQ 邮箱 / Foxmail</strong>：网页端「设置 → 账号 → POP3/IMAP 服务」开启 IMAP 获取授权码 → 导入格式 <code>imap----you@qq.com----授权码</code>。<br>
+                • <strong>163 / 126 邮箱</strong>：网页端开启 IMAP/SMTP 获取客户端授权密码 → 导入格式 <code>imap----you@163.com----授权密码</code>。<br>
+                • <strong>通用外部接码 API</strong>：无需写死厂商，支持占位符 <code>https://api.example.com/mail?email={email}&amp;token={token}</code>，自动识别返回 JSON 中的 <code>code</code>/<code>otp</code>。
+              </div>
+            </article>
+          </div>
+
+          <!-- Tab 4: 一键推池目标 -->
+          <div class="gam-settings-panel" data-settings-panel="pool" hidden>
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">添加我的推送目标池</h3>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">配置一次后，在「邮箱管理」和「凭证刷新」点击「一键推池」即可直接下拉选择并批量推送。</p>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>预设名称</span>
+                  <input id="poolFormName" type="text" placeholder="例如：本机 CPA / 我的 Sub2API / reg 邮箱池">
+                </label>
+                <label class="gam-settings-field">
+                  <span>目标类型</span>
+                  <select id="poolFormType">
+                    <option value="cpa">CPA 凭证仓库 (/v0/management/auth-files)</option>
+                    <option value="sub2api">Sub2API 账号导入格式</option>
+                    <option value="reg-pool">reg-factory 邮箱池格式</option>
+                    <option value="webhook">通用 Webhook / HTTP JSON</option>
+                  </select>
+                </label>
+                <label class="gam-settings-field">
+                  <span>目标 URL（云端模式仅限公网；本机引擎支持 127.0.0.1）</span>
+                  <input id="poolFormEndpoint" type="url" placeholder="http://127.0.0.1:8317 或 https://your-pool.example/import">
+                </label>
+                <label class="gam-settings-field">
+                  <span>密钥 / Token（可选）</span>
+                  <input id="poolFormToken" type="password" autocomplete="off" placeholder="Bearer Token 或 Management Key">
+                </label>
+                <label class="gam-settings-field">
+                  <span>认证 Header 名</span>
+                  <input id="poolFormHeaderName" type="text" value="Authorization">
+                </label>
+                <label class="gam-settings-field">
+                  <span>推送载荷格式</span>
+                  <select id="poolFormFormat">
+                    <option value="cpa">CPA Auth JSON（逐条上传）</option>
+                    <option value="sub2api">Sub2API 账号批量 JSON</option>
+                    <option value="reg-pool">reg-factory 邮箱池 JSON</option>
+                    <option value="txt-lines">四段文本行 (text/plain)</option>
+                    <option value="json-items">通用 JSON items</option>
+                  </select>
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="primary" id="addPoolTargetBtn">+ 添加推池预设</button>
+              </div>
+            </article>
+
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">已保存的推池目标（<span id="poolTargetCount">0</span>）</h3>
+              <div id="poolTargetList" style="display:grid;gap:8px;"></div>
+            </article>
+          </div>
+
+          <!-- Tab 5: 加密备份与数据安全 -->
+          <div class="gam-settings-panel" data-settings-panel="backup" hidden>
+            <article class="gam-settings-card">
+              <h3 style="margin:0;font-size:16px;">本地数据概览（仅保存在当前浏览器）</h3>
+              <div id="backupSummaryStats" style="font-size:13px;color:var(--lg-muted);">正在统计...</div>
+              <div class="gam-settings-grid">
+                <label class="gam-settings-field">
+                  <span>备份加密 / 解密口令（AES-256-GCM，可留空明文）</span>
+                  <input id="backupPassphraseInput" type="password" autocomplete="off" placeholder="建议填写口令，导出文件分享或换机更安全">
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="primary" id="exportEncryptedBackupBtn">导出全量备份</button>
+                <label class="gam-pill-btn" style="cursor:pointer;">导入全量 / 加密备份<input id="importEncryptedBackupInput" type="file" accept=".json,application/json" hidden></label>
+                <button type="button" class="ghost danger" id="clearLocalMessagesBtn">仅清空邮件缓存（保留邮箱账号）</button>
+              </div>
+              <div id="backupActionFeedback" style="font-size:12px;color:var(--lg-muted);"></div>
+            </article>
+          </div>
+
+          <footer class="gam-settings-save">
+            <span id="settingsDirtyNote" style="font-size:12px;color:var(--lg-muted);">改动可即时预览，点击右侧「保存所有设置」写入浏览器。</span>
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="resetSettingsBtn" class="ghost">恢复默认</button>
+              <button type="button" id="saveAllSettingsBtn" class="primary">保存所有设置</button>
+            </div>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

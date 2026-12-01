@@ -1,4 +1,4 @@
-# GPT账号管理助手（v2.1.0 双引擎个人轻量版）
+# GPT账号管理助手（v2.2.0 双引擎个人轻量版）
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/margetrp-hub/gpt-account-manager)
 
@@ -8,7 +8,7 @@
 
 Windows 免安装便携版下载（GitHub Releases）：<https://github.com/margetrp-hub/gpt-account-manager/releases/latest>
 
-> `2.1.0` 在 `2.0.0` 去站长后台的基础上升级为 **L1 Cloudflare Workers 云端免费引擎 + L2 Windows 免安装便携引擎** 双引擎架构与 **Glacier Liquid Glass 2.2** 双主题界面；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
+> `2.2.0` 全面消费 [`AI-Design-System` 0.7.0](https://github.com/margetrp-hub/AI-Design-System) × **Glacier Liquid Glass 2.2** 双主题界面，新增 **统一设置中心（`/settings.html`）**、**一键并发测活分桶诊断**、**一键推池**、**iCloud/CFMail 一键建址**、**极速查码条**与 **AES-256-GCM 口令加密备份**；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
 
 ## 双引擎设计：0 成本免费开放，同时保留满血本机能力
 
@@ -32,15 +32,16 @@ Windows 免安装便携版下载（GitHub Releases）：<https://github.com/marg
 | Gmail / QQ / 163 / Yahoo IMAP/POP3 | 引导切换本机 | 支持 | 内置对应应用专用密码/授权码开启指引 |
 | 验证码提取 | 支持 | 支持 | 内置防 CSS 颜色/尺寸伪码过滤，支持 `6` 位数字与 `ABCD-1234` 短横线格式 |
 
-## 7 个个人核心模块
+## 8 个个人核心模块
 
-- `/`：**收件箱** — 多来源收信、验证码提取、搜索与本地删除（附顶部深浅色与双引擎切换胶囊）。
-- `/mailboxes.html`：**邮箱管理** — 批量导入（含 `icloud-api` 与 `external-api` 一键识别）、来源筛选、分组、TXT/JSON 导出与全量本地备份恢复。
+- `/`：**收件箱** — 顶部「极速查码 & 风险提醒条」、3 步极速上手卡、多来源收信、验证码提取、搜索与本地删除。
+- `/mailboxes.html`：**邮箱管理** — 一键 4 并发测活与 4 格诊断分桶条、一键推池到 reg 邮箱池/Webhook、8 枚预设导入芯片、TXT/JSON 导出。
 - `/accounts.html`：**订阅管理** — 整理 FREE / PLUS / PRO / 封禁 / 未注册状态，接通本机引擎后支持在线核验。
 - `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file。
-- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、手动/自动接码、长效手机接码池（HeroSMS / SMSBower）与 auth JSON 导出。
+- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、一键推池到个人 CPA / Sub2API。
 - `/converter.html`：**Session 转换** — 本地转换 `sub2api` / `CPA` / `Cockpit` / `9router` / `AxonHub` / `Codex-Manager` 格式（同步发布到 GitHub Pages）。
 - `/dashboard.html`：**风险仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
+- `/settings.html`：**设置中心** — 统一管理外观（浅/深色、色板、密度、字号、光学微光）、双引擎切换、iCloud/CFMail 一键建址、推池目标预设与加密备份。
 
 ## 快速开始
 
@@ -106,6 +107,10 @@ chmod +x start.sh
 ### 风险仪表盘
 
 ![风险仪表盘](docs/screenshots/dashboard-overview-masked.png)
+
+### 统一设置中心
+
+![统一设置中心](docs/screenshots/settings-center-masked.png)
 
 ## 相关文档
 

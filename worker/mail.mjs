@@ -486,6 +486,129 @@ async function fetchGenericHttpMode(account, mode, { limit = 20, senderFilter = 
   );
 }
 
+export async function provisionMailbox(payload = {}, env = {}) {
+  const provider = coerceText(payload.provider || "icloud").toLowerCase();
+  if (provider === "icloud" || provider === "icloud-api") {
+    const rawBase = normalizeBaseUrl(payload.base_url || payload.api_url || payload.imap_host);
+    if (!rawBase) {
+      throw new WorkerEngineError("请先填写 iCloud API 接口地址", "bad_request");
+    }
+    validatePublicUrl(rawBase, "iCloud API 地址");
+    const { root, query } = icloudBaseAndQuery(rawBase);
+    const apiKey = coerceText(payload.api_key || payload.apikey || payload.password || query.apikey);
+    if (!apiKey) {
+      throw new WorkerEngineError("请先填写 iCloud API Key", "bad_request");
+    }
+    const mailTypeRaw = coerceText(payload.mail_type || query.type || "icloud-code").toLowerCase();
+    const mailType = mailTypeRaw === "icloud" ? "icloud" : "icloud-code";
+    const service = coerceText(payload.service || query.service || "openai").toLowerCase() || "openai";
+    const qs = new URLSearchParams({
+      type: mailType,
+      apikey: apiKey,
+      share: "1",
+      ...(mailType === "icloud-code" ? { service } : {}),
+    });
+    const res = await safeFetchText(`${root}/api/user/email?${qs}`, {
+      headers: { Accept: "application/json", "Cache-Control": "no-cache, no-store" },
+      maxBytes: 262144,
+    });
+    if (!res.ok) {
+      throw new WorkerEngineError(`iCloud 建址失败（HTTP ${res.status}）`, "icloud_api_failed");
+    }
+    let data = {};
+    try {
+      data = res.text ? JSON.parse(res.text) : {};
+    } catch {
+      throw new WorkerEngineError("iCloud 建址返回非 JSON", "icloud_api_failed");
+    }
+    const body = data?.data && typeof data.data === "object" ? data.data : data;
+    const emailAddr = firstText(body?.email, body?.address, data?.email, data?.address).toLowerCase();
+    if (!emailAddr.includes("@")) {
+      throw new WorkerEngineError("iCloud 建址未返回有效邮箱地址", "icloud_api_failed");
+    }
+    const shareToken = firstText(body?.share_token, body?.shareToken, data?.share_token, data?.shareToken);
+    let shareUrl = firstText(body?.share_url, body?.shareUrl, body?.share_link, body?.shareLink, data?.share_url, data?.shareUrl);
+    if (shareToken) {
+      shareUrl = `${root}/api/share/${encodeURIComponent(shareToken)}`;
+    } else if (shareUrl.startsWith("/")) {
+      shareUrl = `${root}${shareUrl}`;
+    }
+    const finalHost = shareUrl || root;
+    const category = coerceText(payload.category);
+    return {
+      success: true,
+      provider: "icloud-api",
+      account: {
+        source: "generic",
+        mode: "icloud-api",
+        email: emailAddr,
+        password: shareUrl ? "" : apiKey,
+        imap_host: finalHost,
+        category,
+        line: shareUrl
+          ? `${emailAddr}----${finalHost}----icloud-api${category ? `----${category}` : ""}`
+          : `${emailAddr}----${apiKey}----${root}----icloud-api${category ? `----${category}` : ""}`,
+      },
+    };
+  }
+
+  if (provider === "cfmail" || provider === "temp") {
+    const baseUrl = normalizeBaseUrl(payload.base_url || env.TEMP_WORKER_URL);
+    if (!baseUrl) {
+      throw new WorkerEngineError("请先填写 CFMail Worker 地址", "bad_request");
+    }
+    validatePublicUrl(baseUrl, "CFMail Worker 地址");
+    const adminPassword = coerceText(payload.admin_password);
+    const sitePassword = coerceText(payload.site_password);
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(sitePassword ? { "x-custom-auth": sitePassword } : {}),
+      ...(adminPassword ? { "x-admin-auth": adminPassword } : {}),
+    };
+    const reqBody = {};
+    if (coerceText(payload.name)) reqBody.name = coerceText(payload.name);
+    if (coerceText(payload.domain)) reqBody.domain = coerceText(payload.domain);
+    const endpoint = adminPassword ? `${baseUrl}/admin/new_address` : `${baseUrl}/api/new_address`;
+    const res = await safeFetchText(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(reqBody),
+      maxBytes: 262144,
+    });
+    if (!res.ok) {
+      throw new WorkerEngineError(`CFMail 建址失败（HTTP ${res.status}）`, "temp_api_http_error");
+    }
+    let data = {};
+    try {
+      data = res.text ? JSON.parse(res.text) : {};
+    } catch {
+      throw new WorkerEngineError("CFMail 建址返回非 JSON", "temp_api_http_error");
+    }
+    const emailAddr = firstText(data?.address, data?.email, data?.data?.address, data?.data?.email).toLowerCase();
+    const jwt = firstText(data?.jwt, data?.token, data?.data?.jwt, data?.data?.token);
+    if (!emailAddr.includes("@") || !jwt) {
+      throw new WorkerEngineError("CFMail 建址未返回完整邮箱或 JWT", "temp_api_http_error");
+    }
+    const category = coerceText(payload.category);
+    return {
+      success: true,
+      provider: "cfmail",
+      account: {
+        source: "temp",
+        email: emailAddr,
+        jwt,
+        base_url: baseUrl,
+        site_password: sitePassword,
+        category,
+        line: `${emailAddr}----${jwt}----${baseUrl}${sitePassword ? `----${sitePassword}` : ""}${category ? `----${category}` : ""}`,
+      },
+    };
+  }
+
+  throw new WorkerEngineError(`暂不支持的一键建址服务：${provider}`, "bad_request");
+}
+
 export async function syncTempJwts(payload = {}) {
   const baseUrl = normalizeBaseUrl(payload.base_url);
   if (!baseUrl) throw new WorkerEngineError("base_url is required", "bad_request");
