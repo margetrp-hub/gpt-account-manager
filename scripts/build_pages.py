@@ -14,7 +14,7 @@ REPO_URL = "https://github.com/margetrp-hub/gpt-account-manager"
 
 def load_version() -> str:
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    return str(pkg.get("version") or "2.2.0").strip()
+    return str(pkg.get("version") or "2.3.0").strip()
 
 
 def build_converter_html(version: str) -> str:
@@ -56,7 +56,7 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
         ("订阅状态核验", "统一整理 FREE / PLUS / PRO / 封禁状态，接通本机便携引擎后支持一键在线核验。"),
         ("CPA 仓管", "直连公网或本机 CLIProxyAPI / CPA 管理端点，扫描 401/失效凭证并快速修复。"),
         ("OAuth 凭证刷新", "支持长效手机接码池（HeroSMS / SMSBower）与本机协议刷新 OpenAI OAuth 凭证。"),
-        ("Session 转换器 & 仪表盘", "纯前端转换 sub2api、CPA、Cockpit、9router、AxonHub、Codex-Manager，并聚合风险仪表盘。"),
+        ("Session 转换器 & 仪表盘", "纯前端离线互转 12 种格式：sub2api、CPA、Cockpit、9router、Codex auth.json、AxonHub、Codex-Manager、OpenCode、New API、TXT 批量、CSV、.env，并聚合风险仪表盘。"),
     ]
     cards_html = "\n".join(
         f'<article class="glass-card"><h3>{title}</h3><p>{desc}</p></article>'
@@ -278,6 +278,12 @@ docker compose up -d</pre>
         {shots_html}
       </div>
     </section>
+
+    <section class="glass-panel">
+      <h2>交流群与反馈</h2>
+      <p>欢迎加入交流群：QQ 群 <code>260789529</code>，交流部署经验、邮箱接码通道与问题反馈。</p>
+      <img src="./images/qq-group-qrcode.jpg" alt="AI 分享群 QQ 群二维码" loading="lazy" style="max-width:220px;border-radius:14px;display:block;margin-top:12px;">
+    </section>
   </main>
   <script>
     (function () {{
@@ -323,6 +329,12 @@ def main() -> None:
         for png in sorted(screenshots_src.glob("*.png")):
             shutil.copy2(png, screenshots_dst / png.name)
             copied_shots.append(png.name)
+
+    qr_src = DOCS_DIR / "images" / "qq-group-qrcode.jpg"
+    if qr_src.exists():
+        images_dst = DIST_DIR / "images"
+        images_dst.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(qr_src, images_dst / qr_src.name)
 
     converter_html = build_converter_html(version)
     index_html = build_index_html(version, copied_shots)

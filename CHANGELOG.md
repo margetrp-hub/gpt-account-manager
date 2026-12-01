@@ -1,5 +1,17 @@
 # 更新记录
 
+## 2.3.0
+
+- **同步上游 `gtxx3600/GPTSession2CPAandSub2API` 最新转换逻辑**：
+  - 新增原生 **Codex CLI（`~/.codex/auth.json`）** 导出（`codex`），生成 `auth_mode: "chatgpt"`、`OPENAI_API_KEY: null`、`tokens` 与 `last_refresh`，缺少 `refresh_token` 时保留空字符串。
+  - 修复 `sub2api` 可刷新账号过期字段行为：当输入包含真实 `refresh_token` 时，自动省略 `expires_at`、`auto_pause_on_expired` 与 `credentials.expires_at` / `credentials.expires_in`；无 `refresh_token` 的短效 Session 保留 JWT `exp` 秒级时间戳。
+- **扩充 Session 转换器至 12 种输出格式与双向互转**：
+  - 新增 **OpenCode（`~/.local/share/opencode/auth.json`）** OAuth JSON 导出与反向导入识别。
+  - 新增 **New API / One API** 渠道导入 JSON（`type: 1`、`key`、`models`、`other`）导出与反向识别。
+  - 新增 **TXT 批量**（`email----access_token----refresh_token----account_id----plan_type`，支持反向贴回或上传 `.txt` 互转为任意格式）、**CSV 表格**（RFC 4180 转义）与 **`.env 变量`**（多账号自动加 `_1` / `_2` 后缀），并按目标格式匹配 `.json` / `.txt` / `.csv` / `.env` 文件名与下载后缀。
+- **在线模式联动与响应排版**：
+  - 转换结果工具栏在 L1/L2 引擎页面自动显示 **「一键推池」** 按钮（GitHub Pages 离线构建自动隐藏），可将转换结果一键推送到 CPA / Sub2API / Webhook；12 枚格式按钮重构为桌面自适应换行 + 移动端 3 列栅格。
+
 ## 2.2.0
 
 - **消费 `AI-Design-System` 0.7.0 统一设计语言**：引入 `@ai-design-system/tokens` 与 `@ai-design-system/styles`（`tokens.css` / `core.css` / `languages.css` / `effects.css`）并与 Glacier Liquid Glass 2.2 桥接，新增基于 `--ui-spot-x` / `--ui-spot-y` 的 1px 指针追踪光学边缘微光，全站统一弹窗与 `Esc` 关闭、紧凑/标准密度及字号实时缩放。

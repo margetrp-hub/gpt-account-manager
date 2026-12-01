@@ -13,7 +13,7 @@
     "head_sampling_rate": 1
   },
   "vars": {
-    "APP_VERSION": "2.2.0",
+    "APP_VERSION": "2.3.0",
     "APP_TITLE": "GPT账号管理助手",
     "ANNOUNCEMENT": "",
     "GROUP_LABEL": "交流群",

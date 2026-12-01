@@ -1,4 +1,4 @@
-# GPT账号管理助手（v2.2.0 双引擎个人轻量版）
+# GPT账号管理助手（v2.3.0 双引擎个人轻量版）
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/margetrp-hub/gpt-account-manager)
 
@@ -8,7 +8,11 @@
 
 Windows 免安装便携版下载（GitHub Releases）：<https://github.com/margetrp-hub/gpt-account-manager/releases/latest>
 
-> `2.2.0` 全面消费 [`AI-Design-System` 0.7.0](https://github.com/margetrp-hub/AI-Design-System) × **Glacier Liquid Glass 2.2** 双主题界面，新增 **统一设置中心（`/settings.html`）**、**一键并发测活分桶诊断**、**一键推池**、**iCloud/CFMail 一键建址**、**极速查码条**与 **AES-256-GCM 口令加密备份**；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
+交流群：QQ 群 `260789529`，欢迎大家进群交流项目使用、部署、邮箱通道和问题反馈。
+
+![AI 分享群 QQ 群二维码](docs/images/qq-group-qrcode.jpg)
+
+> `2.3.0` 同步上游 `GPTSession2CPAandSub2API` 的 **Codex CLI (`auth.json`) 导出**与 **可刷新账号 `sub2api` 过期字段优化**，并将 Session 转换器扩充至 **12 种输出格式 + 双向互转**（新增 `Codex`、`OpenCode`、`New API`、`TXT 批量`、`CSV 表格`、`.env 变量` 及在线「一键推池」联动）；保留 `2.2.0` 的 `AI-Design-System` 0.7.0 × **Glacier Liquid Glass 2.2** 双主题工作台；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
 
 ## 双引擎设计：0 成本免费开放，同时保留满血本机能力
 
@@ -39,7 +43,7 @@ Windows 免安装便携版下载（GitHub Releases）：<https://github.com/marg
 - `/accounts.html`：**订阅管理** — 整理 FREE / PLUS / PRO / 封禁 / 未注册状态，接通本机引擎后支持在线核验。
 - `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file。
 - `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、一键推池到个人 CPA / Sub2API。
-- `/converter.html`：**Session 转换** — 本地转换 `sub2api` / `CPA` / `Cockpit` / `9router` / `AxonHub` / `Codex-Manager` 格式（同步发布到 GitHub Pages）。
+- `/converter.html`：**Session 转换** — 本地离线互转 `12` 种格式：`sub2api`、`CPA`、`Cockpit`、`9router`、`Codex auth.json`、`AxonHub`、`Codex-Manager`、`OpenCode auth.json`、`New API` 渠道 JSON、`TXT 批量`（`email----access_token----...`）、`CSV 表格` 与 `.env 变量`，在线模式支持直接「一键推池」（同步发布到 GitHub Pages）。
 - `/dashboard.html`：**风险仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
 - `/settings.html`：**设置中心** — 统一管理外观（浅/深色、色板、密度、字号、光学微光）、双引擎切换、iCloud/CFMail 一键建址、推池目标预设与加密备份。
 

@@ -311,6 +311,15 @@ button,
   white-space: nowrap !important;
 }
 
+.ghost,
+.button-secondary,
+.button-ghost,
+button:not(.primary):not(.button-primary):not(.module-tab):not(.gam-pill-btn):not([aria-pressed="true"]) {
+  background: var(--lg-pill-bg) !important;
+  border: 1px solid var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
 .primary,
 .button-primary,
 .segmented button[aria-pressed="true"] {
@@ -318,15 +327,6 @@ button,
   background: var(--lg-cta-bg) !important;
   color: var(--lg-on-accent) !important;
   box-shadow: var(--lg-cta-shadow) !important;
-}
-
-.ghost,
-.button-secondary,
-.button-ghost,
-button:not(.primary):not(.button-primary):not(.module-tab):not(.gam-pill-btn) {
-  background: var(--lg-pill-bg) !important;
-  border: 1px solid var(--lg-hairline) !important;
-  color: var(--lg-text) !important;
 }
 
 input,

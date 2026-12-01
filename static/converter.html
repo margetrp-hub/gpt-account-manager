@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GPT账号管理助手 - Session 转换</title>
+    <title>GPT账号管理助手 - Session 转换 (12 种格式)</title>
     <meta name="theme-color" content="#2f75ff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <style>
@@ -224,9 +224,9 @@
 
       .toolbar {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 12px;
-        align-items: center;
+        align-items: start;
         margin-bottom: 14px;
         padding: 14px;
         border: 1px solid var(--line);
@@ -289,29 +289,36 @@
       }
 
       .segmented {
-        display: inline-grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        width: min(760px, 100%);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        width: 100%;
+        max-width: 100%;
         padding: 4px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: rgba(255, 255, 255, 0.72);
       }
 
-      .segmented button {
+      .toolbar .segmented button {
+        flex: 0 1 auto;
         min-height: 30px;
         min-width: 0;
-        padding: 0 8px;
+        padding: 5px 10px;
         border-radius: 6px;
         background: transparent;
-        color: var(--muted);
+        color: var(--lg-text, var(--muted));
         cursor: pointer;
         line-height: 1.15;
-        white-space: normal;
-        overflow-wrap: anywhere;
+        white-space: nowrap;
+        transition: transform 140ms ease, box-shadow 140ms ease !important;
       }
 
-      .segmented button[aria-pressed="true"] {
+      .toolbar .segmented button[aria-pressed="false"] {
+        color: var(--lg-text, var(--text)) !important;
+      }
+
+      .toolbar .segmented button[aria-pressed="true"] {
         background: linear-gradient(135deg, #3c82ff, #1f6dff);
         color: #fff;
       }
@@ -675,6 +682,7 @@
         line-height: 1.45;
       }
 
+      [hidden],
       .hidden {
         display: none !important;
       }
@@ -763,9 +771,18 @@
         }
 
         .segmented {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 4px;
           width: 100%;
           margin-bottom: 10px;
+        }
+
+        .segmented button {
+          padding: 6px 4px !important;
+          font-size: 11px !important;
+          text-align: center;
+          width: 100%;
         }
 
         .actions,
@@ -831,7 +848,7 @@
           </span>
           <span class="brand-copy">
             <strong>GPT账号管理助手</strong>
-            <em>本地解析 · CPA / sub2api / Cockpit / AxonHub / Codex-Manager</em>
+            <em>本地解析 · 12 种格式（CPA / sub2api / Codex / OpenCode / New API / TXT / CSV / .env 等）</em>
           </span>
         </a>
         <div class="meta-row topnav" aria-label="顶部导航">
@@ -852,11 +869,18 @@
           <button type="button" data-format="cpa" aria-pressed="false">CPA</button>
           <button type="button" data-format="cockpit" aria-pressed="false">Cockpit</button>
           <button type="button" data-format="9router" aria-pressed="false">9router</button>
+          <button type="button" data-format="codex" aria-pressed="false">Codex</button>
           <button type="button" data-format="axonhub" aria-pressed="false">AxonHub</button>
           <button type="button" data-format="codexmanager" aria-pressed="false">Codex-Manager</button>
+          <button type="button" data-format="opencode" aria-pressed="false">OpenCode</button>
+          <button type="button" data-format="newapi" aria-pressed="false">New API</button>
+          <button type="button" data-format="tokens-txt" aria-pressed="false">TXT 批量</button>
+          <button type="button" data-format="csv" aria-pressed="false">CSV 表格</button>
+          <button type="button" data-format="env" aria-pressed="false">.env 变量</button>
         </div>
         <div class="actions">
           <button class="button button-secondary" id="copy-output" type="button" disabled>复制输出</button>
+          <button class="button button-secondary" id="push-output-pool" type="button" hidden disabled>一键推池</button>
           <button class="button button-primary" id="download-output" type="button" disabled>下载 JSON</button>
         </div>
       </section>
@@ -865,8 +889,8 @@
         <section class="panel" aria-labelledby="input-title">
           <div class="panel-head">
             <div>
-              <h2 id="input-title">Session JSON</h2>
-              <p>粘贴 ChatGPT Web session，或拖入一个或多个 JSON 文件。</p>
+              <h2 id="input-title">Session JSON / 文本批量输入</h2>
+              <p>支持 ChatGPT Web session、Codex / AxonHub / Codex-Manager / 9router / OpenCode / sub2api JSON，或 email----access_token----... 批量行，也可拖入文件。</p>
             </div>
           </div>
           <div class="panel-body">
@@ -879,7 +903,7 @@
               </p>
               <p class="session-warning">这段 JSON 包含 accessToken 和 sessionToken，等同敏感登录凭证，不要发给别人。</p>
             </div>
-            <input class="hidden" id="file-input" type="file" accept=".json,application/json" multiple />
+            <input class="hidden" id="file-input" type="file" accept=".json,.txt,application/json,text/plain" multiple />
             <div class="input-actions">
               <button class="button button-secondary" id="pick-files" type="button">选择文件</button>
               <button class="button button-secondary" id="load-example" type="button">填入示例结构</button>
@@ -953,14 +977,120 @@
 
     <script>
       (() => {
-        const OUTPUT_LABELS = {
-          sub2api: "sub2api",
-          cpa: "CPA",
-          cockpit: "Cockpit",
-          "9router": "9router",
-          axonhub: "AxonHub",
-          codexmanager: "Codex-Manager",
+        const FORMAT_META = {
+          sub2api: {
+            label: "sub2api",
+            subtitle: "当前输出为 sub2api 导入 JSON。",
+            notice: "",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          cpa: {
+            label: "CPA",
+            subtitle: "当前输出为 CPA 导入 JSON。",
+            notice: "ChatGPT Web session 一般没有 refresh_token；缺少真实 id_token 时 CPA、Cockpit、Codex 和 AxonHub 会构造 Codex 可解析的占位 JWT claims。Codex 和 Codex-Manager 会保留空 refresh_token；AxonHub 缺少真实 refresh_token 时会写入占位值。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          cockpit: {
+            label: "Cockpit",
+            subtitle: "当前输出为 Cockpit Tools 导入 JSON。",
+            notice: "ChatGPT Web session 一般没有 refresh_token；缺少真实 id_token 时 CPA、Cockpit、Codex 和 AxonHub 会构造 Codex 可解析的占位 JWT claims。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          "9router": {
+            label: "9router",
+            subtitle: "当前输出为 9router OAuth 导入 JSON。",
+            notice: "",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          codex: {
+            label: "Codex",
+            subtitle: "当前输出为原生 Codex CLI (~/.codex/auth.json) JSON。",
+            notice: "生成原生 Codex CLI auth.json（auth_mode: chatgpt）。缺少真实 refresh_token 时会保留空字符串，access_token 过期后不会触发自动刷新。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          axonhub: {
+            label: "AxonHub",
+            subtitle: "当前输出为 AxonHub Codex auth.json。",
+            notice: "AxonHub 缺少真实 refresh_token 时会写入 __missing_refresh_token__ 占位值，方便在 access_token 过期前试用。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          codexmanager: {
+            label: "Codex-Manager",
+            subtitle: "当前输出为 Codex-Manager 批量导入 JSON。",
+            notice: "Codex-Manager 缺少真实 refresh_token 时保留空字符串，避免被误判为可后台刷新账号。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          opencode: {
+            label: "OpenCode",
+            subtitle: "当前输出为 OpenCode (~/.local/share/opencode/auth.json) OAuth JSON。",
+            notice: "适配 OpenCode openai OAuth 认证结构；多账号输入时自动输出对象数组，方便逐条拆用。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          newapi: {
+            label: "New API",
+            subtitle: "当前输出为 New API / One API 渠道导入 JSON。",
+            notice: "将 access_token 映射为渠道 key，并把 account_id / plan_type / refresh_token / 过期时间写入 other 扩展字段。",
+            ext: "json",
+            mime: "application/json;charset=utf-8",
+            downloadLabel: "下载 JSON",
+            textOutput: false,
+          },
+          "tokens-txt": {
+            label: "TXT 批量",
+            subtitle: "当前输出为 email----access_token----refresh_token----account_id----plan_type 批量行文本。",
+            notice: "支持反向粘贴回左侧输入框，直接转换成 Codex / sub2api / OpenCode / CPA 等任意目标格式。",
+            ext: "txt",
+            mime: "text/plain;charset=utf-8",
+            downloadLabel: "下载 TXT",
+            textOutput: true,
+          },
+          csv: {
+            label: "CSV 表格",
+            subtitle: "当前输出为 RFC 4180 CSV 表格文本，可直接导入 Excel / 飞书表格 / 归档对账。",
+            notice: "包含 email、name、account_id、plan_type、expires_at、access_token、refresh_token、session_token、id_token 字段。",
+            ext: "csv",
+            mime: "text/csv;charset=utf-8",
+            downloadLabel: "下载 CSV",
+            textOutput: true,
+          },
+          env: {
+            label: ".env 变量",
+            subtitle: "当前输出为 .env 环境变量配置文本。",
+            notice: "单账号直接生成 OPENAI_ACCESS_TOKEN 等标准环境变量；多账号自动追加 _1 / _2 后缀避免键名覆盖。",
+            ext: "env",
+            mime: "text/plain;charset=utf-8",
+            downloadLabel: "下载 .env",
+            textOutput: true,
+          },
         };
+
+        const OUTPUT_LABELS = Object.fromEntries(
+          Object.entries(FORMAT_META).map(([key, meta]) => [key, meta.label]),
+        );
 
         const state = {
           format: "sub2api",
@@ -986,6 +1116,7 @@
           outputStatus: document.querySelector("#output-status"),
           outputSubtitle: document.querySelector("#output-subtitle"),
           pickFiles: document.querySelector("#pick-files"),
+          pushOutputPool: document.querySelector("#push-output-pool"),
           statCount: document.querySelector("#stat-count"),
           statErrors: document.querySelector("#stat-errors"),
           statFormat: document.querySelector("#stat-format"),
@@ -1278,18 +1409,23 @@
               const token = firstNonEmpty(
                 item.accessToken,
                 item.access_token,
+                item.access,
+                item.openai?.access,
                 item.tokens?.accessToken,
                 item.tokens?.access_token,
                 item.token?.accessToken,
                 item.token?.access_token,
                 item.credentials?.accessToken,
                 item.credentials?.access_token,
+                (typeof item.key === "string" && (item.other !== undefined || item.type === 1)) ? item.key : undefined,
               );
-              const hasIdentity = isPlainObject(item.user) || firstNonEmpty(
+              const hasIdentity = isPlainObject(item.user) || isPlainObject(item.openai) || firstNonEmpty(
                 item.email,
                 item.name,
                 item.label,
                 item.meta?.label,
+                item.accountId,
+                item.openai?.accountId,
                 item.tokens?.accountId,
                 item.tokens?.account_id,
                 item.tokens?.chatgptAccountId,
@@ -1319,7 +1455,44 @@
           return found;
         }
 
-        function parseInputDocuments(text) {
+        function parseDelimitedTextLines(text) {
+          const lines = text
+            .split(/\r?\n/u)
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith("#") && line.includes("----"));
+          if (!lines.length) {
+            return [];
+          }
+          const records = [];
+          lines.forEach((line, index) => {
+            const parts = line.split("----");
+            if (parts.length < 2) {
+              return;
+            }
+            const email = firstNonEmpty(parts[0]);
+            const accessToken = firstNonEmpty(parts[1]);
+            const refreshToken = firstNonEmpty(parts[2]);
+            const accountId = firstNonEmpty(parts[3]);
+            const planType = firstNonEmpty(parts[4]);
+            if (!accessToken) {
+              return;
+            }
+            records.push({
+              value: {
+                email,
+                accessToken,
+                refreshToken,
+                accountId,
+                planType,
+              },
+              sourceName: "pasted-txt",
+              path: `$[${index}]`,
+            });
+          });
+          return records;
+        }
+
+        function parseInputDocuments(text, sourceName = "pasted-json") {
           if (typeof text !== "string" || text.trim() === "") {
             return [];
           }
@@ -1327,11 +1500,29 @@
           let parsed;
           try {
             parsed = JSON.parse(text);
+            return collectSessionLikeObjects(parsed, sourceName);
           } catch (error) {
+            const delimited = parseDelimitedTextLines(text);
+            if (delimited.length) {
+              return delimited;
+            }
             throw new Error(`JSON 解析失败：${error.message}`);
           }
+        }
 
-          return collectSessionLikeObjects(parsed);
+        function parseOtherJsonMeta(other) {
+          if (isPlainObject(other)) {
+            return other;
+          }
+          if (typeof other !== "string" || !other.trim().startsWith("{")) {
+            return {};
+          }
+          try {
+            const parsed = JSON.parse(other);
+            return isPlainObject(parsed) ? parsed : {};
+          } catch {
+            return {};
+          }
         }
 
         function convertSession(record, options = {}) {
@@ -1339,15 +1530,19 @@
             throw new Error("session 不是 JSON 对象");
           }
 
+          const otherMeta = parseOtherJsonMeta(record.other);
           const accessToken = firstNonEmpty(
             record.accessToken,
             record.access_token,
+            record.access,
+            record.openai?.access,
             record.tokens?.accessToken,
             record.tokens?.access_token,
             record.token?.accessToken,
             record.token?.access_token,
             record.credentials?.accessToken,
             record.credentials?.access_token,
+            typeof record.key === "string" ? record.key : undefined,
           );
           if (!accessToken) {
             throw new Error("缺少 accessToken");
@@ -1364,11 +1559,14 @@
           const refreshToken = firstNonEmpty(
             record.refreshToken,
             record.refresh_token,
+            record.refresh,
+            record.openai?.refresh,
             record.tokens?.refreshToken,
             record.tokens?.refresh_token,
             record.token?.refreshToken,
             record.token?.refresh_token,
             record.credentials?.refresh_token,
+            otherMeta.refresh_token,
           );
           const inputIdToken = firstNonEmpty(
             record.idToken,
@@ -1385,14 +1583,18 @@
           const auth = getOpenAIAuthSection(payload);
           const idAuth = getOpenAIAuthSection(idPayload);
           const profile = getOpenAIProfileSection(payload);
-          const accessTokenExpiresAt = unixSecondsFromJwtExp(payload?.exp);
-          const expiresAt = firstNonEmpty(
+          const hasRefreshToken = Boolean(refreshToken);
+          const accessTokenExpiresAt = hasRefreshToken ? undefined : unixSecondsFromJwtExp(payload?.exp);
+          const rawExpiresAt = firstNonEmpty(
             payload ? timestampFromUnixSeconds(payload.exp) : undefined,
             normalizeTimestamp(record.expires),
             normalizeTimestamp(record.expiresAt),
             normalizeTimestamp(record.expired),
             normalizeTimestamp(record.expires_at),
+            normalizeTimestamp(record.openai?.expires),
+            normalizeTimestamp(otherMeta.expired),
           );
+          const expiresAt = hasRefreshToken ? undefined : rawExpiresAt;
           const email = firstNonEmpty(
             record.user?.email,
             record.email,
@@ -1400,13 +1602,16 @@
             record.label,
             record.credentials?.email,
             record.providerSpecificData?.email,
+            otherMeta.email,
             profile.email,
             idPayload?.email,
             payload?.email,
           );
           const accountId = firstNonEmpty(
             record.account?.id,
+            record.accountId,
             record.account_id,
+            record.openai?.accountId,
             record.tokens?.accountId,
             record.tokens?.account_id,
             record.chatgptAccountId,
@@ -1418,6 +1623,7 @@
             record.providerSpecificData?.chatgptAccountId,
             record.providerSpecificData?.chatgpt_account_id,
             record.credentials?.chatgpt_account_id,
+            otherMeta.account_id,
             auth.chatgpt_account_id,
             idAuth.chatgpt_account_id,
             record.provider === "codex" ? record.id : undefined,
@@ -1425,6 +1631,7 @@
           const chatgptAccountId = firstNonEmpty(
             record.chatgptAccountId,
             record.chatgpt_account_id,
+            record.openai?.accountId,
             record.meta?.chatgptAccountId,
             record.meta?.chatgpt_account_id,
             record.tokens?.chatgptAccountId,
@@ -1432,6 +1639,7 @@
             record.providerSpecificData?.chatgptAccountId,
             record.providerSpecificData?.chatgpt_account_id,
             record.credentials?.chatgpt_account_id,
+            otherMeta.account_id,
             auth.chatgpt_account_id,
             idAuth.chatgpt_account_id,
           );
@@ -1467,16 +1675,18 @@
             record.providerSpecificData?.chatgptPlanType,
             record.providerSpecificData?.chatgpt_plan_type,
             record.credentials?.plan_type,
+            otherMeta.plan_type,
             auth.chatgpt_plan_type,
             idAuth.chatgpt_plan_type,
           );
           const exportedAt = normalizeTimestamp(options.now || new Date());
-          const expiresIn = getExpiresIn(expiresAt, options.now || new Date());
+          const expiresIn = getExpiresIn(rawExpiresAt, options.now || new Date());
+          const sub2apiExpiresIn = hasRefreshToken ? undefined : expiresIn;
           const sourceName = firstNonEmpty(options.sourceName, "pasted-json");
           const sourceType = record.provider === "codex" && record.authType === "oauth" ? "9router" : "chatgpt_web_session";
-          const name = firstNonEmpty(email, sourceName, "ChatGPT Account");
+          const name = firstNonEmpty(record.name, email, sourceName, "ChatGPT Account");
           const syntheticIdToken = !inputIdToken
-            ? buildSyntheticCodexIdToken(email, accountId, planType, userId, expiresAt)
+            ? buildSyntheticCodexIdToken(email, accountId, planType, userId, rawExpiresAt)
             : undefined;
           const idToken = firstNonEmpty(inputIdToken, syntheticIdToken);
 
@@ -1494,7 +1704,7 @@
             refresh_token: refreshToken || "",
             session_token: sessionToken,
             last_refresh: exportedAt,
-            expired: expiresAt,
+            expired: rawExpiresAt,
             disabled: Boolean(record.disabled) || undefined,
           }).filter(([, value]) => value !== undefined && value !== null));
 
@@ -1506,7 +1716,7 @@
             account_id: accountId,
             last_refresh: exportedAt,
             email,
-            expired: expiresAt,
+            expired: rawExpiresAt,
             account_note: firstNonEmpty(record.account_note, record.accountInfo, record.account_info, record.note, record.notes, record.remark),
           };
 
@@ -1514,8 +1724,8 @@
             name: firstNonEmpty(name, email, sourceName, "ChatGPT Account"),
             platform: "openai",
             type: "oauth",
-            expires_at: accessTokenExpiresAt || epochSecondsFromValue(expiresAt),
-            auto_pause_on_expired: true,
+            expires_at: accessTokenExpiresAt,
+            auto_pause_on_expired: accessTokenExpiresAt ? true : undefined,
             concurrency: 10,
             priority: 1,
             credentials: {
@@ -1523,8 +1733,8 @@
               chatgpt_account_id: accountId,
               chatgpt_user_id: userId,
               email,
-              expires_at: epochSecondsFromValue(expiresAt),
-              expires_in: expiresIn,
+              expires_at: hasRefreshToken ? undefined : (epochSecondsFromValue(rawExpiresAt) || undefined),
+              expires_in: sub2apiExpiresIn,
               plan_type: planType,
             },
             extra: {
@@ -1543,7 +1753,7 @@
           const nineRouter = stripUnavailable({
             accessToken,
             refreshToken,
-            expiresAt,
+            expiresAt: rawExpiresAt,
             testStatus: firstNonEmpty(record.testStatus, record.test_status, "active"),
             expiresIn,
             providerSpecificData: {
@@ -1560,10 +1770,21 @@
             createdAt,
             updatedAt,
           });
+          const codexAuthJson = {
+            auth_mode: "chatgpt",
+            OPENAI_API_KEY: null,
+            tokens: {
+              id_token: idToken,
+              access_token: accessToken,
+              refresh_token: refreshToken || "",
+              account_id: accountId,
+            },
+            last_refresh: exportedAt,
+          };
           const axonHubRefreshToken = refreshToken || AXONHUB_PLACEHOLDER_REFRESH_TOKEN;
           const axonHub = stripUnavailable({
             auth_mode: "chatgpt",
-            last_refresh: getAxonHubLastRefresh(expiresAt, options.now || new Date()),
+            last_refresh: getAxonHubLastRefresh(rawExpiresAt, options.now || new Date()),
             tokens: {
               access_token: accessToken,
               refresh_token: axonHubRefreshToken,
@@ -1591,19 +1812,55 @@
             },
             meta: codexManagerMeta,
           };
+          const openCodeExpiresMs = rawExpiresAt ? Date.parse(rawExpiresAt) : NaN;
+          const openCode = {
+            openai: {
+              type: "oauth",
+              refresh: refreshToken || "",
+              access: accessToken,
+              ...(Number.isFinite(openCodeExpiresMs) ? { expires: openCodeExpiresMs } : {}),
+              ...(accountId ? { accountId } : {}),
+            },
+          };
+          const newApiOther = stripUnavailable({
+            account_id: accountId,
+            plan_type: planType,
+            email,
+            refresh_token: refreshToken || undefined,
+            expired: rawExpiresAt,
+          });
+          const newApi = {
+            type: 1,
+            name: firstNonEmpty(email, name, sourceName, "ChatGPT Account"),
+            key: accessToken,
+            models: "gpt-5,gpt-5-codex,gpt-4.1,o3,o4-mini",
+            group: "default",
+            other: newApiOther ? JSON.stringify(newApiOther) : "",
+            status: 1,
+          };
 
           return {
             sourceName,
             sourcePath: options.sourcePath,
             email,
             name,
-            expiresAt,
+            planType,
+            accountId,
+            accessToken,
+            refreshToken: refreshToken || "",
+            sessionToken: sessionToken || "",
+            idToken: idToken || "",
+            expiresAt: rawExpiresAt,
+            sub2apiExpiresAt: expiresAt,
             accessTokenExpiresAt,
             cpa,
             cockpit,
             nineRouter,
+            codexAuthJson,
             axonHub,
             codexManager,
+            openCode,
+            newApi,
             sub2apiAccount,
           };
         }
@@ -1640,6 +1897,12 @@
               : state.converted.map((item) => item.nineRouter);
           }
 
+          if (state.format === "codex") {
+            return state.converted.length === 1
+              ? state.converted[0].codexAuthJson
+              : state.converted.map((item) => item.codexAuthJson);
+          }
+
           if (state.format === "axonhub") {
             return state.converted.length === 1
               ? state.converted[0].axonHub
@@ -1652,7 +1915,115 @@
               : state.converted.map((item) => item.codexManager);
           }
 
+          if (state.format === "opencode") {
+            return state.converted.length === 1
+              ? state.converted[0].openCode
+              : state.converted.map((item) => item.openCode);
+          }
+
+          if (state.format === "newapi") {
+            return state.converted.length === 1
+              ? state.converted[0].newApi
+              : state.converted.map((item) => item.newApi);
+          }
+
           return buildSub2apiDocument(state.converted, now);
+        }
+
+        function csvCell(value) {
+          const text = String(value ?? "");
+          if (/[",\r\n]/u.test(text)) {
+            return `"${text.replace(/"/gu, '""')}"`;
+          }
+          return text;
+        }
+
+        function buildTokensTxtText(converted) {
+          return converted
+            .map((item) => [
+              item.email || "",
+              item.accessToken || "",
+              item.refreshToken || "",
+              item.accountId || "",
+              item.planType || "",
+            ].join("----"))
+            .join("\n");
+        }
+
+        function buildCsvText(converted) {
+          const header = ["email", "name", "account_id", "plan_type", "expires_at", "access_token", "refresh_token", "session_token", "id_token"].join(",");
+          const rows = converted.map((item) => [
+            item.email || "",
+            item.name || "",
+            item.accountId || "",
+            item.planType || "",
+            item.expiresAt || "",
+            item.accessToken || "",
+            item.refreshToken || "",
+            item.sessionToken || "",
+            item.idToken || "",
+          ].map(csvCell).join(","));
+          return [header, ...rows].join("\n");
+        }
+
+        function formatEnvValue(value) {
+          const text = String(value ?? "").replace(/\r?\n/gu, "");
+          if (!text) {
+            return "";
+          }
+          if (/[\s#"']/u.test(text)) {
+            return JSON.stringify(text);
+          }
+          return text;
+        }
+
+        function buildEnvText(converted) {
+          if (converted.length === 1) {
+            const item = converted[0];
+            const lines = [
+              `OPENAI_ACCESS_TOKEN=${formatEnvValue(item.accessToken)}`,
+              `OPENAI_REFRESH_TOKEN=${formatEnvValue(item.refreshToken)}`,
+            ];
+            if (item.idToken) lines.push(`OPENAI_ID_TOKEN=${formatEnvValue(item.idToken)}`);
+            if (item.sessionToken) lines.push(`CHATGPT_SESSION_TOKEN=${formatEnvValue(item.sessionToken)}`);
+            if (item.accountId) lines.push(`CHATGPT_ACCOUNT_ID=${formatEnvValue(item.accountId)}`);
+            if (item.email) lines.push(`CHATGPT_EMAIL=${formatEnvValue(item.email)}`);
+            if (item.planType) lines.push(`CHATGPT_PLAN_TYPE=${formatEnvValue(item.planType)}`);
+            if (item.expiresAt) lines.push(`CHATGPT_EXPIRES_AT=${formatEnvValue(item.expiresAt)}`);
+            return lines.join("\n");
+          }
+          return converted.map((item, idx) => {
+            const suffix = `_${idx + 1}`;
+            const header = `# Account ${idx + 1}${item.email ? ` (${item.email})` : ""}`;
+            const lines = [
+              header,
+              `OPENAI_ACCESS_TOKEN${suffix}=${formatEnvValue(item.accessToken)}`,
+              `OPENAI_REFRESH_TOKEN${suffix}=${formatEnvValue(item.refreshToken)}`,
+            ];
+            if (item.idToken) lines.push(`OPENAI_ID_TOKEN${suffix}=${formatEnvValue(item.idToken)}`);
+            if (item.sessionToken) lines.push(`CHATGPT_SESSION_TOKEN${suffix}=${formatEnvValue(item.sessionToken)}`);
+            if (item.accountId) lines.push(`CHATGPT_ACCOUNT_ID${suffix}=${formatEnvValue(item.accountId)}`);
+            if (item.email) lines.push(`CHATGPT_EMAIL${suffix}=${formatEnvValue(item.email)}`);
+            if (item.planType) lines.push(`CHATGPT_PLAN_TYPE${suffix}=${formatEnvValue(item.planType)}`);
+            if (item.expiresAt) lines.push(`CHATGPT_EXPIRES_AT${suffix}=${formatEnvValue(item.expiresAt)}`);
+            return lines.join("\n");
+          }).join("\n\n");
+        }
+
+        function buildOutputText() {
+          if (!state.converted.length) {
+            return "";
+          }
+          if (state.format === "tokens-txt") {
+            return buildTokensTxtText(state.converted);
+          }
+          if (state.format === "csv") {
+            return buildCsvText(state.converted);
+          }
+          if (state.format === "env") {
+            return buildEnvText(state.converted);
+          }
+          return JSON.stringify(buildOutputDocument(), null, 2);
         }
 
         function convertFromText(text) {
@@ -1698,22 +2069,27 @@
         }
 
         function updateOutput() {
-          const hasConverted = state.converted.length > 0;
-          let outputText = "";
-
-          if (hasConverted) {
-            outputText = JSON.stringify(buildOutputDocument(), null, 2);
-          }
+          const meta = FORMAT_META[state.format] || FORMAT_META.sub2api;
+          const outputText = buildOutputText();
 
           state.outputText = outputText;
           elements.output.value = outputText;
           elements.copyOutput.disabled = !outputText;
           elements.downloadOutput.disabled = !outputText;
+          elements.downloadOutput.textContent = meta.downloadLabel;
+          if (elements.pushOutputPool) {
+            elements.pushOutputPool.disabled = !outputText;
+          }
           elements.statCount.textContent = String(state.converted.length);
           elements.statErrors.textContent = String(state.skipped.length);
-          elements.statFormat.textContent = OUTPUT_LABELS[state.format];
-          elements.outputSubtitle.textContent = `当前输出为 ${OUTPUT_LABELS[state.format]} 导入 JSON。`;
-          elements.cpaNotice.style.display = ["cpa", "cockpit", "axonhub", "codexmanager"].includes(state.format) ? "block" : "none";
+          elements.statFormat.textContent = meta.label;
+          elements.outputSubtitle.textContent = meta.subtitle;
+          if (meta.notice) {
+            elements.cpaNotice.textContent = meta.notice;
+            elements.cpaNotice.style.display = "block";
+          } else {
+            elements.cpaNotice.style.display = "none";
+          }
 
           renderAccounts();
           renderIssues();
@@ -1785,15 +2161,24 @@
           }
         }
 
+        function buildDownloadFilename() {
+          const meta = FORMAT_META[state.format] || FORMAT_META.sub2api;
+          const first = state.converted[0];
+          const base = sanitizeFileToken(first?.email || first?.name || state.format);
+          if (meta.ext === "env") {
+            return `${base}.${state.format}.${getTimestampToken()}.env`;
+          }
+          return `${base}.${state.format}.${getTimestampToken()}.${meta.ext}`;
+        }
+
         function downloadOutput() {
           if (!state.outputText) {
             return;
           }
 
-          const first = state.converted[0];
-          const base = sanitizeFileToken(first?.email || first?.name || state.format);
-          const fileName = `${base}.${state.format}.${getTimestampToken()}.json`;
-          const blob = new Blob([state.outputText], { type: "application/json;charset=utf-8" });
+          const meta = FORMAT_META[state.format] || FORMAT_META.sub2api;
+          const fileName = buildDownloadFilename();
+          const blob = new Blob([state.outputText], { type: meta.mime });
           const url = URL.createObjectURL(blob);
           const anchor = document.createElement("a");
           anchor.href = url;
@@ -1820,20 +2205,19 @@
         }
 
         async function readFiles(files) {
-          const jsonFiles = Array.from(files).filter((file) => file.name.toLowerCase().endsWith(".json"));
-          if (!jsonFiles.length) {
-            setStatus(elements.inputStatus, "没有选择 JSON 文件。", "error");
+          const validFiles = Array.from(files).filter((file) => /\.(json|txt)$/iu.test(file.name));
+          if (!validFiles.length) {
+            setStatus(elements.inputStatus, "没有选择 JSON 或 TXT 文件。", "error");
             return;
           }
 
           const documents = [];
           const skipped = [];
 
-          for (const file of jsonFiles) {
+          for (const file of validFiles) {
             try {
               const text = await file.text();
-              const parsed = JSON.parse(text);
-              const found = collectSessionLikeObjects(parsed, file.webkitRelativePath || file.name);
+              const found = parseInputDocuments(text, file.webkitRelativePath || file.name);
               if (!found.length) {
                 skipped.push({
                   sourceName: file.webkitRelativePath || file.name,
@@ -1877,7 +2261,15 @@
             ? JSON.stringify(documents[0].value, null, 2)
             : JSON.stringify(documents.map((item) => item.value), null, 2);
           updateOutput();
-          setStatus(elements.inputStatus, `读取 ${jsonFiles.length} 个文件，生成 ${converted.length} 个账号，跳过 ${convertSkipped.length} 项。`, converted.length ? "ok" : "error");
+          setStatus(elements.inputStatus, `读取 ${validFiles.length} 个文件，生成 ${converted.length} 个账号，跳过 ${convertSkipped.length} 项。`, converted.length ? "ok" : "error");
+        }
+
+        function syncPoolPushVisibility() {
+          if (!elements.pushOutputPool) {
+            return;
+          }
+          const available = typeof window.GAM?.ux?.openPoolPushModal === "function";
+          elements.pushOutputPool.hidden = !available;
         }
 
         elements.formatButtons.forEach((button) => {
@@ -1893,6 +2285,18 @@
         elements.input.addEventListener("input", scheduleConvert);
         elements.copyOutput.addEventListener("click", copyOutput);
         elements.downloadOutput.addEventListener("click", downloadOutput);
+        if (elements.pushOutputPool) {
+          elements.pushOutputPool.addEventListener("click", () => {
+            if (!state.converted.length || typeof window.GAM?.ux?.openPoolPushModal !== "function") {
+              return;
+            }
+            window.GAM.ux.openPoolPushModal({
+              mode: "cpa",
+              items: state.converted.map((item) => item.cpa),
+              title: `推送转换后的 ${state.converted.length} 个账号到号池`,
+            });
+          });
+        }
         elements.pickFiles.addEventListener("click", () => elements.fileInput.click());
         elements.fileInput.addEventListener("change", (event) => {
           readFiles(event.target.files);
@@ -1909,6 +2313,13 @@
           scheduleConvert();
         });
 
+        syncPoolPushVisibility();
+        if (typeof document.addEventListener === "function") {
+          document.addEventListener("DOMContentLoaded", syncPoolPushVisibility);
+        }
+        if (typeof setTimeout === "function") {
+          setTimeout(syncPoolPushVisibility, 60);
+        }
         updateOutput();
       })();
     </script>
