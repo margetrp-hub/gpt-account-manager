@@ -97,7 +97,7 @@ def microsoft_provider_sequence(provider: str) -> list[str]:
         return ["imap"]
     if value == "outlook":
         return ["outlook"]
-    return ["imap", "graph", "outlook"]
+    return ["graph", "imap", "outlook"]
 
 
 def classify_mail_fetch_error(raw: str, source: str = "") -> dict[str, Any]:

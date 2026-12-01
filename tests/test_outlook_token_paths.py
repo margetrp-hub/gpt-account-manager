@@ -42,6 +42,27 @@ class OutlookTokenPathTests(unittest.TestCase):
         self.assertEqual(token, "access-token")
         self.assertEqual(account.refresh_token, "new-refresh-token")
 
+    def test_get_graph_token_uses_personal_endpoint_and_graph_mail_scope(self) -> None:
+        account = s.MailAccount(
+            email="user@outlook.com",
+            password="pw",
+            client_id="client-id",
+            refresh_token="refresh-token",
+        )
+
+        with mock.patch.object(s, "refresh_microsoft_access_token") as generic_refresh, \
+             mock.patch.object(s, "http_json", return_value={"access_token": "access-token"}) as http_mock:
+            token = s.get_graph_token(account)
+
+        self.assertEqual(token, "access-token")
+        generic_refresh.assert_not_called()
+        url = http_mock.call_args.args[0]
+        data = http_mock.call_args.kwargs["data"]
+        self.assertIn("/consumers/oauth2/v2.0/token", url)
+        self.assertIn("https://graph.microsoft.com/Mail.Read", data["scope"])
+        self.assertIn("offline_access", data["scope"])
+        self.assertNotIn("IMAP.AccessAsUser.All", data["scope"])
+
     def test_get_imap_token_uses_imap_scopes_not_mail_read(self) -> None:
         account = s.MailAccount(
             email="user@outlook.com",

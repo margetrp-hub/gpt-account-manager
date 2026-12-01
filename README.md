@@ -8,7 +8,13 @@
 
 ![AI 分享群 QQ 群二维码](docs/images/qq-group-qrcode.jpg)
 
-## 1.3.5 当前版本说明
+## 1.3.6 当前版本说明
+
+- Outlook 自动收信现在按 `Graph -> IMAP -> 旧 Outlook API` 顺序执行。Graph 使用 `https://graph.microsoft.com/v1.0/me/mailFolders/{folder}/messages`，不再把旧 `outlook.office.com/api/v2.0` 路径误标为 Graph。
+- 个人 Microsoft 账号的 Graph token 交换优先使用 `consumers` 端点，请求 `Mail.Read offline_access`；有效的 Graph 收信凭证会直接进入 Graph，只有 Graph 不适用时才回退 IMAP。
+- 收信错误会区分 Graph 权限不足、Graph 请求失败和 refresh token 过期/撤销。后者仍需要重新授权，这是微软 OAuth 凭证状态问题，不是换 API 地址可以绕过的问题。
+
+## 1.3.5
 
 - Outlook 自动收信现在优先使用微软当前的 IMAP OAuth scope，并自动处理短暂网络重试、Graph / 兼容路径回退和 refresh token 轮换保存。异步收信结果只更新本次执行的既有邮箱，不会覆盖当前工作区中的其他账号。
 - 单封与批量删除邮件都会保存服务端忽略记录，后续收信不再把已经删除的邮件重新写回缓存；删除和收信并发时也有写入锁保护。

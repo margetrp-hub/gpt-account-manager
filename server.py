@@ -2416,7 +2416,7 @@ def apply_microsoft_token_response(account: MailAccount, payload: dict[str, Any]
 
 def get_graph_token(account: MailAccount) -> str:
     attempts = [
-        ("https://login.microsoftonline.com/common/oauth2/v2.0/token", {
+        ("https://login.microsoftonline.com/consumers/oauth2/v2.0/token", {
             "client_id": account.client_id,
             "grant_type": "refresh_token",
             "refresh_token": account.refresh_token,
@@ -2426,7 +2426,7 @@ def get_graph_token(account: MailAccount) -> str:
             "client_id": account.client_id,
             "grant_type": "refresh_token",
             "refresh_token": account.refresh_token,
-            "scope": "https://graph.microsoft.com/.default",
+            "scope": "https://graph.microsoft.com/Mail.Read offline_access",
         }),
     ]
     last_error = ""

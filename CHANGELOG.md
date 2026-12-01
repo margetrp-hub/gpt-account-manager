@@ -1,5 +1,12 @@
 # 更新记录
 
+## 1.3.6
+
+- 修正微软自动收信顺序：现在优先使用真正的 Microsoft Graph `graph.microsoft.com/v1.0`，失败后再回退 IMAP 和旧 Outlook API 兼容通道。
+- Graph 换取访问令牌优先使用个人 Microsoft 账户 `consumers` 端点，并只请求 `Mail.Read` 与 `offline_access`；不再把 IMAP scope 或旧 Outlook API 当成 Graph。
+- 明确区分“Graph 权限不足”“Graph 收信失败”和“refresh_token 已过期/撤销”。有效 Graph 凭证可直接通过 Graph 读取邮件；已过期的 RT 仍需重新授权，不能由切换通道绕过。
+- 增加 Graph 优先、个人账户 token endpoint、自动回退顺序的回归测试。
+
 ## 1.3.5
 
 - 修正 Outlook 自动收信链路：优先使用微软当前的 IMAP OAuth scope，并保留 Graph 与兼容路径回退；短暂网络、TLS 中断会在当前通道内自动重试，授权服务返回的新 refresh token 会写回当前工作区。
