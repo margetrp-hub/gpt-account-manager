@@ -236,8 +236,37 @@
       });
     }
 
+    function inferUrlGenericMode(urlValue) {
+      const lower = String(urlValue || "").trim().toLowerCase();
+      if (lower.includes("/api/share/") || lower.includes("/api/user/mail") || lower.includes("/api/user/email") || lower.includes("/s/") || lower.includes("/m/")) {
+        return "icloud-api";
+      }
+      return "external-api";
+    }
+
     function parseGenericParts(parts, service, email) {
-      const password = parts[1] || "";
+      const second = parts[1] || "";
+      if (/^https?:\/\//i.test(second)) {
+        const third = parts[2] || "";
+        const fourth = parts[3] || "";
+        const mode = third && isGenericApiMode(third) ? normalizeGenericMode(third) : inferUrlGenericMode(second);
+        const category = third && isGenericApiMode(third) ? fourth : third;
+        return normalizeStoredAccount({
+          source: "generic",
+          service: service.label,
+          email,
+          password: "",
+          username: "",
+          mode,
+          imap_host: second,
+          imap_port: 993,
+          pop3_host: "",
+          pop3_port: 995,
+          category,
+          selected: true,
+        });
+      }
+      const password = second;
       const third = parts[2] || "";
       const fourth = parts[3] || "";
       const fifth = parts[4] || "";
@@ -249,6 +278,9 @@
       if (mode === "auto" && isGenericApiMode(third)) {
         mode = normalizeGenericMode(third);
         host = "";
+      }
+      if (mode === "auto" && /^https?:\/\//i.test(third)) {
+        mode = inferUrlGenericMode(third);
       }
       if (/^\d+$/.test(fourth)) {
         category = isGenericApiMode(fifth) ? sixth : fifth;

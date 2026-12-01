@@ -41,13 +41,13 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Python regression tests
         run: python -m unittest discover -s tests -v
-      - name: Frontend workspace and mailbox regression tests
-        run: node --test tests/test_*.js
+      - name: Frontend, local-store and Worker engine tests
+        run: node --test tests/test_*.js tests/test_*.mjs
       - name: Build GitHub Pages static bundle
         run: python scripts/build_pages.py
       - name: Validate Python and JavaScript syntax
         run: |
-          python -m compileall -q -x '/(node_modules|\.git|dist-pages)/' .
+          python -m compileall -q -x '/(node_modules|\.git|dist-pages|dist-portable)/' .
           git ls-files -z '*.js' '*.mjs' | xargs -0 -r -n 1 node --check
 
   docker:

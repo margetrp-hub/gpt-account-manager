@@ -1,34 +1,65 @@
-# GPT账号管理助手（个人轻量版）
+# GPT账号管理助手（v2.1.0 双引擎个人轻量版）
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/margetrp-hub/gpt-account-manager)
 
 仓库地址：<https://github.com/margetrp-hub/gpt-account-manager>
 
-在线静态工具（GitHub Pages）：<https://margetrp-hub.github.io/gpt-account-manager/converter.html>
+在线静态主页与离线 Session 转换（GitHub Pages）：<https://margetrp-hub.github.io/gpt-account-manager/>
 
-> `2.0.0` 已收敛为**个人轻量版**：移除站长后台、公共池、用户数统计、多租户工作区找回与宿主机自动升级服务；原有完整运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
+Windows 免安装便携版下载（GitHub Releases）：<https://github.com/margetrp-hub/gpt-account-manager/releases/latest>
 
-## 为什么「GitHub 托管 + 本机运行 + Pages 在线转换」最适合个人免费使用
+> `2.1.0` 在 `2.0.0` 去站长后台的基础上升级为 **L1 Cloudflare Workers 云端免费引擎 + L2 Windows 免安装便携引擎** 双引擎架构与 **Glacier Liquid Glass 2.2** 双主题界面；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
 
-1. **零服务器费用**：源码和 Release 托管在 GitHub，纯前端的 **Session 转换器**通过 GitHub Pages 免费在线运行（数据完全不离开当前浏览器）。
-2. **完整功能本机 0 配置启动**：IMAP/POP3 需要原生 TCP/TLS 连接、微软经典 OAuth token 刷新会受浏览器 CORS 限制，CPA 仓管也常连接本机 `127.0.0.1:8317`；本机直接运行 `python server.py`（核心收信零第三方 Python 依赖）或 `docker compose up -d` 即可 100% 跑通所有能力，无需 VPS。
-3. **数据纯本地**：账号、分组、邮件缓存、刷新结果只保留在你自己的本机 `data/` 与浏览器 `localStorage` 中，不设置任何站长鉴权密钥。
+## 双引擎设计：0 成本免费开放，同时保留满血本机能力
+
+1. **L1 云端免费引擎（Cloudflare Workers + 浏览器 IndexedDB）**：
+   - 点击上方 **Deploy to Cloudflare** 一键部署到自己的 Cloudflare 账户，零 VPS 费用、零服务端存库。
+   - 所有群友的邮箱凭据、邮件缓存与仪表盘数据仅保存在各自浏览器的 `IndexedDB`（`gam_local_mail_v1`）与 `localStorage` 中。
+   - 支持通过 Cloudflare 环境变量配置顶部引流位（`GROUP_URL`、`DOCS_URL`、`RELAY_URL`、`STORE_URL`、`PUBLIC_POOL_URL`）和可关闭公告条（`ANNOUNCEMENT`）。
+2. **L2 本机免安装便携引擎（Windows Portable ZIP + 源码 / Docker）**：
+   - 从 Releases 下载 `gpt-account-manager-win-x64.zip` 解压，双击 `gpt-account-manager.exe` 即可自动打开浏览器使用（免装 Python，端口被占用自动顺延）。
+   - 云端版网页右上角点击 **运行引擎 -> 本机便携引擎**，可通过 `Access-Control-Allow-Private-Network: true` 无缝连回本机，在不迁移数据的前提下解锁 IMAP/POP3、OpenAI OAuth 协议刷新、在线订阅核验、代理检测与本机 `127.0.0.1:8317` CPA 管理。
+
+## 支持的邮箱与取码能力矩阵
+
+| 类型 / 模式 | L1 云端引擎 | L2 本机引擎 | 说明 |
+| --- | --- | --- | --- |
+| Outlook（Microsoft Graph 优先） | 支持 | 支持（含 IMAP/旧 API 兜底） | 支持轮换 `refresh_token` 写回 |
+| CFMail 临时邮箱（`temp`） | 支持 | 支持 | 优先请求 `/api/parsed_mails`，`404` 自动回退 `/api/mails` |
+| iCloud 外部 API（`icloud-api`） | 支持 | 支持 | 支持接码 API 与分享链接防缓存参数、`/api/user/mail` 自动拉取 |
+| 通用外部接码 API（`external-api`） | 支持 | 支持 | 支持 `{email}` / `{token}` 占位符与 JSON 结构化验证码优先提取 |
+| CloudMail Web | 支持 | 支持 | 支持自建 CloudMail Web 地址取信 |
+| Gmail / QQ / 163 / Yahoo IMAP/POP3 | 引导切换本机 | 支持 | 内置对应应用专用密码/授权码开启指引 |
+| 验证码提取 | 支持 | 支持 | 内置防 CSS 颜色/尺寸伪码过滤，支持 `6` 位数字与 `ABCD-1234` 短横线格式 |
 
 ## 7 个个人核心模块
 
-- `/`：**收件箱** — Outlook（`Graph -> IMAP -> 旧 Outlook API`）、临时邮箱、163/QQ/Gmail/Yahoo 收信、验证码提取、搜索与本地删除。
-- `/mailboxes.html`：**邮箱管理** — 批量导入、来源筛选、分组、TXT/JSON 导出与本地备份恢复。
-- `/accounts.html`：**订阅管理** — 整理 FREE / PLUS / PRO / 封禁 / 未注册状态，支持在线核验。
-- `/warehouse.html`：**CPA 仓管** — 扫描 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file。
+- `/`：**收件箱** — 多来源收信、验证码提取、搜索与本地删除（附顶部深浅色与双引擎切换胶囊）。
+- `/mailboxes.html`：**邮箱管理** — 批量导入（含 `icloud-api` 与 `external-api` 一键识别）、来源筛选、分组、TXT/JSON 导出与全量本地备份恢复。
+- `/accounts.html`：**订阅管理** — 整理 FREE / PLUS / PRO / 封禁 / 未注册状态，接通本机引擎后支持在线核验。
+- `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file。
 - `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、手动/自动接码、长效手机接码池（HeroSMS / SMSBower）与 auth JSON 导出。
 - `/converter.html`：**Session 转换** — 本地转换 `sub2api` / `CPA` / `Cockpit` / `9router` / `AxonHub` / `Codex-Manager` 格式（同步发布到 GitHub Pages）。
 - `/dashboard.html`：**风险仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
 
-## 快速开始（个人本机 / Docker）
+## 快速开始
 
-### 方式一：本机直接运行（推荐，无 Docker 也能跑）
+### 方式一：Cloudflare 一键免费部署（推荐公开给群友）
 
-需要 Python 3.10+（如需 SOCKS4/5 代理支持可额外 `pip install PySocks`；如需使用凭证刷新页生成 Sentinel token，还需安装 Node.js 并执行 `npm install --omit=dev`）。
+点击仓库顶部的 **Deploy to Cloudflare** 按钮，或本地使用 Wrangler 部署：
 
-Windows（双击 `start.bat` 或在终端执行）：
+```bash
+npm ci
+npx wrangler deploy
+```
+
+### 方式二：Windows 免安装便携版（推荐满血本地用）
+
+前往 [Releases](https://github.com/margetrp-hub/gpt-account-manager/releases/latest) 下载 `gpt-account-manager-win-x64.zip`，解压后双击 `gpt-account-manager.exe`（免装 Python；支持 `--port`、`--open`、`--no-browser`）。
+
+### 方式三：源码 / Docker 本机运行
+
+需要 Python 3.10+（核心收信零第三方 Python 依赖；可选 `pip install PySocks` 支持 SOCKS4/5；可选安装 Node.js 并执行 `npm install --omit=dev` 以支持 Sentinel token 生成）：
 
 ```bat
 start.bat
@@ -41,40 +72,14 @@ chmod +x start.sh
 ./start.sh
 ```
 
-或者直接：
+或者直接 `python server.py` / `docker compose up -d --build`，浏览器打开 `http://127.0.0.1:8765/`。
 
-```bash
-python server.py
-```
+## 可选环境变量（引流与配置）
 
-浏览器打开：`http://127.0.0.1:8765/`
+不配置任何环境变量即可运行；如需开启 Cloudflare 顶部引流位或公告条，可在 Cloudflare Workers 变量或 `.env`（参见 [`.env.example`](.env.example)）中按需填写：
 
-### 方式二：Docker Compose（零配置开箱即用）
-
-```bash
-git clone https://github.com/margetrp-hub/gpt-account-manager.git
-cd gpt-account-manager
-docker compose up -d --build
-```
-
-浏览器打开：`http://127.0.0.1:8765/`。所有个人数据保存在 `./data/`，缓存保存在 `./.cache/`。
-
-### 方式三：纯在线工具（GitHub Pages）
-
-只需转换 Session / auth JSON 格式时，无需启动任何本地服务，直接访问 GitHub Pages 托管的静态转换页：
-
-- 主页与指引：`https://margetrp-hub.github.io/gpt-account-manager/`
-- 在线 Session 转换：`https://margetrp-hub.github.io/gpt-account-manager/converter.html`
-
-## 可选环境变量
-
-不配置任何环境变量即可直接运行；如需接入自建 Cloudflare Temp Email Worker 或自定义端口，可复制 `.env.example` 为 `.env` 后按需修改：
-
-- `MAIL_PICKUP_HOST`（默认 `127.0.0.1`）
-- `MAIL_PICKUP_PORT`（默认 `8765`）
-- `GPT_ACCOUNT_MANAGER_TEMP_WORKER_URL`（可选，临时邮箱 Worker 地址）
-- `GPT_ACCOUNT_MANAGER_TEMP_SITE_PASSWORD`（可选，临时邮箱站点口令）
-- `MAIL_PICKUP_CPA_ALLOW_REMOTE`（设为 `1` 允许连接私网/局域网 CPA 端点）
+- Cloudflare Workers（`wrangler.jsonc`）：`APP_TITLE`、`ANNOUNCEMENT`、`GROUP_LABEL` / `GROUP_URL`、`DOCS_LABEL` / `DOCS_URL`、`RELAY_LABEL` / `RELAY_URL`、`STORE_LABEL` / `STORE_URL`、`PUBLIC_POOL_LABEL` / `PUBLIC_POOL_URL`、`TEMP_WORKER_URL`、`PORTABLE_DOWNLOAD_URL`
+- 本机引擎（`.env`）：`MAIL_PICKUP_HOST`、`MAIL_PICKUP_PORT`、`GPT_ACCOUNT_MANAGER_ANNOUNCEMENT`、`GPT_ACCOUNT_MANAGER_GROUP_URL`、`GPT_ACCOUNT_MANAGER_DOCS_URL`、`GPT_ACCOUNT_MANAGER_RELAY_URL`、`GPT_ACCOUNT_MANAGER_STORE_URL`、`GPT_ACCOUNT_MANAGER_PUBLIC_POOL_URL`、`GPT_ACCOUNT_MANAGER_PORTABLE_URL`、`GPT_ACCOUNT_MANAGER_TEMP_WORKER_URL`、`GPT_ACCOUNT_MANAGER_TEMP_SITE_PASSWORD`、`MAIL_PICKUP_CPA_ALLOW_REMOTE`、`MAIL_PICKUP_CORS_ORIGINS`
 
 ## 界面截图
 

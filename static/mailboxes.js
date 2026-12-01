@@ -42,18 +42,21 @@ const SERVICE_LABELS = {
 const IMPORT_PLACEHOLDERS = {
   auto: [
     "user@outlook.com----password----client_id----refresh_token----自定义分组",
-    "user@example.com----JWT_TOKEN----自定义分组",
+    "user@example.com----JWT_TOKEN----https://your-temp-worker.example----站点口令(可选)----自定义分组",
+    "user@icloud.com----https://mail-api.example/api/share/TOKEN----icloud-api----自定义分组",
     "user@163.com----授权码或邮箱密码",
     "user@qq.com----授权码",
-    "user@icloud.com----App 专用密码",
+    "user@gmail.com----App Password",
   ].join("\n"),
   microsoft: "user@outlook.com----password----client_id----refresh_token----自定义分组",
   temp: "user@example.com----JWT_TOKEN\nuser@example.com----JWT_TOKEN----自定义分组",
   generic: [
-    "user@163.com----授权码或邮箱密码",
-    "user@qq.com----授权码",
-    "user@icloud.com----App 专用密码",
+    "user@icloud.com----https://mail-api.example/api/share/TOKEN----icloud-api----自定义分组",
+    "user@icloud.com----API_KEY----https://mail-api.example----icloud-api----自定义分组",
+    "user@custom.com----https://api.example/code?email={email}----external-api----自定义分组",
     "user@gmail.com----App Password",
+    "user@qq.com----授权码",
+    "user@163.com----授权码",
     "user@example.com----password----imap.example.com----993----自定义分组",
   ].join("\n"),
 };
@@ -338,14 +341,23 @@ function normalizeGenericMode(value) {
     "luck-mail": "luckmail",
     "luckmail-api": "luckmail",
     luckyous: "luckmail",
+    icloud: "icloud-api",
+    "icloud-code": "icloud-api",
+    icloudapi: "icloud-api",
+    external: "external-api",
+    custom: "external-api",
+    "custom-api": "external-api",
+    http: "external-api",
+    rest: "external-api",
+    url: "external-api",
   };
   const normalized = aliases[text] || text;
-  return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket"].includes(normalized) ? normalized : "auto";
+  return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalized) ? normalized : "auto";
 }
 
 function isGenericApiMode(value) {
   if (mailboxAccountModel?.isGenericApiMode) return mailboxAccountModel.isGenericApiMode(value);
-  return ["cloudmail", "luckmail", "inbucket"].includes(normalizeGenericMode(value));
+  return ["cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalizeGenericMode(value));
 }
 
 function genericAccountPayload(account) {

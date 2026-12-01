@@ -14,7 +14,7 @@ REPO_URL = "https://github.com/margetrp-hub/gpt-account-manager"
 
 def load_version() -> str:
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    return str(pkg.get("version") or "2.0.0").strip()
+    return str(pkg.get("version") or "2.1.0").strip()
 
 
 def build_converter_html(version: str) -> str:
@@ -24,7 +24,7 @@ def build_converter_html(version: str) -> str:
     html_text = html_text.replace(f'href="/forge-theme.css?v={version}"', f'href="./forge-theme.css?v={version}"')
     html_text = html_text.replace(f'src="/i18n.js?v={version}"', f'src="./i18n.js?v={version}"')
     html_text = re.sub(
-        r'\s*<script src="/shared/app-shell\.js\?v=[^"]*" defer></script>\s*',
+        r'\s*<script src="/shared/(?:local-store|engine-runtime|app-shell)\.js\?v=[^"]*" defer></script>\s*',
         "\n",
         html_text,
     )
@@ -45,17 +45,19 @@ def build_converter_html(version: str) -> str:
 
 
 def build_index_html(version: str, screenshots: list[str]) -> str:
+    deploy_cf_url = f"https://deploy.workers.cloudflare.com/?url={REPO_URL}"
+    portable_url = f"{REPO_URL}/releases/latest"
     cards = [
-        ("收件箱 & 查码", "Outlook（Graph 优先 / IMAP）、临时邮箱、163/QQ/Gmail/Yahoo 一键收信与 6 位验证码提取。"),
-        ("邮箱资产管理", "批量导入、分组筛选、活跃度统计、TXT/JSON 导出与本地备份恢复。"),
-        ("订阅状态核验", "统一整理 FREE / PLUS / PRO / 封禁状态，并支持在线核验。"),
-        ("CPA 仓管", "直连个人 CLIProxyAPI / CPA 管理端点，扫描 401/失效凭证并快速修复。"),
-        ("OAuth 凭证刷新", "本地协议刷新 OpenAI OAuth 凭证，并支持长效手机接码池。"),
+        ("收件箱 & 智能查码", "支持 Outlook（Graph 优先 / IMAP）、CFMail（/api/parsed_mails 优先）、iCloud 外部 API/分享链接、通用外部接码 API、CloudMail 及 Gmail / QQ / 163，自动规避 CSS 伪码并支持 ABCD-1234 短横线验证码。"),
+        ("邮箱资产管理", "批量导入多格式凭据、分组筛选、活跃度统计、TXT/JSON 导出与全量 IndexedDB/localStorage 备份恢复。"),
+        ("订阅状态核验", "统一整理 FREE / PLUS / PRO / 封禁状态，接通本机便携引擎后支持一键在线核验。"),
+        ("CPA 仓管", "直连公网或本机 CLIProxyAPI / CPA 管理端点，扫描 401/失效凭证并快速修复。"),
+        ("OAuth 凭证刷新", "支持长效手机接码池（HeroSMS / SMSBower）与本机协议刷新 OpenAI OAuth 凭证。"),
         ("Session 转换器", "纯前端解析并转换 sub2api、CPA、Cockpit、9router、AxonHub、Codex-Manager 格式。"),
-        ("风险仪表盘", "汇总封禁邮件趋势、缓存邮件规模、邮箱资产与刷新结果。"),
+        ("风险仪表盘", "汇总封禁邮件趋势、缓存邮件规模、邮箱资产与刷新结果，云端版同样完整本地可用。"),
     ]
     cards_html = "\n".join(
-        f'<article class="card"><h3>{title}</h3><p>{desc}</p></article>'
+        f'<article class="glass-card"><h3>{title}</h3><p>{desc}</p></article>'
         for title, desc in cards
     )
     shots_html = "\n".join(
@@ -67,87 +69,140 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GPT账号管理助手 v{version} · 个人轻量版</title>
+  <title>GPT账号管理助手 v{version} · 双引擎个人轻量版</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./forge-theme.css?v={version}">
   <style>
     :root {{
-      --bg: #eef5ff;
-      --surface: rgba(255, 255, 255, 0.88);
-      --line: rgba(125, 155, 198, 0.28);
-      --text: #16233a;
-      --muted: #596b88;
-      --accent: #2563eb;
-      --accent-soft: #e6f0ff;
+      --glg-bg-a: #dff0ff;
+      --glg-bg-b: #f4f8ff;
+      --glg-bg-c: #eceaff;
+      --glg-surface: rgba(255, 255, 255, 0.72);
+      --glg-card: rgba(255, 255, 255, 0.78);
+      --glg-border: rgba(255, 255, 255, 0.68);
+      --glg-line: rgba(118, 152, 198, 0.24);
+      --glg-text: #14223b;
+      --glg-muted: #556887;
+      --glg-accent: #2563eb;
+      --glg-accent-2: #0ea5e9;
+      --glg-soft: rgba(37, 99, 235, 0.10);
+      --glg-shadow: 0 24px 60px rgba(37, 74, 130, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }}
+    :root[data-theme="dark"] {{
+      --glg-bg-a: #071122;
+      --glg-bg-b: #0b1830;
+      --glg-bg-c: #151435;
+      --glg-surface: rgba(17, 29, 52, 0.72);
+      --glg-card: rgba(23, 38, 66, 0.76);
+      --glg-border: rgba(148, 187, 255, 0.18);
+      --glg-line: rgba(148, 187, 255, 0.16);
+      --glg-text: #e6eefc;
+      --glg-muted: #9eb3d6;
+      --glg-accent: #60a5fa;
+      --glg-accent-2: #38bdf8;
+      --glg-soft: rgba(96, 165, 250, 0.16);
+      --glg-shadow: 0 24px 60px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }}
     * {{ box-sizing: border-box; }}
     body {{
       margin: 0;
+      min-height: 100vh;
       font-family: "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
-      color: var(--text);
-      background: linear-gradient(145deg, #dfeeff 0%, #f5f9ff 50%, #f1edff 100%);
+      color: var(--glg-text);
+      background:
+        radial-gradient(960px 540px at 8% -4%, rgba(56, 189, 248, 0.22), transparent 62%),
+        radial-gradient(880px 520px at 94% 6%, rgba(99, 102, 241, 0.18), transparent 60%),
+        linear-gradient(145deg, var(--glg-bg-a) 0%, var(--glg-bg-b) 52%, var(--glg-bg-c) 100%);
       line-height: 1.6;
     }}
     .wrap {{
-      width: min(1120px, calc(100vw - 32px));
+      width: min(1140px, calc(100vw - 32px));
       margin: 0 auto;
       padding: 28px 0 56px;
     }}
-    .hero, .section {{
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 26px 28px;
+    .glass-panel {{
+      background: var(--glg-surface);
+      border: 1px solid var(--glg-border);
+      border-radius: 24px;
+      padding: 28px;
       margin-bottom: 20px;
-      backdrop-filter: blur(12px);
+      box-shadow: var(--glg-shadow);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+    }}
+    .hero-head {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }}
     .badge {{
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: var(--glg-soft);
+      border: 1px solid var(--glg-line);
+      color: var(--glg-accent);
       font-size: 13px;
       font-weight: 600;
     }}
-    h1 {{ margin: 12px 0 8px; font-size: clamp(26px, 4vw, 36px); line-height: 1.2; }}
+    .theme-btn {{
+      appearance: none;
+      border: 1px solid var(--glg-line);
+      background: var(--glg-card);
+      color: var(--glg-text);
+      border-radius: 9999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }}
+    h1 {{ margin: 14px 0 10px; font-size: clamp(28px, 4.2vw, 40px); line-height: 1.18; letter-spacing: -0.02em; }}
     h2 {{ margin: 0 0 12px; font-size: 20px; }}
-    p {{ margin: 0 0 12px; color: var(--muted); }}
-    .cta-row {{ display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }}
+    p {{ margin: 0 0 12px; color: var(--glg-muted); }}
+    .cta-row {{ display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }}
     .btn {{
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 11px 18px;
-      border-radius: 10px;
+      border-radius: 9999px;
       text-decoration: none;
       font-weight: 600;
-      border: 1px solid var(--line);
-      color: var(--text);
-      background: #fff;
+      font-size: 14px;
+      border: 1px solid var(--glg-line);
+      color: var(--glg-text);
+      background: var(--glg-card);
+      transition: transform .18s ease, box-shadow .18s ease;
     }}
+    .btn:hover {{ transform: translateY(-1px); }}
     .btn.primary {{
-      background: var(--accent);
-      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--glg-accent), var(--glg-accent-2));
+      border-color: transparent;
       color: #fff;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
     }}
-    .grid {{
+    .engine-grid, .grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 14px;
     }}
-    .card {{
-      background: rgba(255, 255, 255, 0.8);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 16px;
+    .glass-card {{
+      background: var(--glg-card);
+      border: 1px solid var(--glg-line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }}
-    .card h3 {{ margin: 0 0 6px; font-size: 16px; }}
-    .card p {{ margin: 0; font-size: 14px; }}
+    .glass-card h3 {{ margin: 0 0 8px; font-size: 16px; }}
+    .glass-card p {{ margin: 0; font-size: 14px; }}
     pre {{
-      margin: 10px 0 0;
+      margin: 12px 0 0;
       padding: 14px 16px;
-      border-radius: 10px;
+      border-radius: 16px;
       background: #0f172a;
       color: #e2e8f0;
       overflow-x: auto;
@@ -160,57 +215,83 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
     }}
     .shot {{
       margin: 0;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 10px;
+      background: var(--glg-card);
+      border: 1px solid var(--glg-line);
+      border-radius: 18px;
       overflow: hidden;
     }}
     .shot img {{ width: 100%; display: block; }}
-    .shot figcaption {{ padding: 8px 12px; font-size: 12px; color: var(--muted); }}
+    .shot figcaption {{ padding: 10px 14px; font-size: 12px; color: var(--glg-muted); }}
   </style>
 </head>
 <body>
   <main class="wrap">
-    <section class="hero">
-      <span class="badge">个人轻量版 v{version} · 无站长后台 · 零服务器费用</span>
+    <section class="glass-panel">
+      <div class="hero-head">
+        <span class="badge">Glacier Liquid Glass 2.2 · v{version} · Cloudflare 云端 + 本机双引擎</span>
+        <button class="theme-btn" id="toggleTheme" type="button">切换深色 / 浅色</button>
+      </div>
       <h1>GPT 账号管理助手</h1>
-      <p>专注于个人自用的 GPT 账号与邮箱工作台：去掉了站长后台、公共池、自动升级代理与鉴权配置，所有数据只留在你自己的电脑或浏览器里。</p>
+      <p>零服务端存库的双引擎个人工作台：群友可通过 <strong>Cloudflare Workers</strong> 免费在线使用浏览器本地收信、查码与管理（数据保存在 IndexedDB + localStorage）；需要 IMAP、协议 OAuth 刷新或连接本机 <code>127.0.0.1:8317</code> CPA 时，可随时解压运行 Windows 免安装便携版并无感切换。</p>
       <div class="cta-row">
-        <a class="btn primary" href="./converter.html">在线使用 Session 转换器（纯浏览器离线）</a>
-        <a class="btn" href="{REPO_URL}/releases" target="_blank" rel="noreferrer">下载个人完整版（Releases）</a>
-        <a class="btn" href="{REPO_URL}" target="_blank" rel="noreferrer">查看 GitHub 源码</a>
+        <a class="btn primary" href="{deploy_cf_url}" target="_blank" rel="noreferrer">Deploy to Cloudflare（一键免费部署）</a>
+        <a class="btn" href="{portable_url}" target="_blank" rel="noreferrer">下载 Windows 免安装便携版（Releases）</a>
+        <a class="btn" href="./converter.html">在线使用 Session 转换器（纯浏览器离线）</a>
+        <a class="btn" href="{REPO_URL}" target="_blank" rel="noreferrer">GitHub 源码</a>
       </div>
     </section>
 
-    <section class="section">
-      <h2>为什么采用「GitHub Pages 在线工具 + 本机 0 元完整版」？</h2>
-      <p>GitHub Pages 可以免费托管纯静态页面（如上方 <strong>Session 转换器</strong>，数据完全不出浏览器）；而完整的收信查码（IMAP/POP3 需要原生 TCP/TLS）、微软 OAuth 刷新（受浏览器 CORS 限制）和本地 CPA 仓管（常访问 <code>127.0.0.1:8317</code>）需要本机或单容器转发，因此推荐拉取仓库后在本机一键启动完整版。</p>
-      <pre># Windows（双击 start.bat 或执行）
+    <section class="glass-panel">
+      <h2>L1 云端免费引擎 + L2 本机便携引擎</h2>
+      <div class="engine-grid">
+        <article class="glass-card">
+          <h3>L1 · Cloudflare Workers 云端引擎</h3>
+          <p>一键部署至个人 Cloudflare Workers，零数据库与零 VPS 费用；支持 Outlook Graph、CFMail、iCloud 外部 API、通用外部接码 API、CloudMail、公网 CPA 与长效手机接码，且可按需配置顶部群聊/教程/引流位与公告条。</p>
+        </article>
+        <article class="glass-card">
+          <h3>L2 · Windows 免安装便携版</h3>
+          <p>下载 <code>gpt-account-manager-win-x64.zip</code> 解压双击即开浏览器，免装 Python；支持端口自动顺延、Gmail / QQ / 163 / Outlook IMAP、OpenAI OAuth 刷新与本地 CPA，云端页也可通过右上角「运行引擎」直接连回本机。</p>
+        </article>
+      </div>
+      <pre># Windows / macOS / Linux 源码一键运行
 git clone {REPO_URL}.git
 cd gpt-account-manager
-start.bat
+start.bat   # Windows
+./start.sh  # macOS / Linux
 
-# macOS / Linux
-./start.sh
-
-# 或者使用 Docker（无需任何必填环境变量）
+# 或者使用 Docker（零必填环境变量）
 docker compose up -d</pre>
     </section>
 
-    <section class="section">
+    <section class="glass-panel">
       <h2>7 大个人核心功能</h2>
       <div class="grid">
         {cards_html}
       </div>
     </section>
 
-    <section class="section">
+    <section class="glass-panel">
       <h2>界面预览</h2>
       <div class="shots">
         {shots_html}
       </div>
     </section>
   </main>
+  <script>
+    (function () {{
+      var root = document.documentElement;
+      var saved = localStorage.getItem("gam.theme");
+      if (saved === "dark") root.dataset.theme = "dark";
+      var btn = document.getElementById("toggleTheme");
+      if (btn) {{
+        btn.addEventListener("click", function () {{
+          var next = root.dataset.theme === "dark" ? "light" : "dark";
+          root.dataset.theme = next;
+          localStorage.setItem("gam.theme", next);
+        }});
+      }}
+    }})();
+  </script>
 </body>
 </html>
 """

@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gpt-account-manager",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./static",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "vars": {
+    "APP_VERSION": "2.1.0",
+    "APP_TITLE": "GPT账号管理助手",
+    "ANNOUNCEMENT": "",
+    "GROUP_LABEL": "交流群",
+    "GROUP_URL": "",
+    "DOCS_LABEL": "使用教程",
+    "DOCS_URL": "",
+    "RELAY_LABEL": "中转站",
+    "RELAY_URL": "",
+    "STORE_LABEL": "商城",
+    "STORE_URL": "",
+    "PUBLIC_POOL_LABEL": "公益站",
+    "PUBLIC_POOL_URL": "",
+    "TEMP_WORKER_URL": "",
+    "PORTABLE_DOWNLOAD_URL": "https://github.com/margetrp-hub/gpt-account-manager/releases/latest"
+  }
+}

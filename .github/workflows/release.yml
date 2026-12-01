@@ -18,8 +18,33 @@ jobs:
     with:
       checkout_ref: ${{ github.sha }}
 
-  github-release:
+  build-portable-windows:
     needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller and PySocks
+        run: python -m pip install --upgrade pip pyinstaller PySocks
+
+      - name: Build Windows portable package
+        run: python scripts/build_portable.py
+
+      - name: Upload portable zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: dist-portable/gpt-account-manager-win-x64.zip
+
+  github-release:
+    needs: [verify, build-portable-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -27,6 +52,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download portable artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-portable
+          path: dist-portable
 
       - name: Build source archive
         run: |
@@ -50,11 +81,11 @@ jobs:
             fi
             cat <<'EOF'
 
-          ## 个人版快速启动
+          ## 三种免费使用方式
 
-          - Windows：解压后双击 `start.bat`
-          - macOS / Linux：解压后运行 `./start.sh`
-          - Docker Compose：`git pull --ff-only origin main && docker compose up -d --build --force-recreate`
+          1. **Cloudflare 一键免费部署（推荐给群友在线用）**：在仓库首页点击 `Deploy to Cloudflare` 按钮，零服务器费用且零后台存库。
+          2. **Windows 免安装便携版（推荐满血本地用）**：下载下方附件 `gpt-account-manager-win-x64.zip`，解压后双击 `gpt-account-manager.exe` 即可打开浏览器使用（免装 Python）。
+          3. **Docker / 源码运行**：`docker compose up -d --build` 或双击 `start.bat` / `./start.sh`。
           EOF
           } > release-notes.md
 
@@ -70,4 +101,5 @@ jobs:
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md \
             --latest \
-            "gpt-account-manager-${GITHUB_REF_NAME}.zip"
+            "gpt-account-manager-${GITHUB_REF_NAME}.zip" \
+            "dist-portable/gpt-account-manager-win-x64.zip"

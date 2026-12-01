@@ -6,6 +6,8 @@
   <title>GPT账号管理助手 - 凭证刷新</title>
   <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
+  <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/engine-runtime.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/app-shell.js?v={{APP_VERSION}}" defer></script>
   <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
 </head>
@@ -385,7 +387,7 @@
       </label>
       <label class="modal-field" id="pickupTempApiField">
         <span>临时邮箱 API URL</span>
-        <input id="pickupTempApi" placeholder="https://maip.wsphl.cfd">
+        <input id="pickupTempApi" placeholder="https://temp.example.com">
       </label>
       <label class="modal-field" id="pickupTempSitePasswordField">
         <span>临时邮箱站点密钥</span>

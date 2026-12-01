@@ -74,7 +74,7 @@ class HttpHandlersTests(unittest.TestCase):
     def make_handlers(self):
         self.cpa = DummyCpaHandlers()
         return HttpHandlers(
-            app_version="2.0.0",
+            app_version="2.1.0",
             public_app_title="GPT账号管理助手",
             static_dir=__import__("pathlib").Path("/static"),
             cpa_http_handlers=self.cpa,
@@ -114,12 +114,13 @@ class HttpHandlersTests(unittest.TestCase):
 
         payload, status = handler.sent[0]
         self.assertEqual(status, HTTPStatus.OK)
-        self.assertEqual(payload, {
-            "ok": True,
-            "app": "gpt-account-manager",
-            "version": "2.0.0",
-            "mode": "personal",
-        })
+        self.assertEqual(payload["ok"], True)
+        self.assertEqual(payload["app"], "gpt-account-manager")
+        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["mode"], "personal")
+        self.assertEqual(payload["engine"], "local")
+        self.assertIn("icloud-api", payload["capabilities"])
+        self.assertIn("external-api", payload["capabilities"])
 
     def test_public_config_get_returns_personal_payload(self):
         handlers = self.make_handlers()
@@ -129,11 +130,42 @@ class HttpHandlersTests(unittest.TestCase):
 
         payload, status = handler.sent[0]
         self.assertEqual(status, HTTPStatus.OK)
-        self.assertEqual(payload, {
-            "title": "GPT账号管理助手",
-            "version": "2.0.0",
-            "mode": "personal",
-        })
+        self.assertEqual(payload["title"], "GPT账号管理助手")
+        self.assertEqual(payload["version"], "2.1.0")
+        self.assertEqual(payload["mode"], "personal")
+        self.assertEqual(payload["engine"], "local")
+        self.assertEqual(payload["announcement"], "")
+        self.assertEqual(payload["top_links"], [])
+        self.assertIn("releases/latest", payload["portable_download_url"])
+        self.assertIn("icloud-api", payload["capabilities"])
+
+    def test_handler_options_returns_cors_and_private_network_headers(self):
+        import server
+
+        handler = server.Handler.__new__(server.Handler)
+        handler.headers = {"Origin": "https://demo.workers.dev"}
+        recorded_status = []
+        recorded_headers = []
+        ended = []
+        handler.send_response = lambda code: recorded_status.append(code)
+        handler.send_header = lambda k, v: recorded_headers.append((k, v))
+        handler.end_headers = lambda: ended.append(True)
+
+        handler.do_OPTIONS()
+        header_map = dict(recorded_headers)
+        self.assertEqual(recorded_status, [HTTPStatus.NO_CONTENT])
+        self.assertEqual(header_map.get("Access-Control-Allow-Origin"), "https://demo.workers.dev")
+        self.assertEqual(header_map.get("Access-Control-Allow-Private-Network"), "true")
+        self.assertEqual(ended, [True])
+
+        blocked = server.Handler.__new__(server.Handler)
+        blocked.headers = {"Origin": "https://evil.example"}
+        blocked_headers = []
+        blocked.send_response = lambda _code: None
+        blocked.send_header = lambda k, v: blocked_headers.append((k, v))
+        blocked.end_headers = lambda: None
+        blocked.do_OPTIONS()
+        self.assertNotIn("Access-Control-Allow-Origin", dict(blocked_headers))
 
     def test_removed_admin_and_multi_tenant_paths_return_404(self):
         handlers = self.make_handlers()

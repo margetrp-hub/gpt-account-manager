@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import http.cookiejar
@@ -17,8 +18,10 @@ import shutil
 import socket
 import ssl
 import subprocess
+import sys
 import threading
 import time
+import webbrowser
 import contextlib
 import http.client
 import inspect
@@ -126,8 +129,9 @@ def normalize_cpa_base_url(value: str) -> str:
     return clean
 
 
-ROOT = Path(__file__).resolve().parent
-STATIC_DIR = ROOT / "static"
+BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+STATIC_DIR = BUNDLE_ROOT / "static"
 DATA_DIR = ROOT / "data"
 WORKSPACES_DIR = DATA_DIR / "workspaces"
 ACCOUNTS_FILE = DATA_DIR / "accounts.json"
@@ -137,7 +141,7 @@ GENERIC_ACCOUNTS_FILE = DATA_DIR / "generic_accounts.json"
 REFRESH_RESULTS_FILE = DATA_DIR / "refresh_results.json"
 LOGIN_HISTORY_FILE = DATA_DIR / "login_history.json"
 LOGIN_DEBUG_DIR = DATA_DIR / "login_debug"
-PACKAGE_FILE = ROOT / "package.json"
+PACKAGE_FILE = BUNDLE_ROOT / "package.json"
 
 
 def load_app_version() -> str:
@@ -159,6 +163,30 @@ APP_VERSION = load_app_version()
 DEFAULT_HOST = os.environ.get("MAIL_PICKUP_HOST", "127.0.0.1")
 DEFAULT_PORT = int(os.environ.get("MAIL_PICKUP_PORT", "8765"))
 PUBLIC_APP_TITLE = (os.environ.get("GPT_ACCOUNT_MANAGER_APP_TITLE") or os.environ.get("CTGPTM_APP_TITLE", "GPT账号管理助手")).strip()
+ANNOUNCEMENT_TEXT = os.environ.get("GPT_ACCOUNT_MANAGER_ANNOUNCEMENT", "").strip()
+PORTABLE_DOWNLOAD_URL = (
+    os.environ.get("GPT_ACCOUNT_MANAGER_PORTABLE_URL", "").strip()
+    or "https://github.com/margetrp-hub/gpt-account-manager/releases/latest"
+)
+EXTRA_CORS_ORIGINS = {
+    item.strip().rstrip("/")
+    for item in os.environ.get("MAIL_PICKUP_CORS_ORIGINS", "").split(",")
+    if item.strip()
+}
+LOCAL_ENGINE_CAPABILITIES = [
+    "graph",
+    "imap",
+    "pop3",
+    "temp",
+    "icloud-api",
+    "external-api",
+    "cloudmail",
+    "cpa",
+    "refresh",
+    "phone",
+    "subscription",
+    "converter",
+]
 DEFAULT_TEMP_WORKER_URL = ""
 TEMP_WORKER_DNS_FALLBACK_IPS = [
     item.strip()
@@ -214,7 +242,7 @@ CPA_ALLOW_REMOTE = os.environ.get("MAIL_PICKUP_CPA_ALLOW_REMOTE", "").lower() in
 LOGIN_STRATEGY = "protocol"
 LOGIN_FALLBACK_PLAYWRIGHT = False
 LOGIN_NODE_BIN = os.environ.get("MAIL_PICKUP_NODE_BIN", "node").strip() or "node"
-OPENAI_SENTINEL_HELPER = ROOT / "openai_sentinel_token.cjs"
+OPENAI_SENTINEL_HELPER = BUNDLE_ROOT / "openai_sentinel_token.cjs"
 OPENAI_OAUTH_AUTHORIZE_URL = "https://auth.openai.com/oauth/authorize"
 OPENAI_OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token"
 OPENAI_CODEX_CLIENT_ID = os.environ.get("OPENAI_CODEX_CLIENT_ID", "app_EMoamEEZ73f0CkXaXp7hrann").strip()
@@ -231,8 +259,9 @@ CHATGPT_LOGIN_URL = os.environ.get("MAIL_PICKUP_CHATGPT_LOGIN_URL", "https://cha
 GRAPH_FOLDERS = ["inbox", "junkemail"]
 IMAP_FOLDERS = ["INBOX", "Junk", "Junk Email"]
 CODE_PATTERNS = [
-    r"(?<!\d)(\d{6})(?!\d)",
-    r"(?<![A-Za-z0-9])([A-Z0-9]{6,8})(?![A-Za-z0-9])",
+    r"(?<![\d#])(\d{6,8})(?!\d)",
+    r"\b([A-Z0-9]{2,4}-[A-Z0-9]{2,4})\b",
+    r"(?<![A-Za-z0-9#])([A-Z0-9]{6,8})(?![A-Za-z0-9])",
 ]
 MAIL_TYPE_LABELS = {
     "verification": "verification",
@@ -399,17 +428,60 @@ def infer_generic_mail_config(email_addr: str) -> dict[str, Any]:
     return provider_infer_generic_mail_config(email_addr)
 
 
+HTTP_API_GENERIC_MODES = {"cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"}
+
+
+def public_top_links() -> list[dict[str, str]]:
+    candidates = [
+        (os.environ.get("GPT_ACCOUNT_MANAGER_GROUP_LABEL", "").strip() or "交流群", os.environ.get("GPT_ACCOUNT_MANAGER_GROUP_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_LABEL", "").strip() or "使用教程", os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_RELAY_LABEL", "").strip() or os.environ.get("CTGPTM_RELAY_LABEL", "").strip() or "中转站", os.environ.get("GPT_ACCOUNT_MANAGER_RELAY_URL", "").strip() or os.environ.get("CTGPTM_RELAY_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_STORE_LABEL", "").strip() or os.environ.get("CTGPTM_STORE_LABEL", "").strip() or "商城", os.environ.get("GPT_ACCOUNT_MANAGER_STORE_URL", "").strip() or os.environ.get("CTGPTM_STORE_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_LABEL", "").strip() or os.environ.get("CTGPTM_PUBLIC_POOL_LABEL", "").strip() or "公益站", os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_URL", "").strip() or os.environ.get("CTGPTM_PUBLIC_POOL_URL", "").strip()),
+    ]
+    links: list[dict[str, str]] = []
+    for label, url in candidates:
+        normalized = normalize_base_url(url)
+        if normalized:
+            links.append({"label": label, "url": normalized})
+    return links
+
+
+def healthz_payload() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "app": "gpt-account-manager",
+        "version": APP_VERSION,
+        "mode": "personal",
+        "engine": "local",
+        "capabilities": list(LOCAL_ENGINE_CAPABILITIES),
+    }
+
+
+def public_config_payload() -> dict[str, Any]:
+    return {
+        "title": PUBLIC_APP_TITLE,
+        "version": APP_VERSION,
+        "mode": "personal",
+        "engine": "local",
+        "capabilities": list(LOCAL_ENGINE_CAPABILITIES),
+        "announcement": ANNOUNCEMENT_TEXT,
+        "top_links": public_top_links(),
+        "portable_download_url": PORTABLE_DOWNLOAD_URL,
+    }
+
+
 def normalize_generic_account(account: GenericMailAccount) -> GenericMailAccount:
     account.email = coerce_text(account.email).lower()
     account.password = coerce_text(account.password)
     account.mode = normalize_generic_mail_mode(account.mode)
     account.username = coerce_text(account.username)
-    if account.mode not in {"cloudmail", "luckmail", "inbucket"}:
+    if account.mode not in HTTP_API_GENERIC_MODES:
         account.username = account.username or account.email
     inferred = infer_generic_mail_config(account.email)
-    account.imap_host = coerce_text(account.imap_host or inferred.get("imap_host"))
-    account.pop3_host = coerce_text(account.pop3_host or inferred.get("pop3_host"))
-    if account.mode not in {"cloudmail", "luckmail", "inbucket"}:
+    account.imap_host = coerce_text(account.imap_host or ("" if account.mode in HTTP_API_GENERIC_MODES else inferred.get("imap_host")))
+    account.pop3_host = coerce_text(account.pop3_host or ("" if account.mode in HTTP_API_GENERIC_MODES else inferred.get("pop3_host")))
+    if account.mode not in HTTP_API_GENERIC_MODES:
         account.imap_host = account.imap_host.lower()
         account.pop3_host = account.pop3_host.lower()
     account.imap_port = coerce_port(account.imap_port, 993)
@@ -949,6 +1021,13 @@ def parse_temp_address_lines(text: str) -> tuple[list[TempAddress], list[str]]:
     return addresses, errors
 
 
+def infer_url_generic_mode(url_value: str) -> str:
+    lowered = str(url_value or "").strip().lower()
+    if any(token in lowered for token in ("/api/share/", "/api/user/mail", "/api/user/email", "/s/", "/m/")):
+        return "icloud-api"
+    return "external-api"
+
+
 def parse_generic_account_lines(text: str) -> tuple[list[GenericMailAccount], list[str]]:
     accounts: list[GenericMailAccount] = []
     errors: list[str] = []
@@ -961,10 +1040,25 @@ def parse_generic_account_lines(text: str) -> tuple[list[GenericMailAccount], li
         else:
             parts = [part.strip() for part in clean.split(",")]
         email_addr = parts[0] if parts else ""
-        password = parts[1] if len(parts) >= 2 else ""
+        second = parts[1] if len(parts) >= 2 else ""
         if "@" not in email_addr:
             errors.append(f"Line {idx}: invalid generic email")
             continue
+        if second.lower().startswith(("http://", "https://")):
+            third = parts[2] if len(parts) >= 3 else ""
+            fourth = parts[3] if len(parts) >= 4 else ""
+            mode = normalize_generic_mail_mode(third if third and looks_like_provider_token(third) else infer_url_generic_mode(second))
+            label = fourth if third and looks_like_provider_token(third) else third
+            accounts.append(normalize_generic_account(GenericMailAccount(
+                email=email_addr,
+                password="",
+                username="",
+                mode=mode,
+                imap_host=second,
+                label=label,
+            )))
+            continue
+        password = second
         if not password:
             errors.append(f"Line {idx}: missing password/token")
             continue
@@ -976,6 +1070,8 @@ def parse_generic_account_lines(text: str) -> tuple[list[GenericMailAccount], li
         if mode == "auto" and third and looks_like_provider_token(third):
             mode = normalize_generic_mail_mode(third)
             third = ""
+        if mode == "auto" and third.lower().startswith(("http://", "https://")):
+            mode = infer_url_generic_mode(third)
         host_value = third if third and not third.isdigit() else ""
         imap_host = host_value if mode != "pop3" else ""
         pop3_host = host_value if mode == "pop3" else ""
@@ -985,7 +1081,7 @@ def parse_generic_account_lines(text: str) -> tuple[list[GenericMailAccount], li
         label = ""
         if fourth.isdigit():
             label = sixth if looks_like_provider_token(fifth) else fifth
-        elif mode in {"cloudmail", "luckmail", "inbucket"}:
+        elif mode in HTTP_API_GENERIC_MODES:
             label = (sixth if mode == "luckmail" else fifth)
         elif fifth:
             label = fifth
@@ -1005,7 +1101,7 @@ def parse_generic_account_lines(text: str) -> tuple[list[GenericMailAccount], li
 
 
 def looks_like_provider_token(value: Any) -> bool:
-    return normalize_generic_mail_mode(value) in {"cloudmail", "luckmail", "inbucket"}
+    return normalize_generic_mail_mode(value) in HTTP_API_GENERIC_MODES
 
 
 def http_json(url: str, *, method: str = "GET", data: dict[str, Any] | None = None,
@@ -2634,9 +2730,295 @@ def fetch_inbucket_messages(account: GenericMailAccount, *, limit: int, sender_f
     raise RuntimeError(f"Inbucket API fetch failed: {last_error}")
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+        raise RuntimeError(f"外部 API 禁止重定向（HTTP {code}）")
+
+
+def _safe_external_http_text(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: int = 20,
+    max_bytes: int = 262144,
+    allow_redirects: bool = False,
+) -> tuple[int, str]:
+    validate_remote_base_url(url)
+    req_headers = {
+        **DEFAULT_HTTP_HEADERS,
+        "Accept": "application/json, text/plain, text/html",
+        "Cache-Control": "no-cache, no-store",
+        "Pragma": "no-cache",
+        **(headers or {}),
+    }
+    req = urllib.request.Request(url, headers=req_headers)
+    try:
+        if allow_redirects:
+            with urlopen_with_dns_retry(req, timeout=timeout) as resp:
+                raw = resp.read(max_bytes + 1)
+                if len(raw) > max_bytes:
+                    raise RuntimeError("外部 API 响应体积超出 256KB 上限")
+                return getattr(resp, "status", 200), raw.decode("utf-8", errors="replace")
+        opener = urllib.request.build_opener(_NoRedirectHandler)
+        with opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raise RuntimeError("外部 API 响应体积超出 256KB 上限")
+            return getattr(resp, "status", 200), raw.decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"HTTP {exc.code}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(network_error_message(url, exc)) from exc
+
+
+def extract_codes_from_structured_payload(raw_or_obj: Any) -> tuple[list[str], list[str]]:
+    preferred: list[str] = []
+    text_values: list[str] = []
+
+    def visit(value: Any, depth: int = 0) -> None:
+        if depth > 8:
+            return
+        if isinstance(value, dict):
+            for key, child in value.items():
+                lower = str(key).strip().lower()
+                if lower in {"code", "otp", "verification_code", "verificationcode"}:
+                    if isinstance(child, (str, int)):
+                        cleaned = str(child).strip()
+                        if cleaned and cleaned != "0" and re.fullmatch(r"[A-Za-z0-9-]{4,12}", cleaned):
+                            preferred.append(cleaned)
+                            continue
+                if lower in {"text", "html", "body", "subject", "content", "message", "textbody", "htmlbody", "preview"}:
+                    if isinstance(child, str) and child.strip():
+                        text_values.append(child)
+                visit(child, depth + 1)
+            return
+        if isinstance(value, list):
+            for idx, child in enumerate(value):
+                if idx >= 100:
+                    break
+                visit(child, depth + 1)
+            return
+        if isinstance(value, str) and value.strip():
+            text_values.append(value)
+
+    decoded = raw_or_obj
+    if isinstance(raw_or_obj, str):
+        try:
+            decoded = json.loads(raw_or_obj)
+        except Exception:
+            decoded = raw_or_obj
+    visit(decoded, 0)
+
+    seen: set[str] = set()
+    codes: list[str] = []
+    for item in preferred:
+        if item not in seen:
+            seen.add(item)
+            codes.append(item)
+    for snippet in text_values:
+        for code in extract_codes(snippet):
+            if code not in seen:
+                seen.add(code)
+                codes.append(code)
+    return codes[:10], text_values
+
+
+def _icloud_base_and_query(raw_url: str) -> tuple[str, dict[str, str]]:
+    clean = normalize_base_url(raw_url)
+    parsed = urllib.parse.urlsplit(clean)
+    path = parsed.path.rstrip("/")
+    query = dict(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
+    for endpoint in ("/api/user/email", "/api/user/mail"):
+        if path.lower().endswith(endpoint):
+            path = path[:-len(endpoint)].rstrip("/")
+            break
+    root = urllib.parse.urlunsplit((parsed.scheme or "https", parsed.netloc, path, "", "")).rstrip("/")
+    return root, query
+
+
+def _normalize_external_api_rows(raw_text: str, *, default_sender: str = "", default_subject: str = "") -> list[dict[str, Any]]:
+    try:
+        data = json.loads(raw_text) if raw_text.strip() else {}
+    except Exception:
+        return [{"text": raw_text, "sender": default_sender, "subject": default_subject}]
+    if isinstance(data, dict) and "data" not in data:
+        has_body = any(
+            data.get(k)
+            for k in (
+                "messages", "mails", "mail", "items", "results",
+                "content", "text", "textBody", "html", "htmlBody", "body",
+                "subject", "from", "from_address", "sender",
+            )
+        )
+        if not has_body:
+            vc = data.get("verificationCode")
+            raw_code = data.get("code")
+            code_val = vc if vc not in (None, "", 0) else raw_code
+            if code_val in (None, "", 0):
+                return []
+            cleaned = str(code_val).strip()
+            if not cleaned or cleaned == "0":
+                return []
+            return [{"code": cleaned, "subject": default_subject or f"验证码 {cleaned}", "text": f"验证码: {cleaned}", "sender": default_sender}]
+    body = data.get("data") if isinstance(data, dict) and "data" in data else data
+    if isinstance(body, dict):
+        for key in ("messages", "mails", "mail", "items", "results", "content"):
+            if isinstance(body.get(key), list):
+                body = body[key]
+                break
+    if not body:
+        return []
+    if isinstance(body, list):
+        return [dict(item) if isinstance(item, dict) else {"text": str(item)} for item in body if isinstance(item, (dict, str))]
+    if isinstance(body, dict):
+        return [dict(body)]
+    return []
+
+
+def fetch_icloud_api_messages(account: GenericMailAccount, *, limit: int, sender_filter: str = "") -> list[dict[str, Any]]:
+    raw_url = coerce_text(account.imap_host or account.pop3_host)
+    if not raw_url:
+        raise RuntimeError("iCloud API 取信需要配置接口地址或独立分享链接")
+    if not raw_url.lower().startswith(("http://", "https://")):
+        raw_url = f"https://{raw_url}"
+    parsed_path = urllib.parse.urlsplit(raw_url).path.lower()
+    if any(token in parsed_path for token in ("/s/", "/api/share/", "/m/")):
+        try:
+            _, text = _safe_external_http_text(raw_url, timeout=30)
+        except Exception as exc:
+            raise RuntimeError(f"iCloud Mail fetch failed: {exc}") from exc
+        rows = _normalize_external_api_rows(text, default_sender="icloud-api", default_subject="iCloud 分享收信")
+    else:
+        base, pasted_query = _icloud_base_and_query(raw_url)
+        api_key = coerce_text(account.password or pasted_query.get("apikey"))
+        if not api_key or "@" not in account.email:
+            raise RuntimeError("iCloud API 取信需要邮箱地址和 API 密钥，或独立取信链接")
+        query = urllib.parse.urlencode({"email": account.email, "apikey": api_key})
+        target_url = f"{base}/api/user/mail?{query}"
+        try:
+            _, text = _safe_external_http_text(target_url, timeout=30)
+        except Exception as exc:
+            # Never echo apikey in error text
+            raise RuntimeError(f"iCloud Mail fetch failed: {exc}") from exc
+        try:
+            parsed_json = json.loads(text) if text.strip() else {}
+        except Exception:
+            parsed_json = {}
+        if isinstance(parsed_json, dict) and parsed_json.get("code") == 0 and "data" not in parsed_json:
+            rows = []
+        else:
+            rows = _normalize_external_api_rows(text, default_sender="icloud-api", default_subject="iCloud API 收信")
+
+    messages: list[dict[str, Any]] = []
+    for idx, item in enumerate(rows[:max(limit, 1)]):
+        subject = first_text(item.get("subject"), item.get("title"), "iCloud 邮件")
+        sender = first_text(item.get("from"), item.get("from_address"), item.get("sender"), "icloud-api")
+        raw_html = first_text(item.get("htmlBody"), item.get("html"))
+        raw_body = first_text(item.get("textBody"), item.get("text"), item.get("body"), item.get("content"))
+        if not raw_body and item.get("code"):
+            raw_body = f"验证码: {item.get('code')}"
+        if not raw_body and not raw_html:
+            raw_body = json.dumps(item, ensure_ascii=False)
+        if sender_filter and sender_filter.lower() not in f"{sender} {subject} {raw_body}".lower():
+            continue
+        structured_codes, _ = extract_codes_from_structured_payload(item)
+        normalized = normalize_message(
+            source="generic",
+            account=account.email,
+            provider="icloud-api",
+            folder="inbox",
+            mid=first_text(item.get("id"), item.get("messageId"), f"icloud-{idx}"),
+            sender=decode_mime_header(sender),
+            subject=decode_mime_header(subject),
+            body=raw_body,
+            html_body=raw_html,
+            received_at=first_text(item.get("created_at"), item.get("date"), item.get("received_at"), iso_now()),
+            web_link=raw_url if any(token in parsed_path for token in ("/s/", "/api/share/", "/m/")) else base,
+        )
+        if structured_codes:
+            existing_codes = list(normalized.get("codes") or [])
+            for c in reversed(structured_codes):
+                if c not in existing_codes:
+                    existing_codes.insert(0, c)
+            normalized["codes"] = existing_codes[:10]
+        messages.append(normalized)
+    return messages[:limit]
+
+
+def fetch_external_api_messages(account: GenericMailAccount, *, limit: int, sender_filter: str = "") -> list[dict[str, Any]]:
+    raw_url = coerce_text(account.imap_host or account.pop3_host)
+    if not raw_url:
+        raise RuntimeError("外部 API 取码需要配置 API URL")
+    if not raw_url.lower().startswith(("http://", "https://")):
+        raw_url = f"https://{raw_url}"
+    filled_url = raw_url
+    for placeholder, replacement in (
+        ("{email}", urllib.parse.quote(account.email or "", safe="")),
+        ("{token}", urllib.parse.quote(account.password or "", safe="")),
+        ("{username}", urllib.parse.quote(account.username or account.email or "", safe="")),
+    ):
+        if placeholder in filled_url:
+            filled_url = filled_url.replace(placeholder, replacement)
+
+    headers: dict[str, str] = {}
+    secret = coerce_text(account.password)
+    if secret and "{token}" not in raw_url:
+        headers["Authorization"] = f"Bearer {secret}"
+        headers["X-API-Key"] = secret
+    try:
+        _, text = _safe_external_http_text(filled_url, headers=headers, timeout=20, max_bytes=262144)
+    except Exception as exc:
+        raise RuntimeError(f"外部 API 取码失败: {exc}") from exc
+
+    rows = _normalize_external_api_rows(text, default_sender="external-api", default_subject="外部 API 取码")
+    if not rows and text.strip():
+        structured_codes, _ = extract_codes_from_structured_payload(text)
+        if structured_codes:
+            rows = [{"code": structured_codes[0], "text": text[:4000], "subject": f"外部取码 {structured_codes[0]}"}]
+
+    messages: list[dict[str, Any]] = []
+    for idx, item in enumerate(rows[:max(limit, 1)]):
+        subject = first_text(item.get("subject"), item.get("title"), "外部 API 邮件")
+        sender = first_text(item.get("from"), item.get("from_address"), item.get("sender"), "external-api")
+        raw_html = first_text(item.get("htmlBody"), item.get("html"))
+        raw_body = first_text(item.get("textBody"), item.get("text"), item.get("body"), item.get("content"))
+        if not raw_body and item.get("code"):
+            raw_body = f"验证码: {item.get('code')}"
+        if not raw_body and not raw_html:
+            raw_body = json.dumps(item, ensure_ascii=False)
+        if sender_filter and sender_filter.lower() not in f"{sender} {subject} {raw_body}".lower():
+            continue
+        structured_codes, _ = extract_codes_from_structured_payload(item)
+        normalized = normalize_message(
+            source="generic",
+            account=account.email,
+            provider="external-api",
+            folder="inbox",
+            mid=first_text(item.get("id"), item.get("messageId"), f"ext-{idx}"),
+            sender=decode_mime_header(sender),
+            subject=decode_mime_header(subject),
+            body=raw_body,
+            html_body=raw_html,
+            received_at=first_text(item.get("created_at"), item.get("date"), item.get("received_at"), iso_now()),
+            web_link=filled_url.split("?", 1)[0],
+        )
+        if structured_codes:
+            existing_codes = list(normalized.get("codes") or [])
+            for c in reversed(structured_codes):
+                if c not in existing_codes:
+                    existing_codes.insert(0, c)
+            normalized["codes"] = existing_codes[:10]
+        messages.append(normalized)
+    return messages[:limit]
+
+
 def fetch_generic_messages(account: GenericMailAccount, provider: str, *, limit: int, sender_filter: str = "") -> tuple[list[dict[str, Any]], str]:
     account = normalize_generic_account(account)
-    mode = normalize_generic_mail_mode(provider if provider in {"imap", "pop3", "cloudmail", "luckmail", "inbucket"} else account.mode)
+    mode = normalize_generic_mail_mode(provider if provider in {"imap", "pop3", "cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"} else account.mode)
+    if mode == "icloud-api":
+        return fetch_icloud_api_messages(account, limit=limit, sender_filter=sender_filter), "icloud-api"
+    if mode == "external-api":
+        return fetch_external_api_messages(account, limit=limit, sender_filter=sender_filter), "external-api"
     if mode == "cloudmail":
         return fetch_cloudmail_messages(account, limit=limit, sender_filter=sender_filter), "cloudmail"
     if mode == "luckmail":
@@ -2911,14 +3293,18 @@ def extract_links(text: str) -> list[str]:
 
 
 def extract_codes(text: str) -> list[str]:
+    clean = strip_html(text or "") if "<" in str(text or "") else str(text or "")
     found: list[str] = []
     seen: set[str] = set()
     for pattern in CODE_PATTERNS:
-        for match in re.finditer(pattern, text, flags=re.I):
+        for match in re.finditer(pattern, clean, flags=re.I):
             code = match.group(1)
             if code.lower() in {"ffffff", "000000"}:
                 continue
-            if not code.isdigit() and not (re.search(r"[A-Za-z]", code) and re.search(r"\d", code)):
+            if "-" in code:
+                if not (re.search(r"[A-Za-z]", code) and re.search(r"\d", code)):
+                    continue
+            elif not code.isdigit() and not (re.search(r"[A-Za-z]", code) and re.search(r"\d", code)):
                 continue
             if code not in seen:
                 seen.add(code)
@@ -2994,6 +3380,34 @@ def temp_headers(address: TempAddress) -> dict[str, str]:
     return headers
 
 
+def _request_temp_mails_endpoint(url: str, address: TempAddress) -> dict[str, Any]:
+    req = urllib.request.Request(url, headers=temp_headers(address))
+    try:
+        with urlopen_with_dns_retry(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        text = exc.read().decode("utf-8", errors="ignore")
+        if exc.code == 404:
+            raise FileNotFoundError(f"HTTP 404: {text[:220]}") from exc
+        if exc.code in {401, 403} and "Invalid address credential" in text:
+            raise RuntimeError("临时邮箱 JWT/地址凭证无效：Invalid address credential") from exc
+        raise RuntimeError(f"临时邮箱 API 返回 HTTP {exc.code}：{text[:220]}") from exc
+    except urllib.error.URLError as exc:
+        if is_dns_error(exc):
+            try:
+                return http_json_via_ip_fallback(url, headers=temp_headers(address), timeout=30)
+            except urllib.error.HTTPError as fallback_http:
+                text = fallback_http.read().decode("utf-8", errors="ignore")
+                if fallback_http.code == 404:
+                    raise FileNotFoundError(f"HTTP 404: {text[:220]}") from fallback_http
+                if fallback_http.code in {401, 403} and "Invalid address credential" in text:
+                    raise RuntimeError("临时邮箱 JWT/地址凭证无效：Invalid address credential") from fallback_http
+                raise RuntimeError(f"临时邮箱 API 返回 HTTP {fallback_http.code}：{text[:220]}") from fallback_http
+            except Exception as fallback_exc:
+                raise RuntimeError(f"{network_error_message(url, exc)}；IP 兜底也失败：{fallback_exc}") from fallback_exc
+        raise RuntimeError(network_error_message(url, exc)) from exc
+
+
 def fetch_temp_messages(address: TempAddress, *, limit: int, sender_filter: str = "") -> list[dict[str, Any]]:
     if not address.base_url or not address.jwt:
         raise RuntimeError("Temp address requires base_url and jwt")
@@ -3002,29 +3416,15 @@ def fetch_temp_messages(address: TempAddress, *, limit: int, sender_filter: str 
         "limit": str(max(limit, 1)),
         "offset": "0",
     })
-    url = f"{base_url}/api/mails?{params}"
-    req = urllib.request.Request(url, headers=temp_headers(address))
+    parsed_url = f"{base_url}/api/parsed_mails?{params}"
+    legacy_url = f"{base_url}/api/mails?{params}"
     try:
-        with urlopen_with_dns_retry(req, timeout=30) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        text = exc.read().decode("utf-8", errors="ignore")
-        if exc.code in {401, 403} and "Invalid address credential" in text:
-            raise RuntimeError("临时邮箱 JWT/地址凭证无效：Invalid address credential") from exc
-        raise RuntimeError(f"临时邮箱 API 返回 HTTP {exc.code}：{text[:220]}") from exc
-    except urllib.error.URLError as exc:
-        if is_dns_error(exc):
-            try:
-                payload = http_json_via_ip_fallback(url, headers=temp_headers(address), timeout=30)
-            except urllib.error.HTTPError as fallback_http:
-                text = fallback_http.read().decode("utf-8", errors="ignore")
-                if fallback_http.code in {401, 403} and "Invalid address credential" in text:
-                    raise RuntimeError("临时邮箱 JWT/地址凭证无效：Invalid address credential") from fallback_http
-                raise RuntimeError(f"临时邮箱 API 返回 HTTP {fallback_http.code}：{text[:220]}") from fallback_http
-            except Exception as fallback_exc:
-                raise RuntimeError(f"{network_error_message(url, exc)}；IP 兜底也失败：{fallback_exc}") from fallback_exc
-        else:
-            raise RuntimeError(network_error_message(url, exc)) from exc
+        payload = _request_temp_mails_endpoint(parsed_url, address)
+    except FileNotFoundError:
+        try:
+            payload = _request_temp_mails_endpoint(legacy_url, address)
+        except FileNotFoundError as exc:
+            raise RuntimeError(f"临时邮箱 API 返回 HTTP 404：{exc}") from exc
     rows = payload.get("results", []) if isinstance(payload, dict) else []
     messages: list[dict[str, Any]] = []
     for item in rows:
@@ -5924,6 +6324,8 @@ def http_handlers() -> HttpHandlers:
             phone_provider_balance=phone_provider_balance,
             phone_provider_active_activations=phone_provider_active_activations,
             phone_provider_activation_action=phone_provider_activation_action,
+            public_config_payload=public_config_payload,
+            healthz_payload=healthz_payload,
         )
         HTTP_HANDLERS = handlers
     return handlers
@@ -8582,6 +8984,49 @@ def delete_workspace_mail_credentials(payload: dict[str, Any], workspace_id: str
 class Handler(BaseHTTPRequestHandler):
     server_version = f"GPTAccountManager/{APP_VERSION}"
 
+    def allowed_cors_origin(self) -> str:
+        origin = str(self.headers.get("Origin") or "").strip().rstrip("/")
+        if not origin:
+            return ""
+        if origin in EXTRA_CORS_ORIGINS:
+            return origin
+        try:
+            parsed = urllib.parse.urlparse(origin)
+        except Exception:
+            return ""
+        host = (parsed.hostname or "").lower()
+        scheme = (parsed.scheme or "").lower()
+        if scheme == "http" and host in {"127.0.0.1", "localhost"}:
+            return origin
+        if scheme == "https" and (
+            host.endswith(".workers.dev")
+            or host.endswith(".pages.dev")
+            or host.endswith(".github.io")
+            or host in {"127.0.0.1", "localhost"}
+        ):
+            return origin
+        return ""
+
+    def cors_headers(self) -> dict[str, str]:
+        origin = self.allowed_cors_origin()
+        if not origin:
+            return {}
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Vary": "Origin",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, X-Workspace-Id",
+            "Access-Control-Allow-Private-Network": "true",
+            "Access-Control-Max-Age": "600",
+        }
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Content-Length", "0")
+        for key, value in self.cors_headers().items():
+            self.send_header(key, value)
+        self.end_headers()
+
     def do_GET(self) -> None:
         try:
             self._do_GET_impl()
@@ -8635,10 +9080,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        for key, value in (headers or {}).items():
+        merged_headers = {**self.cors_headers(), **(headers or {})}
+        for key, value in merged_headers.items():
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        self._pending_cors_headers = self.cors_headers()
+        super().send_error(code, message, explain)
+
+    def end_headers(self) -> None:
+        pending = getattr(self, "_pending_cors_headers", None)
+        if pending:
+            for key, value in pending.items():
+                self.send_header(key, value)
+            self._pending_cors_headers = None
+        super().end_headers()
 
     def serve_static(self) -> None:
         path = urllib.parse.urlparse(self.path).path
@@ -8693,7 +9151,29 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[{datetime.now().strftime('%H:%M:%S')}] {self.address_string()} {fmt % args}", flush=True)
 
 
-def main() -> None:
+def create_http_server(host: str, port: int, *, allow_fallback: bool = True) -> tuple[ThreadingHTTPServer, int]:
+    attempts = 11 if allow_fallback else 1
+    last_error: OSError | None = None
+    for offset in range(attempts):
+        candidate = port + offset
+        if candidate > 65535:
+            break
+        try:
+            return ThreadingHTTPServer((host, candidate), Handler), candidate
+        except OSError as exc:
+            last_error = exc
+    if last_error is not None:
+        raise last_error
+    raise RuntimeError("Unable to bind HTTP server")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="GPT Account Manager (Personal Local Engine)")
+    parser.add_argument("--port", type=int, default=None, help="Bind port (default from MAIL_PICKUP_PORT or 8765)")
+    parser.add_argument("--open", action="store_true", help="Open browser after startup")
+    parser.add_argument("--no-browser", action="store_true", help="Disable auto-opening browser in frozen mode")
+    args, _ = parser.parse_known_args(argv)
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     try:
         restored_jobs = {coerce_text(entry.get("job_id")): restore_login_job(entry) for entry in load_persisted_login_jobs() if coerce_text(entry.get("job_id"))}
@@ -8725,8 +9205,18 @@ def main() -> None:
     except Exception as e:
         print(f"Failed to load login history on startup: {e}", flush=True)
 
-    server = ThreadingHTTPServer((DEFAULT_HOST, DEFAULT_PORT), Handler)
-    print(f"GPT Account Manager (Personal) running at http://{DEFAULT_HOST}:{DEFAULT_PORT}", flush=True)
+    target_port = args.port if args.port is not None else DEFAULT_PORT
+    allow_fallback = args.port is None
+    server, actual_port = create_http_server(DEFAULT_HOST, target_port, allow_fallback=allow_fallback)
+    browser_host = "127.0.0.1" if DEFAULT_HOST in {"0.0.0.0", "::", ""} else DEFAULT_HOST
+    launch_url = f"http://{browser_host}:{actual_port}"
+    print(f"GPT Account Manager (Personal) running at {launch_url}", flush=True)
+    should_open = bool(
+        args.open
+        or (getattr(sys, "frozen", False) and not args.no_browser and os.environ.get("MAIL_PICKUP_NO_BROWSER", "") != "1")
+    )
+    if should_open:
+        threading.Timer(0.6, lambda: webbrowser.open(launch_url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

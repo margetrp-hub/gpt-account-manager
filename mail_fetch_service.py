@@ -147,25 +147,28 @@ class MailFetchService:
                 continue
             email_addr = self.coerce_text(item.get("email"))
             password = self.coerce_text(item.get("password") or item.get("token"))
+            mode = self.normalize_generic_mail_mode(item.get("mode") or item.get("provider"))
+            imap_host = self.coerce_text(
+                item.get("imap_host")
+                or item.get("imapHost")
+                or item.get("base_url")
+                or item.get("baseUrl")
+                or item.get("api_url")
+                or item.get("apiUrl")
+            )
             if "@" not in email_addr:
                 errors.append(f"Generic account {idx}: invalid email")
                 continue
-            if not self.usable_secret(password):
+            has_url_token = mode in {"icloud-api", "external-api"} and imap_host.lower().startswith(("http://", "https://"))
+            if not self.usable_secret(password) and not has_url_token:
                 errors.append(f"Generic account {idx}: missing password/token")
                 continue
             account = self.generic_account_factory(
                 email=email_addr,
                 password=password,
                 username=self.coerce_text(item.get("username") or item.get("user")),
-                mode=self.coerce_text(item.get("mode") or item.get("provider")),
-                imap_host=self.coerce_text(
-                    item.get("imap_host")
-                    or item.get("imapHost")
-                    or item.get("base_url")
-                    or item.get("baseUrl")
-                    or item.get("api_url")
-                    or item.get("apiUrl")
-                ),
+                mode=mode,
+                imap_host=imap_host,
                 imap_port=self.coerce_port(item.get("imap_port") or item.get("imapPort"), 993),
                 pop3_host=self.coerce_text(item.get("pop3_host") or item.get("pop3Host")),
                 pop3_port=self.coerce_port(item.get("pop3_port") or item.get("pop3Port"), 995),
@@ -184,7 +187,7 @@ class MailFetchService:
         for address in temp_addresses:
             self.validate_configured_base_url(self.normalize_temp_worker_url(getattr(address, "base_url", "") or self.temp_worker_url))
         for account in generic_accounts:
-            if self.normalize_generic_mail_mode(getattr(account, "mode", "")) in {"cloudmail", "luckmail", "inbucket"} and getattr(account, "imap_host", ""):
+            if self.normalize_generic_mail_mode(getattr(account, "mode", "")) in {"cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"} and getattr(account, "imap_host", ""):
                 self.validate_configured_base_url(self.normalize_base_url(getattr(account, "imap_host", "")))
 
         selected = [

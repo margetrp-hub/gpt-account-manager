@@ -1,11 +1,17 @@
 # GPT账号管理助手客户端接口说明
 
-`2.0.0` 个人轻量版只保留浏览器前端自用的 `/client-api/*` 与 `/healthz` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 已全部移除并返回 `404`。
+`2.1.0` 双引擎个人轻量版继续仅保留浏览器前端自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
 
 ## 健康检查与基础配置
 
-- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.0.0", "mode": "personal"}`。
-- `GET /public-config`：返回标题、版本与 `"mode": "personal"`。
+- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.1.0", "mode": "personal", "engine": "local" | "cloudflare", "capabilities": [...]}`。
+- `GET /public-config`：返回 `title`、`version`、`mode`、`engine`（`"local"` 或 `"cloudflare"`）、`capabilities`、`announcement`、`top_links` 与 `portable_download_url`。
+
+## 双引擎、CORS 与 `requires_local_engine`
+
+- **云端版本地持久化**：在 Cloudflare Workers 云端模式（`engine == "cloudflare"`）下，`/client-api/accounts*`、`/client-api/temp-addresses*`、`/client-api/generic-accounts*`、`/client-api/messages*`、`/client-api/mail-code`、`/client-api/dashboard-stats`、`/client-api/fetch-start`、`/client-api/fetch-status` 由前端 `static/shared/engine-runtime.js` + `IndexedDB`（`gam_local_mail_v1`）闭环处理；Worker 仅提供无状态公网转发（`/client-api/fetch`、`/client-api/temp-addresses/sync-jwts`、`/client-api/cpa/*`、`/client-api/accounts/lifecycle-refresh`、`/client-api/phone-*`）。
+- **Private Network Access（CORS）**：本机引擎响应 `OPTIONS` 与跨域请求时校允许 `http://127.0.0.1`、`http://localhost`、`https://*.workers.dev`、`https://*.pages.dev` 与自定义 `MAIL_PICKUP_CORS_ORIGINS`，并附带 `Access-Control-Allow-Private-Network: true`，允许云端页面安全切换连回本机便携版。
+- **能力降级引导**：当云端 Worker 遇到 IMAP/POP3、私网 SSRF 拦截（如 `127.0.0.1:8317` CPA）、`/client-api/proxy/check`、`/client-api/accounts/check-subscription` 或 `/client-api/cpa/login-*` 时，返回 HTTP `400` 且 `error_code: "requires_local_engine"`，前端据此弹窗提示下载或切至本机便携引擎。
 
 ## 工作区标识
 

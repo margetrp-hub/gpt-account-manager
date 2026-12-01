@@ -1,7 +1,7 @@
 [project]
 name = "gpt-account-manager"
-version = "2.0.0"
-description = "个人向轻量级 GPT 账号与邮箱管理工具，支持本地收信查码、OAuth 刷新、CPA 仓管和 Session 转换。"
+version = "2.1.0"
+description = "双引擎（Cloudflare Workers 免费引流 + 本机便携引擎）GPT 账号与邮箱工作台，支持多通道取码、OAuth 刷新、CPA 仓管和 Session 转换。"
 readme = "README.md"
 requires-python = ">=3.10"
 

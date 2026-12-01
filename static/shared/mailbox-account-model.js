@@ -46,7 +46,7 @@
     }
 
     function normalizeGenericMode(value) {
-      const text = String(value || "auto").trim().toLowerCase().replace("_", "-");
+      const text = String(value || "auto").trim().toLowerCase().replace(/_/g, "-");
       const aliases = {
         pop: "pop3",
         "mail-pop": "pop3",
@@ -57,13 +57,22 @@
         "luck-mail": "luckmail",
         "luckmail-api": "luckmail",
         luckyous: "luckmail",
+        icloud: "icloud-api",
+        "icloud-code": "icloud-api",
+        icloudapi: "icloud-api",
+        external: "external-api",
+        custom: "external-api",
+        "custom-api": "external-api",
+        http: "external-api",
+        rest: "external-api",
+        url: "external-api",
       };
       const normalized = aliases[text] || text;
-      return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket"].includes(normalized) ? normalized : "auto";
+      return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalized) ? normalized : "auto";
     }
 
     function isGenericApiMode(value) {
-      return ["cloudmail", "luckmail", "inbucket"].includes(normalizeGenericMode(value));
+      return ["cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalizeGenericMode(value));
     }
 
     function genericAccountPayload(account) {

@@ -23,10 +23,11 @@ GENERIC_MAIL_HOSTS: dict[str, dict[str, Any]] = {
     "2925.com": {"imap_host": "imap.2925.com", "pop3_host": "pop.2925.com"},
 }
 
-GENERIC_MAIL_MODES = {"auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket"}
+GENERIC_MAIL_MODES = {"auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"}
 
 MAIL_FETCH_ERROR_LABELS = {
     "dns_failed": "DNS 解析失败",
+    "requires_local_engine": "需本机便携引擎",
     "temp_invalid_credential": "临时邮箱 JWT 无效",
     "temp_config_missing": "临时邮箱配置缺失",
     "temp_api_http_error": "临时邮箱 API 异常",
@@ -44,6 +45,8 @@ MAIL_FETCH_ERROR_LABELS = {
     "generic_imap_failed": "普通邮箱 IMAP 失败",
     "generic_pop3_failed": "普通邮箱 POP3 失败",
     "generic_api_failed": "普通邮箱 API 失败",
+    "icloud_api_failed": "iCloud API 取信失败",
+    "external_api_failed": "外部 API 取码失败",
     "network_tls_eof": "网络连接被截断",
     "network_failed": "网络请求失败",
     "mail_fetch_timeout": "单个邮箱取信超时",
@@ -63,6 +66,15 @@ def normalize_generic_mail_mode(value: Any) -> str:
         "luck-mail": "luckmail",
         "luckmail-api": "luckmail",
         "luckyous": "luckmail",
+        "icloud": "icloud-api",
+        "icloud-code": "icloud-api",
+        "icloudapi": "icloud-api",
+        "external": "external-api",
+        "custom": "external-api",
+        "custom-api": "external-api",
+        "http": "external-api",
+        "rest": "external-api",
+        "url": "external-api",
         "mail2925": "auto",
         "2925": "auto",
         "mail-pickup-tool": "auto",
@@ -138,6 +150,19 @@ def classify_mail_fetch_error(raw: str, source: str = "") -> dict[str, Any]:
         code = "generic_auth_failed"
         hint = "普通邮箱登录认证失败；请确认使用的是邮箱授权码/应用专用密码，不是网页登录密码。"
         retryable = False
+    elif source == "generic" and (
+        "icloud mail" in lowered
+        or "icloud api" in lowered
+    ):
+        code = "icloud_api_failed"
+        hint = "iCloud 外部 API 取信失败；请检查分享链接或 API 地址、apikey 是否有效。"
+    elif source == "generic" and (
+        "外部 api" in lowered
+        or "external api" in lowered
+        or "external_api" in lowered
+    ):
+        code = "external_api_failed"
+        hint = "外部取码 API 请求失败；请检查 URL、鉴权密钥和返回格式。"
     elif source == "generic" and any(token in lowered for token in ["cloudmail", "luckmail", "inbucket", "api fetch failed", "http 401", "http 403", "http 404"]):
         code = "generic_api_failed"
         hint = "第三方邮箱 API 返回异常；请检查 API URL、Token/API Key 和邮箱是否对应。"
@@ -146,7 +171,7 @@ def classify_mail_fetch_error(raw: str, source: str = "") -> dict[str, Any]:
         hint = "普通邮箱 POP3 收信失败；请确认 POP3 已开启、主机端口正确，并使用授权码。"
     elif source == "generic" and "imap:" in lowered:
         code = "generic_imap_failed"
-        hint = "普通邮箱 IMAP 收信失败；请确认 IMAP 已开启、主机端口正确，并使用授权码。"
+        hint = "普通邮箱 IMAP 收信失败；Gmail 请使用应用专用密码，QQ/163 请确认已开启 IMAP 并使用授权码。"
     elif (
         "服务器 dns 解析失败" in message
         or "temporary failure in name resolution" in lowered

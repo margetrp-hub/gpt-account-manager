@@ -107,10 +107,11 @@ const MAIL_SERVICES = {
     label: "自动识别",
     source: "auto",
     tone: "auto",
-    hint: "自动识别 Outlook 四段、临时邮箱 JWT、其他邮箱密码/授权码或 IMAP/POP3 扩展格式。",
+    hint: "自动识别 Outlook 四段、临时邮箱 JWT、iCloud 外部 API/分享链接、通用外部取码链接、Gmail/QQ/163 授权码。",
     placeholder: [
       "user@outlook.com----password----client_id----refresh_token----默认分组",
-      "user@example.com----JWT_TOKEN----默认分组",
+      "user@example.com----JWT_TOKEN----https://your-temp-worker.example----站点口令(可选)----默认分组",
+      "user@icloud.com----https://mail-api.example/api/share/TOKEN----icloud-api----默认分组",
       "user@163.com----授权码或邮箱密码",
     ].join("\n"),
   },
@@ -132,12 +133,14 @@ const MAIL_SERVICES = {
     label: "其他邮箱",
     source: "generic",
     tone: "generic",
-    hint: "支持 163、QQ、iCloud、Gmail、Yahoo 等 IMAP/POP3 邮箱：邮箱----密码/授权码；可选：邮箱----密码----imap.example.com----993----分组。",
+    hint: "支持 iCloud 外部 API/分享链接、通用外部取码 API，以及 Gmail(应用密码)、QQ/163(授权码) 等 IMAP/POP3 邮箱。",
     placeholder: [
-      "user@163.com----授权码或邮箱密码",
-      "user@qq.com----授权码",
-      "user@icloud.com----App 专用密码",
+      "user@icloud.com----https://mail-api.example/api/share/TOKEN----icloud-api----默认分组",
+      "user@icloud.com----API_KEY----https://mail-api.example----icloud-api----默认分组",
+      "user@custom.com----https://api.example/code?email={email}----external-api----默认分组",
       "user@gmail.com----App Password",
+      "user@qq.com----授权码",
+      "user@163.com----授权码",
       "user@example.com----password----imap.example.com----993----默认分组",
     ].join("\n"),
   },
@@ -562,7 +565,8 @@ function hasUsableLocalCredential(account) {
       && !isMaskedSecret(account.client_id) && !isMaskedSecret(account.refresh_token));
   }
   if (account.source === "generic") {
-    return Boolean(account.email && account.password && !isMaskedSecret(account.password));
+    const hasUrlToken = isGenericApiMode(account.mode) && /^https?:\/\//i.test(String(account.imap_host || ""));
+    return Boolean(account.email && (hasUrlToken || (account.password && !isMaskedSecret(account.password))));
   }
   return Boolean(account.email && account.jwt && !isMaskedSecret(account.jwt)
     && !isMaskedSecret(account.site_password));
@@ -611,7 +615,10 @@ function clientPayloadForSync(payload) {
       && !isMaskedSecret(address.jwt) && !isMaskedSecret(address.site_password)
     ),
     generic_accounts: (payload.generic_accounts || []).filter((account) =>
-      account.email && account.password && !isMaskedSecret(account.password)
+      account.email && (
+        (isGenericApiMode(account.mode) && /^https?:\/\//i.test(String(account.imap_host || "")))
+        || (account.password && !isMaskedSecret(account.password))
+      )
     ),
   };
 }

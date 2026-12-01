@@ -70,6 +70,8 @@ class HttpHandlers:
     phone_provider_balance: PayloadHandler
     phone_provider_active_activations: PayloadHandler
     phone_provider_activation_action: PayloadHandler
+    public_config_payload: Callable[[], dict[str, Any]] | None = None
+    healthz_payload: Callable[[], dict[str, Any]] | None = None
 
     def handle_get(self, handler: Any) -> bool:
         parsed_request = urllib.parse.urlparse(handler.path)
@@ -137,19 +139,38 @@ class HttpHandlers:
     def _handle_public_get(self, handler: Any, parsed_request: urllib.parse.ParseResult) -> bool:
         request_path = parsed_request.path
         if request_path == "/healthz":
-            handler.send_json({
-                "ok": True,
-                "app": "gpt-account-manager",
-                "version": self.app_version,
-                "mode": "personal",
-            })
+            if self.healthz_payload is not None:
+                handler.send_json(self.healthz_payload())
+            else:
+                handler.send_json({
+                    "ok": True,
+                    "app": "gpt-account-manager",
+                    "version": self.app_version,
+                    "mode": "personal",
+                    "engine": "local",
+                    "capabilities": [
+                        "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
+                        "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
+                    ],
+                })
             return True
         if request_path == "/public-config":
-            handler.send_json({
-                "title": self.public_app_title,
-                "version": self.app_version,
-                "mode": "personal",
-            })
+            if self.public_config_payload is not None:
+                handler.send_json(self.public_config_payload())
+            else:
+                handler.send_json({
+                    "title": self.public_app_title,
+                    "version": self.app_version,
+                    "mode": "personal",
+                    "engine": "local",
+                    "capabilities": [
+                        "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
+                        "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
+                    ],
+                    "announcement": "",
+                    "top_links": [],
+                    "portable_download_url": "https://github.com/margetrp-hub/gpt-account-manager/releases/latest",
+                })
             return True
         static_aliases = {
             "/inbox": "index.html",

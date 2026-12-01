@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.1.0
+
+- **L1 Cloudflare Workers 一键免费云端引擎**：新增 `wrangler.jsonc` 与 `worker/` 无状态路由，支持 `Deploy to Cloudflare` 一键免费部署；群友所有账号、邮件缓存与统计数据全部保存在浏览器 `IndexedDB`（`gam_local_mail_v1`）与 `localStorage`，零服务端存库；支持环境变量配置顶部引流位（`GROUP_URL`、`DOCS_URL`、`RELAY_URL`、`STORE_URL`、`PUBLIC_POOL_URL`）与可关闭公告条（`ANNOUNCEMENT`）。
+- **L2 本机免安装便携引擎与无缝双引擎切换**：`server.py` 新增 PyInstaller 打包兼容、`--port` / `--open` / `--no-browser` 端口顺延与自动打开浏览器、`Access-Control-Allow-Private-Network: true` 安全 CORS 预检；新增 `scripts/build_portable.py` 与 Release 工作流自动构建 `gpt-account-manager-win-x64.zip`。
+- **复用 reg/next 取信与智能提取能力**：新增 `icloud-api`（分享链接/API 取信）与 `external-api`（占位符与结构化 JSON 优先取码）两种无状态邮箱模式；CFMail `temp` 优先请求 `/api/parsed_mails` 并在 `404` 时回退 `/api/mails`；新增防 CSS 伪码拦截及 `ABCD-1234` 短横线验证码识别，补充 Gmail/QQ/163 应用专用密码指引。
+- **Glacier Liquid Glass 2.2 双主题 UI**：升级 `static/forge-theme.css`、静态展示主页与全站顶栏，提供浅色冰川 / 深色午夜极光一键切换、双引擎切换弹层及云端/本机无缝切换引导（`requires_local_engine`）。
+
 ## 2.0.0
 
 - **个人向轻量化重构**：移除全部站长/多租户运营后台，包括 `/admin.html`、`/login.html`、`/health.html`、`/recover.html`、`/cdk.html`、`/api.html`、`/plugins.html`、`/admin-api/*`、`/api/*`、`/auth/*`、公共池推送、宿主机 `upgrade-agent`、`deploy/` 站长运维脚本及首页“用户数”统计徽章。

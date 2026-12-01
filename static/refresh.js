@@ -26,7 +26,7 @@ const EMPTY_CATEGORY_LABEL = "未分组";
 const IMPORT_PLACEHOLDERS = {
   auto: [
     "user@outlook.com----password----client_id----refresh_token----自定义分组",
-    "user@example.com----JWT_TOKEN----https://maip.wsphl.cfd----站点密钥----自定义分组",
+    "user@example.com----JWT_TOKEN----https://temp.example.com----站点密钥----自定义分组",
     "user@163.com----授权码或邮箱密码",
     "user@qq.com----授权码",
     "user@icloud.com----App 专用密码",
@@ -34,7 +34,7 @@ const IMPORT_PLACEHOLDERS = {
   microsoft: "user@outlook.com----password----client_id----refresh_token----自定义分组",
   temp: [
     "user@example.com----JWT_TOKEN",
-    "user@example.com----JWT_TOKEN----https://maip.wsphl.cfd----站点密钥----自定义分组",
+    "user@example.com----JWT_TOKEN----https://temp.example.com----站点密钥----自定义分组",
   ].join("\n"),
   generic: [
     "user@163.com----授权码或邮箱密码",
@@ -823,7 +823,7 @@ function isRealSecret(value) {
 }
 
 function normalizeGenericMode(value) {
-  const text = String(value || "auto").trim().toLowerCase().replace("_", "-");
+  const text = String(value || "auto").trim().toLowerCase().replace(/_/g, "-");
   const aliases = {
     pop: "pop3",
     "mail-pop": "pop3",
@@ -834,9 +834,18 @@ function normalizeGenericMode(value) {
     "luck-mail": "luckmail",
     "luckmail-api": "luckmail",
     luckyous: "luckmail",
+    icloud: "icloud-api",
+    "icloud-code": "icloud-api",
+    icloudapi: "icloud-api",
+    external: "external-api",
+    custom: "external-api",
+    "custom-api": "external-api",
+    http: "external-api",
+    rest: "external-api",
+    url: "external-api",
   };
   const normalized = aliases[text] || text;
-  return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket"].includes(normalized) ? normalized : "auto";
+  return ["auto", "imap", "pop3", "cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalized) ? normalized : "auto";
 }
 
 function genericAccountPayload(account) {
@@ -858,7 +867,7 @@ function normalizeTempWorkerUrl(value) {
 }
 
 function isGenericApiMode(value) {
-  return ["cloudmail", "luckmail", "inbucket"].includes(normalizeGenericMode(value));
+  return ["cloudmail", "luckmail", "inbucket", "icloud-api", "external-api"].includes(normalizeGenericMode(value));
 }
 
 mailboxImportHelper = window.GAM?.mailboxImport?.createMailboxImportHelper?.({
@@ -2276,7 +2285,7 @@ function credentialSourceForRow(row, payload) {
 
 function missingCredentialDetails(row) {
   const domain = String(row.email || "").split("@")[1] || "";
-  const isTempLike = /wsphl\.cfd$|cmgptm\.online$|maip|temp/i.test(domain);
+  const isTempLike = /temp|tempmail|mail/i.test(domain) && !/(gmail|outlook|hotmail|qq|163|icloud)\.com$/i.test(domain);
   return {
     error: isTempLike
       ? "这个账号还没有导入临时邮箱 JWT"
@@ -3224,9 +3233,7 @@ function isTempMailboxEmail(email) {
   const microsoftDomains = new Set(["outlook.com", "hotmail.com", "live.com", "msn.com"]);
   return Boolean(domain)
     && (
-      domain.endsWith("wsphl.cfd")
-      || domain.endsWith("cmgptm.online")
-      || domain.includes("temp")
+      domain.includes("temp")
       || !microsoftDomains.has(domain)
     );
 }
