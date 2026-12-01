@@ -182,8 +182,6 @@ const els = {
   mailboxActivityFilter: document.querySelector("#mailboxActivityFilter"),
   mailboxSearch: document.querySelector("#mailboxSearch"),
   mailboxList: document.querySelector("#mailboxList"),
-  usageBadge: document.querySelector("#usageBadge"),
-  usageCount: document.querySelector("#usageCount"),
   mailboxPageSize: document.querySelector("#mailboxPageSize"),
   mailboxPrevPage: document.querySelector("#mailboxPrevPage"),
   mailboxNextPage: document.querySelector("#mailboxNextPage"),
@@ -226,10 +224,6 @@ const els = {
 const base = window.GAM?.base;
 const scheduler = window.GAM?.scheduler;
 const refreshQueueModel = window.GAM?.refreshQueueModel;
-const authQueryToken = base?.persistAdminTokenFromQuery?.() || new URLSearchParams(window.location.search).get("token") || "";
-if (!base && authQueryToken) {
-  localStorage.setItem("ctgptm.admin.toolToken", authQueryToken);
-}
 
 function migrateLegacyStorageKeys(names) {
   if (base?.migrateLegacyStorageKeys) {
@@ -543,39 +537,11 @@ async function fetchJsonWithTimeout(url, options = {}, label = "请求失败", t
   }
 }
 
-function rememberedAdminToken() {
-  return base?.rememberedAdminToken?.(authQueryToken) || authQueryToken || localStorage.getItem("ctgptm.admin.toolToken") || "";
-}
-
 function apiHeaders() {
-  return base?.apiHeaders?.({ workspaceId, token: rememberedAdminToken() }) || {
+  return base?.apiHeaders?.({ workspaceId }) || {
     "Content-Type": "application/json",
     "X-Workspace-Id": workspaceId,
-    ...(rememberedAdminToken() ? { Authorization: `Bearer ${rememberedAdminToken()}` } : {}),
   };
-}
-
-function hasAdminToken() {
-  return Boolean(rememberedAdminToken());
-}
-
-async function loadUsageBadge() {
-  if (!els.usageCount) return;
-  try {
-    const response = await fetch("/client-api/public-stats", {
-      cache: "no-store",
-    });
-    const data = await readJsonResponse(response, "读取使用人数失败");
-    const total = Number(data?.usage?.workspace_total ?? 0);
-    const active = Number(data?.usage?.workspace_active_24h ?? 0);
-    els.usageCount.textContent = Number.isFinite(total) ? String(total) : "--";
-    if (els.usageBadge) {
-      const latest = data?.usage?.latest_workspace_activity || "-";
-      els.usageBadge.title = `总工作区：${Number.isFinite(total) ? total : "--"}\n最近 24 小时活跃：${Number.isFinite(active) ? active : "--"}\n最近活动：${latest}`;
-    }
-  } catch {
-    els.usageCount.textContent = "--";
-  }
 }
 
 function accountHasMaskedCredential(account) {
@@ -3563,7 +3529,6 @@ const debouncedMessageSearch = scheduler?.debounce?.(() => {
 
 async function initializeMailboxHome() {
   renderAll();
-  loadUsageBadge();
   setActiveView("mail");
   await syncAccountsFromServer({ silent: true });
   await loadServerMessages({ silent: true });

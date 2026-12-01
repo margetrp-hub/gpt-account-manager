@@ -39,13 +39,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Python regression tests, including interrupted jobs and workspace recovery
+      - name: Python regression tests
         run: python -m unittest discover -s tests -v
       - name: Frontend workspace and mailbox regression tests
         run: node --test tests/test_*.js
+      - name: Build GitHub Pages static bundle
+        run: python scripts/build_pages.py
       - name: Validate Python and JavaScript syntax
         run: |
-          python -m compileall -q -x '/(node_modules|\.git)/' .
+          python -m compileall -q -x '/(node_modules|\.git|dist-pages)/' .
           git ls-files -z '*.js' '*.mjs' | xargs -0 -r -n 1 node --check
 
   docker:
@@ -55,13 +57,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.checkout_ref || github.sha }}
-      - name: Validate Compose with disposable CI configuration
-        env:
-          MAIL_PICKUP_ADMIN_TOKEN: ci-compose-validation-only
-        run: |
-          touch .env
-          docker compose config --quiet
+      - name: Validate Compose without required admin secrets
+        run: docker compose config --quiet
       - name: Build container
         run: docker build --tag gpt-account-manager:ci .
-      - name: Verify container startup, rejected credentials and restart recovery
+      - name: Verify personal container startup, removed-admin 404s and restart recovery
         run: bash scripts/ci-container-smoke.sh gpt-account-manager:ci

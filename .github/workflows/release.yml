@@ -50,12 +50,11 @@ jobs:
             fi
             cat <<'EOF'
 
-          ## Docker Compose 更新
+          ## 个人版快速启动
 
-          ```bash
-          git pull --ff-only origin main
-          docker compose up -d --build --force-recreate
-          ```
+          - Windows：解压后双击 `start.bat`
+          - macOS / Linux：解压后运行 `./start.sh`
+          - Docker Compose：`git pull --ff-only origin main && docker compose up -d --build --force-recreate`
           EOF
           } > release-notes.md
 

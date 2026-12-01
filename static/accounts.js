@@ -37,8 +37,6 @@
     || base?.getWorkspaceId?.(WORKSPACE_ID_STORAGE_KEY)
     || localStorage.getItem(WORKSPACE_ID_STORAGE_KEY)
     || `ws_${crypto.randomUUID().replace(/-/g, "")}`;
-  const authQueryToken = new URLSearchParams(window.location.search).get("token") || "";
-  if (authQueryToken) localStorage.setItem("ctgptm.admin.toolToken", authQueryToken);
   const STORAGE_KEYS = {
     records: `${ACCOUNT_RECORDS_KEY_PREFIX}${workspaceId}`,
     settings: `${ACCOUNT_SETTINGS_KEY_PREFIX}${workspaceId}`,
@@ -121,7 +119,6 @@
     return base?.apiHeaders?.({
       workspaceId,
       includeContentType: true,
-      token: authQueryToken,
     }) || {
       "Content-Type": "application/json",
       "X-Workspace-Id": workspaceId,

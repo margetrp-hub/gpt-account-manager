@@ -4,19 +4,12 @@
     { key: "mailboxes", href: "/mailboxes.html", icon: "✉", label: "邮箱管理" },
     { key: "subscriptions", href: "/accounts.html", icon: "◎", label: "订阅管理" },
     { key: "warehouse", href: "/warehouse.html", icon: "→", label: "CPA 仓管" },
-    { key: "dashboard", href: "/dashboard.html", icon: "▣", label: "仪表盘" },
+    { key: "refresh", href: "/refresh.html", icon: "↻", label: "凭证刷新" },
     { key: "converter", href: "/converter.html", icon: "⇄", label: "Session 转换" },
-    { key: "plugins", href: "/plugins.html", icon: "◈", label: "插件中心" },
+    { key: "dashboard", href: "/dashboard.html", icon: "▣", label: "仪表盘" },
   ];
 
-  const PLUGIN_MODULES = [
-    { key: "refresh", href: "/refresh.html", icon: "↻", label: "凭证刷新" },
-    { key: "cdk", href: "/cdk.html", icon: "⌘", label: "CDK 取码" },
-    { key: "api", href: "/api.html", icon: "⌗", label: "API 文档" },
-    { key: "recover", href: "/recover.html", icon: "⌘", label: "工作区找回" },
-    { key: "health", href: "/health.html", icon: "⌁", label: "部署自检" },
-    { key: "admin", href: "/admin.html", icon: "⌗", label: "管理员提取器" },
-  ];
+  const PLUGIN_MODULES = [];
 
   const LINE_LABELS = {
     inbox: "收件箱",
@@ -24,15 +17,9 @@
     subscriptions: "订阅管理",
     subscriptionsPage: "订阅管理页",
     warehouse: "CPA 仓管",
-    dashboard: "仪表盘",
-    plugins: "插件中心",
     refresh: "凭证刷新",
     converter: "Session 转换",
-    cdk: "CDK 取码",
-    api: "API 文档",
-    recover: "工作区找回",
-    health: "部署自检",
-    admin: "管理员提取器",
+    dashboard: "仪表盘",
   };
 
   function renderLinks(container, modules, currentKey) {
@@ -50,31 +37,12 @@
     }).join("");
   }
 
-  function renderPluginLinks(container, currentKey) {
-    if (!container) return;
-    container.innerHTML = PLUGIN_MODULES.map((item) => {
-      const active = item.key === currentKey;
-      const current = active ? ' aria-current="page"' : "";
-      const className = active ? "plugin-tab active" : "plugin-tab";
-      return `
-        <a class="${className}" href="${item.href}"${current}>
-          <span>${item.icon}</span>
-          <strong>${item.label}</strong>
-        </a>
-      `;
-    }).join("");
-  }
-
   function applyShell() {
     const body = document.body;
     if (!body) return;
-    const section = String(body.dataset.appSection || "core").toLowerCase();
     const current = String(body.dataset.appCurrent || "inbox").toLowerCase();
     const nav = document.querySelector("[data-app-nav]");
-    const pluginNav = document.querySelector("[data-plugin-nav]");
-    const coreCurrent = section === "plugin" ? "plugins" : current;
-    renderLinks(nav, CORE_MODULES, coreCurrent);
-    renderPluginLinks(pluginNav, current);
+    renderLinks(nav, CORE_MODULES, current);
   }
 
   window.GAM = window.GAM || {};

@@ -13,6 +13,7 @@ node_modules/
 .playwright-cli/
 output/
 release/
+dist-pages/
 extensions/
 
 __pycache__/

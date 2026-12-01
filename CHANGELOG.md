@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.0.0
+
+- **个人向轻量化重构**：移除全部站长/多租户运营后台，包括 `/admin.html`、`/login.html`、`/health.html`、`/recover.html`、`/cdk.html`、`/api.html`、`/plugins.html`、`/admin-api/*`、`/api/*`、`/auth/*`、公共池推送、宿主机 `upgrade-agent`、`deploy/` 站长运维脚本及首页“用户数”统计徽章。
+- **保留全部 7 个个人核心工具并扁平化主导航**：收件箱（`/`）、邮箱管理（`/mailboxes.html`）、订阅管理（`/accounts.html`）、CPA 仓管（`/warehouse.html`）、凭证刷新（`/refresh.html`）、Session 转换（`/converter.html`）与风险仪表盘（`/dashboard.html`）。
+- **零配置本机与 Docker 启动**：移除必填 `MAIL_PICKUP_ADMIN_TOKEN`，新增 `start.bat`、`start.sh` 与免 `.env` 的 `docker-compose.yml`，健康检查收敛为无鉴权 `GET /healthz`。
+- **免费 GitHub Pages 静态发布**：新增 `scripts/build_pages.py` 与 `.github/workflows/pages.yml`，将个人版主页与纯前端离线 `converter.html` 自动部署到 GitHub Pages。
+- 原多租户运营版已归档至 Git tag `legacy/v1.3.6`。
+
 ## 1.3.6
 
 - 修正微软自动收信顺序：现在优先使用真正的 Microsoft Graph `graph.microsoft.com/v1.0`，失败后再回退 IMAP 和旧 Outlook API 兼容通道。

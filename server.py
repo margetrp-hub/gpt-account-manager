@@ -21,8 +21,6 @@ import threading
 import time
 import contextlib
 import http.client
-import http.cookies
-import hmac
 import inspect
 import urllib.error
 import urllib.parse
@@ -139,8 +137,6 @@ GENERIC_ACCOUNTS_FILE = DATA_DIR / "generic_accounts.json"
 REFRESH_RESULTS_FILE = DATA_DIR / "refresh_results.json"
 LOGIN_HISTORY_FILE = DATA_DIR / "login_history.json"
 LOGIN_DEBUG_DIR = DATA_DIR / "login_debug"
-UPGRADE_REQUEST_FILE = DATA_DIR / "upgrade_request.json"
-UPGRADE_RESULT_FILE = DATA_DIR / "upgrade_result.json"
 PACKAGE_FILE = ROOT / "package.json"
 
 
@@ -162,13 +158,6 @@ APP_VERSION = load_app_version()
 
 DEFAULT_HOST = os.environ.get("MAIL_PICKUP_HOST", "127.0.0.1")
 DEFAULT_PORT = int(os.environ.get("MAIL_PICKUP_PORT", "8765"))
-ADMIN_TOKEN = os.environ.get("MAIL_PICKUP_ADMIN_TOKEN", "").strip()
-ADMIN_COOKIE_NAME = "ctgptm_admin_token"
-PUBLIC_STORE_URL = (os.environ.get("GPT_ACCOUNT_MANAGER_STORE_URL") or os.environ.get("CTGPTM_STORE_URL", "")).strip()
-PUBLIC_RELAY_URL = (os.environ.get("GPT_ACCOUNT_MANAGER_RELAY_URL") or os.environ.get("CTGPTM_RELAY_URL", "")).strip()
-PUBLIC_POOL_URL = (os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_URL") or os.environ.get("CTGPTM_PUBLIC_POOL_URL", "")).strip()
-PUBLIC_POOL_API_URL = (os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_API_URL") or os.environ.get("CTGPTM_PUBLIC_POOL_API_URL", "")).strip()
-PUBLIC_POOL_TOKEN = (os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_TOKEN") or os.environ.get("CTGPTM_PUBLIC_POOL_TOKEN", "")).strip()
 PUBLIC_APP_TITLE = (os.environ.get("GPT_ACCOUNT_MANAGER_APP_TITLE") or os.environ.get("CTGPTM_APP_TITLE", "GPT账号管理助手")).strip()
 DEFAULT_TEMP_WORKER_URL = ""
 TEMP_WORKER_DNS_FALLBACK_IPS = [
@@ -474,343 +463,6 @@ def workspace_counts(workspace_id: str) -> dict[str, int]:
 def workspace_message_row_key(row: dict[str, Any]) -> str:
     key = message_key(row)
     return key if key.replace("|", "").strip() else json_row_fallback_key(row)
-
-
-WORKSPACE_RECOVERY_FILES = (
-    "accounts.json",
-    "temp_addresses.json",
-    "generic_accounts.json",
-    "messages.json",
-    "refresh_results.json",
-    "login_history.json",
-)
-WORKSPACE_RECOVERY_SECRET_FILE = "recovery_secret.json"
-WORKSPACE_RECOVERY_PASSWORD_MIN_LENGTH = 6
-WORKSPACE_RECOVERY_PASSWORD_ITERATIONS = 210_000
-
-
-def workspace_latest_activity(workspace_id: str) -> str:
-    latest_ts = 0.0
-    root = workspace_dir(workspace_id)
-    for filename in WORKSPACE_RECOVERY_FILES:
-        target = root / filename
-        if target.exists():
-            latest_ts = max(latest_ts, target.stat().st_mtime)
-    if latest_ts <= 0:
-        return ""
-    return datetime.fromtimestamp(latest_ts, timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def workspace_recovery_secret_path(workspace_id: str) -> Path:
-    return workspace_file(workspace_id, WORKSPACE_RECOVERY_SECRET_FILE)
-
-
-def workspace_recovery_secret_state(workspace_id: str) -> dict[str, Any]:
-    data = load_json_file(workspace_recovery_secret_path(workspace_id), {})
-    return data if isinstance(data, dict) else {}
-
-
-def workspace_recovery_secret_enabled(workspace_id: str) -> bool:
-    data = workspace_recovery_secret_state(workspace_id)
-    return bool(data.get("salt") and data.get("password_hash"))
-
-
-def workspace_recovery_password_hash(password: str, salt: bytes) -> str:
-    digest = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt,
-        WORKSPACE_RECOVERY_PASSWORD_ITERATIONS,
-    )
-    return base64.urlsafe_b64encode(digest).decode("ascii")
-
-
-def set_workspace_recovery_password(payload: dict[str, Any], workspace_id: str) -> dict[str, Any]:
-    workspace = normalize_workspace_id(workspace_id)
-    password = coerce_text(payload.get("password") or payload.get("workspace_password")).strip()
-    if len(password) < WORKSPACE_RECOVERY_PASSWORD_MIN_LENGTH:
-        raise ValueError(f"工作区密码至少 {WORKSPACE_RECOVERY_PASSWORD_MIN_LENGTH} 位")
-    hint = coerce_text(payload.get("hint") or payload.get("password_hint")).strip()[:80]
-    salt = secrets.token_bytes(16)
-    record = {
-        "version": 1,
-        "kdf": "PBKDF2-SHA256",
-        "iterations": WORKSPACE_RECOVERY_PASSWORD_ITERATIONS,
-        "salt": base64.urlsafe_b64encode(salt).decode("ascii"),
-        "password_hash": workspace_recovery_password_hash(password, salt),
-        "hint": hint,
-        "updated_at": iso_now(),
-    }
-    write_json_file(workspace_recovery_secret_path(workspace), record)
-    row = workspace_recovery_row(workspace) or {"workspace_id": workspace, "exists": True}
-    row["password_enabled"] = True
-    row["password_hint"] = hint
-    return {
-        "ok": True,
-        "success": True,
-        "version": APP_VERSION,
-        "workspace": row,
-    }
-
-
-def workspace_recovery_password_matches(record: dict[str, Any], password: str) -> bool:
-    try:
-        salt = base64.urlsafe_b64decode(str(record.get("salt") or "").encode("ascii"))
-    except Exception:
-        return False
-    expected = str(record.get("password_hash") or "")
-    actual = workspace_recovery_password_hash(password, salt)
-    return bool(expected) and hmac.compare_digest(expected, actual)
-
-
-def recover_workspace_by_password(payload: dict[str, Any]) -> dict[str, Any]:
-    password = coerce_text(payload.get("password") or payload.get("workspace_password")).strip()
-    if len(password) < WORKSPACE_RECOVERY_PASSWORD_MIN_LENGTH:
-        raise ValueError("请输入工作区密码")
-    rows: list[dict[str, Any]] = []
-    if WORKSPACES_DIR.exists():
-        for item in WORKSPACES_DIR.iterdir():
-            if not item.is_dir():
-                continue
-            try:
-                workspace = parse_workspace_id(item.name)
-            except ValueError:
-                continue
-            if not workspace:
-                continue
-            record = workspace_recovery_secret_state(workspace)
-            if record and workspace_recovery_password_matches(record, password):
-                row = workspace_recovery_row(workspace)
-                if row:
-                    row["password_enabled"] = True
-                    row["password_hint"] = coerce_text(record.get("hint")).strip()[:80]
-                    rows.append(row)
-    rows.sort(key=lambda item: (item.get("latest_activity") or "", item.get("total_items") or 0), reverse=True)
-    return {
-        "ok": True,
-        "success": True,
-        "version": APP_VERSION,
-        "workspaces": rows,
-    }
-
-
-def workspace_recovery_row(workspace_id: str) -> dict[str, Any] | None:
-    try:
-        normalized = parse_workspace_id(workspace_id)
-    except ValueError:
-        return None
-    if not normalized:
-        return None
-    root = workspace_dir(normalized)
-    if not root.exists() or not root.is_dir():
-        return {
-            "workspace_id": normalized,
-            "exists": False,
-            "counts": workspace_counts(normalized),
-            "total_items": 0,
-            "latest_activity": "",
-        }
-    counts = workspace_counts(normalized)
-    refresh_count = file_item_count(workspace_file(normalized, "refresh_results.json"), "results")
-    history_count = file_item_count(workspace_file(normalized, "login_history.json"), "history")
-    safe_counts = {
-        "microsoft_accounts": max(0, counts.get("microsoft_accounts", 0)),
-        "temp_addresses": max(0, counts.get("temp_addresses", 0)),
-        "generic_accounts": max(0, counts.get("generic_accounts", 0)),
-        "messages": max(0, counts.get("messages", 0)),
-        "refresh_results": max(0, refresh_count),
-        "login_history": max(0, history_count),
-    }
-    total_items = sum(safe_counts.values())
-    return {
-        "workspace_id": normalized,
-        "exists": True,
-        "counts": safe_counts,
-        "total_items": total_items,
-        "latest_activity": workspace_latest_activity(normalized),
-        "password_enabled": workspace_recovery_secret_enabled(normalized),
-        "password_hint": coerce_text(workspace_recovery_secret_state(normalized).get("hint")).strip()[:80],
-    }
-
-
-def workspace_recovery_payload(workspace_ids: list[str]) -> dict[str, Any]:
-    seen: set[str] = set()
-    rows: list[dict[str, Any]] = []
-    for raw in workspace_ids:
-        try:
-            workspace_id = parse_workspace_id(raw)
-        except ValueError:
-            continue
-        if not workspace_id or workspace_id in seen:
-            continue
-        seen.add(workspace_id)
-        row = workspace_recovery_row(workspace_id)
-        if row:
-            rows.append(row)
-    rows.sort(key=lambda item: (item.get("latest_activity") or "", item.get("total_items") or 0), reverse=True)
-    return {
-        "ok": True,
-        "version": APP_VERSION,
-        "workspaces": rows,
-    }
-
-
-def workspace_recovery_list_payload() -> dict[str, Any]:
-    rows: list[dict[str, Any]] = []
-    if WORKSPACES_DIR.exists():
-        for item in WORKSPACES_DIR.iterdir():
-            if not item.is_dir():
-                continue
-            row = workspace_recovery_row(item.name)
-            if row:
-                rows.append(row)
-    rows.sort(key=lambda item: (item.get("latest_activity") or "", item.get("total_items") or 0), reverse=True)
-    return {
-        "ok": True,
-        "version": APP_VERSION,
-        "workspaces": rows,
-    }
-
-
-def usage_summary() -> dict[str, Any]:
-    now = datetime.now(timezone.utc)
-    active_cutoff = now - timedelta(hours=24)
-    workspaces_total = 0
-    workspaces_active = 0
-    latest_active_at = ""
-    if WORKSPACES_DIR.exists():
-        for item in WORKSPACES_DIR.iterdir():
-            if not item.is_dir():
-                continue
-            workspaces_total += 1
-            latest_ts = 0.0
-            for filename in WORKSPACE_RECOVERY_FILES:
-                target = item / filename
-                if target.exists():
-                    latest_ts = max(latest_ts, target.stat().st_mtime)
-            if latest_ts <= 0:
-                continue
-            latest_dt = datetime.fromtimestamp(latest_ts, timezone.utc)
-            latest_iso = latest_dt.isoformat().replace("+00:00", "Z")
-            if latest_iso > latest_active_at:
-                latest_active_at = latest_iso
-            if latest_dt >= active_cutoff:
-                workspaces_active += 1
-    return {
-        "workspace_total": workspaces_total,
-        "workspace_active_24h": workspaces_active,
-        "latest_workspace_activity": latest_active_at,
-    }
-
-
-def health_payload() -> dict[str, Any]:
-    return {
-        "ok": True,
-        "app": "gpt-account-manager",
-        "version": APP_VERSION,
-        "started_at": STARTED_AT,
-        "now": iso_now(),
-        "host": DEFAULT_HOST,
-        "port": DEFAULT_PORT,
-        "admin_token_set": bool(ADMIN_TOKEN),
-        "urls": {
-            "store": PUBLIC_STORE_URL,
-            "relay": PUBLIC_RELAY_URL,
-            "public_pool": PUBLIC_POOL_URL,
-            "temp_worker": TEMP_WORKER_URL,
-        },
-        "features": {
-            "public_pool_api": bool(PUBLIC_POOL_API_URL),
-            "private_urls_allowed": ALLOW_PRIVATE_URLS,
-            "cpa_private_remote_allowed": CPA_ALLOW_REMOTE,
-            "login_strategy": LOGIN_STRATEGY,
-            "playwright_fallback": LOGIN_FALLBACK_PLAYWRIGHT,
-        },
-        "data_counts": {
-            "microsoft_accounts": file_item_count(ACCOUNTS_FILE, "accounts"),
-            "temp_addresses": file_item_count(TEMP_ADDRESSES_FILE, "addresses"),
-            "generic_accounts": file_item_count(GENERIC_ACCOUNTS_FILE, "accounts"),
-            "messages": file_item_count(MESSAGES_FILE, "messages"),
-        },
-        "storage": {
-            "workspace_scoped": True,
-            "workspace_root": str(WORKSPACES_DIR),
-        },
-        "paths": {
-            "root": str(ROOT),
-            "static": str(STATIC_DIR),
-            "data": str(DATA_DIR),
-        },
-        "usage": usage_summary(),
-    }
-
-
-def public_stats_payload() -> dict[str, Any]:
-    return {
-        "ok": True,
-        "version": APP_VERSION,
-        "now": iso_now(),
-        "usage": usage_summary(),
-    }
-
-
-def public_top_links() -> list[dict[str, str]]:
-    candidates = [
-        ("商城", PUBLIC_STORE_URL),
-        ("中转站", PUBLIC_RELAY_URL),
-        ("公益站", PUBLIC_POOL_URL),
-    ]
-    links = []
-    for label, url in candidates:
-        normalized = normalize_base_url(url)
-        if normalized:
-            links.append({"label": label, "url": normalized})
-    return links
-
-
-def upgrade_status_payload() -> dict[str, Any]:
-    request = load_json_file(UPGRADE_REQUEST_FILE, {})
-    result = load_json_file(UPGRADE_RESULT_FILE, {})
-    return {
-        "success": True,
-        "version": APP_VERSION,
-        "request_file": str(UPGRADE_REQUEST_FILE),
-        "result_file": str(UPGRADE_RESULT_FILE),
-        "agent": {
-            "mode": "host-timer",
-            "enabled_by": "deploy/gpt-account-manager-upgrade-agent.timer",
-        },
-        "request": request if isinstance(request, dict) else {},
-        "result": result if isinstance(result, dict) else {},
-    }
-
-
-def create_upgrade_request(payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    now = iso_now()
-    request_id = f"upgrade-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(4)}"
-    existing = load_json_file(UPGRADE_REQUEST_FILE, {})
-    if isinstance(existing, dict) and existing.get("status") in {"requested", "running"}:
-        return {
-            "success": True,
-            "already_pending": True,
-            "request": existing,
-            "status": upgrade_status_payload(),
-        }
-    request = {
-        "id": request_id,
-        "status": "requested",
-        "requested_at": now,
-        "current_version": APP_VERSION,
-        "target": coerce_text((payload or {}).get("target") or "origin/main"),
-        "note": "host upgrade agent will run git pull and docker compose rebuild",
-    }
-    write_json_file(UPGRADE_REQUEST_FILE, request)
-    return {
-        "success": True,
-        "already_pending": False,
-        "request": request,
-        "status": upgrade_status_payload(),
-    }
 
 
 def load_accounts(path: Path = ACCOUNTS_FILE) -> dict[str, MailAccount]:
@@ -2371,39 +2023,6 @@ def mail_network_probe_hosts() -> list[tuple[str, int, str]]:
     if temp_host:
         hosts.append((temp_host, 443 if TEMP_WORKER_URL.startswith("https://") else 80, "临时邮箱 API"))
     return hosts
-
-
-def network_health_payload() -> dict[str, Any]:
-    checks = []
-    for host, port, label in mail_network_probe_hosts():
-        started = time.perf_counter()
-        try:
-            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-            addresses = sorted({item[4][0] for item in infos})[:4]
-            set_dns_fallback_cache(host, addresses)
-            checks.append({
-                "label": label,
-                "host": host,
-                "port": port,
-                "ok": True,
-                "addresses": addresses,
-                "elapsed_ms": round((time.perf_counter() - started) * 1000),
-            })
-        except OSError as exc:
-            checks.append({
-                "label": label,
-                "host": host,
-                "port": port,
-                "ok": False,
-                "error": network_error_message(f"tcp://{host}:{port}", exc),
-                "elapsed_ms": round((time.perf_counter() - started) * 1000),
-            })
-    return {
-        "ok": all(item.get("ok") for item in checks),
-        "version": APP_VERSION,
-        "now": iso_now(),
-        "checks": checks,
-    }
 
 
 def apply_microsoft_token_response(account: MailAccount, payload: dict[str, Any]) -> str:
@@ -6280,25 +5899,10 @@ def http_handlers() -> HttpHandlers:
         handlers = HttpHandlers(
             app_version=APP_VERSION,
             public_app_title=PUBLIC_APP_TITLE,
-            public_store_url=PUBLIC_STORE_URL,
-            public_relay_url=PUBLIC_RELAY_URL,
-            public_pool_url=PUBLIC_POOL_URL,
-            public_pool_api_url=PUBLIC_POOL_API_URL,
-            public_top_links=public_top_links,
             static_dir=STATIC_DIR,
-            login_debug_dir=LOGIN_DEBUG_DIR,
-            admin_token=ADMIN_TOKEN,
             cpa_http_handlers=cpa_http_handlers(),
-            health_payload=health_payload,
-            network_health_payload=network_health_payload,
-            public_stats_payload=public_stats_payload,
-            workspace_recovery_payload=workspace_recovery_payload,
-            workspace_recovery_list_payload=workspace_recovery_list_payload,
-            set_workspace_recovery_password=set_workspace_recovery_password,
-            recover_workspace_by_password=recover_workspace_by_password,
             check_account_subscriptions=check_account_subscriptions,
             workspace_mail_code_response=workspace_mail_code_response,
-            upgrade_status_payload=upgrade_status_payload,
             get_client_mail_fetch_job=get_client_mail_fetch_job,
             send_workspace_messages_json=send_workspace_messages_json,
             dashboard_stats_response=dashboard_stats_response,
@@ -6306,7 +5910,6 @@ def http_handlers() -> HttpHandlers:
             load_workspace_temp_addresses=load_workspace_temp_addresses,
             load_workspace_generic_accounts=load_workspace_generic_accounts,
             load_refresh_results_for_workspace=load_refresh_results_for_workspace,
-            load_login_history_for_workspace=load_login_history_for_workspace,
             fetch_client_mail=fetch_client_mail,
             start_client_mail_fetch_job=start_client_mail_fetch_job,
             delete_workspace_mail_messages=delete_workspace_mail_messages,
@@ -6321,12 +5924,6 @@ def http_handlers() -> HttpHandlers:
             phone_provider_balance=phone_provider_balance,
             phone_provider_active_activations=phone_provider_active_activations,
             phone_provider_activation_action=phone_provider_activation_action,
-            extract_admin_jwts=extract_admin_jwts,
-            push_public_pool=push_public_pool,
-            create_upgrade_request=create_upgrade_request,
-            mailbox_workspace_service=MAILBOX_WORKSPACE_SERVICE,
-            fetch_saved_workspace_mail=fetch_saved_workspace_mail,
-            search_workspace_messages_response=search_workspace_messages_response,
         )
         HTTP_HANDLERS = handlers
     return handlers
@@ -8982,65 +8579,6 @@ def delete_workspace_mail_credentials(payload: dict[str, Any], workspace_id: str
     return MAILBOX_WORKSPACE_SERVICE.delete_workspace_mail_credentials_for_workspace(payload, workspace_id)
 
 
-def public_pool_rows_from_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    rows = payload.get("items") or payload.get("rows") or payload.get("accounts") or []
-    if not isinstance(rows, list):
-        rows = []
-    clean_rows: list[dict[str, Any]] = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        email_addr = first_text(item.get("email"), item.get("address"), item.get("account"))
-        jwt = coerce_text(item.get("jwt") or item.get("token"))
-        if "@" not in email_addr or not jwt:
-            continue
-        clean_rows.append({
-            "email": email_addr,
-            "jwt": jwt,
-            "source": coerce_text(item.get("source") or "temp-mail"),
-            "category": coerce_text(item.get("category") or payload.get("category") or "公益池"),
-            "note": coerce_text(item.get("note") or payload.get("note")),
-        })
-    return clean_rows
-
-
-def push_public_pool(payload: dict[str, Any]) -> dict[str, Any]:
-    rows = public_pool_rows_from_payload(payload)
-    if not rows:
-        return {"success": False, "pushed": 0, "error": "没有可推送的账号"}
-    target_url = coerce_text(payload.get("target_url") or payload.get("targetUrl") or PUBLIC_POOL_API_URL)
-    package = {
-        "source": "gpt-account-manager",
-        "kind": "temp-mail-jwt",
-        "note": coerce_text(payload.get("note")),
-        "items": rows,
-        "count": len(rows),
-        "created_at": iso_now(),
-    }
-    if not target_url:
-        return {
-            "success": True,
-            "mode": "prepared",
-            "pushed": 0,
-            "count": len(rows),
-            "package": package,
-            "message": "未配置公益池 API，已生成可复制 JSON",
-        }
-    validate_remote_base_url(target_url)
-    headers = {"Content-Type": "application/json"}
-    token = coerce_text(payload.get("pool_token") or payload.get("poolToken") or PUBLIC_POOL_TOKEN)
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    response = http_request_json(target_url, method="POST", json_data=package, headers=headers, timeout=30)
-    return {
-        "success": True,
-        "mode": "pushed",
-        "pushed": len(rows),
-        "count": len(rows),
-        "response": response,
-    }
-
-
 class Handler(BaseHTTPRequestHandler):
     server_version = f"GPTAccountManager/{APP_VERSION}"
 
@@ -9066,43 +8604,6 @@ class Handler(BaseHTTPRequestHandler):
     def _do_POST_impl(self) -> None:
         http_handlers().handle_post(self)
 
-    def is_local_request(self) -> bool:
-        host = self.headers.get("Host", "").split(":", 1)[0].lower()
-        local_hosts = {"127.0.0.1", "localhost", "::1", "[::1]"}
-        return self.client_address[0] in {"127.0.0.1", "::1"} and host in local_hosts
-
-    def require_auth(self) -> None:
-        if not ADMIN_TOKEN:
-            if self.path.startswith("/admin-api/") and not self.is_local_request():
-                self.send_json({
-                    "error": "MAIL_PICKUP_ADMIN_TOKEN is required for admin APIs on this server."
-                }, status=HTTPStatus.SERVICE_UNAVAILABLE)
-                raise ConnectionAbortedError("admin token missing")
-            return
-        auth = self.headers.get("Authorization", "")
-        if auth != f"Bearer {ADMIN_TOKEN}" and not self.has_admin_cookie():
-            self.send_json({"error": "Unauthorized"}, status=HTTPStatus.UNAUTHORIZED)
-            raise ConnectionAbortedError("unauthorized")
-
-    def require_admin_page_auth(self) -> None:
-        if self.admin_request_authorized():
-            return
-        if not ADMIN_TOKEN:
-            self.send_error(HTTPStatus.FORBIDDEN)
-            raise ConnectionAbortedError("admin page local only")
-        else:
-            self.send_error(HTTPStatus.NOT_FOUND)
-            raise ConnectionAbortedError("admin page unauthorized")
-
-    def admin_request_authorized(self) -> bool:
-        if not ADMIN_TOKEN:
-            return self.is_local_request()
-        parsed = urllib.parse.urlparse(self.path)
-        query = urllib.parse.parse_qs(parsed.query)
-        token = query.get("token", [""])[0]
-        auth = self.headers.get("Authorization", "")
-        return token == ADMIN_TOKEN or auth == f"Bearer {ADMIN_TOKEN}" or self.has_admin_cookie()
-
     def workspace_id(self) -> str:
         parsed = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(parsed.query)
@@ -9117,22 +8618,6 @@ class Handler(BaseHTTPRequestHandler):
                 "error_code": "invalid_workspace_id",
             }, status=HTTPStatus.BAD_REQUEST)
             raise RequestHandled()
-
-    def has_admin_cookie(self) -> bool:
-        if not ADMIN_TOKEN:
-            return False
-        try:
-            cookies = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
-        except http.cookies.CookieError:
-            return False
-        morsel = cookies.get(ADMIN_COOKIE_NAME)
-        return bool(morsel and hmac.compare_digest(urllib.parse.unquote(morsel.value), ADMIN_TOKEN))
-
-    def admin_cookie_header(self, token: str) -> str:
-        return f"{ADMIN_COOKIE_NAME}={urllib.parse.quote(token, safe='')}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax"
-
-    def clear_admin_cookie_header(self) -> str:
-        return f"{ADMIN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
 
     def read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
@@ -9161,16 +8646,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.NO_CONTENT)
             self.end_headers()
             return
-        if path in {"/admin", "/admin.html"}:
-            if not self.admin_request_authorized():
-                self.send_response(HTTPStatus.FOUND)
-                self.send_header("Location", "/login.html?next=/admin.html")
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                return
-            target = STATIC_DIR / "admin.html"
-            self.serve_static_file(target)
-            return
         if path in {"", "/"}:
             target = STATIC_DIR / "index.html"
         elif path in {"/converter", "/converter/"}:
@@ -9183,8 +8658,8 @@ class Handler(BaseHTTPRequestHandler):
             target = STATIC_DIR / "mailboxes.html"
         elif path in {"/warehouse", "/warehouse/"}:
             target = STATIC_DIR / "warehouse.html"
-        elif path in {"/recover", "/recover/"}:
-            target = STATIC_DIR / "recover.html"
+        elif path in {"/accounts", "/accounts/"}:
+            target = STATIC_DIR / "accounts.html"
         else:
             target = (STATIC_DIR / path.lstrip("/")).resolve()
             if STATIC_DIR.resolve() not in target.parents and target != STATIC_DIR.resolve():
@@ -9251,9 +8726,7 @@ def main() -> None:
         print(f"Failed to load login history on startup: {e}", flush=True)
 
     server = ThreadingHTTPServer((DEFAULT_HOST, DEFAULT_PORT), Handler)
-    print(f"GPT Account Manager running at http://{DEFAULT_HOST}:{DEFAULT_PORT}", flush=True)
-    if not ADMIN_TOKEN:
-        print("Warning: MAIL_PICKUP_ADMIN_TOKEN is not set. Bind to 127.0.0.1 or protect with a reverse proxy.", flush=True)
+    print(f"GPT Account Manager (Personal) running at http://{DEFAULT_HOST}:{DEFAULT_PORT}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

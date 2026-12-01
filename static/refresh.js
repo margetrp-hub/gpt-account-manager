@@ -83,10 +83,6 @@ const mailboxAccountModel = window.GAM?.mailboxAccountModel?.createMailboxAccoun
     generic: "其他邮箱",
   },
 });
-const authQueryToken = base?.persistAdminTokenFromQuery?.() || new URLSearchParams(window.location.search).get("token") || "";
-if (!base && authQueryToken) {
-  localStorage.setItem("ctgptm.admin.toolToken", authQueryToken);
-}
 
 function migrateLegacyStorageKeys(names) {
   if (base?.migrateLegacyStorageKeys) {
@@ -393,23 +389,11 @@ function repairLocalStorageKeys(keys) {
   });
 }
 
-function rememberedAdminToken() {
-  return base?.rememberedAdminToken?.(authQueryToken) || authQueryToken || localStorage.getItem("ctgptm.admin.toolToken") || "";
-}
-
 function apiHeaders() {
-  return base?.apiHeaders?.({ workspaceId, token: rememberedAdminToken() }) || {
+  return base?.apiHeaders?.({ workspaceId }) || {
     "Content-Type": "application/json",
     "X-Workspace-Id": workspaceId,
-    ...(rememberedAdminToken() ? { Authorization: `Bearer ${rememberedAdminToken()}` } : {}),
   };
-}
-
-function withAdminToken(url) {
-  const token = rememberedAdminToken();
-  if (!token || !url || /^https?:\/\//i.test(url)) return url;
-  const separator = url.includes("?") ? "&" : "?";
-  return `${url}${separator}token=${encodeURIComponent(token)}`;
 }
 
 function escapeHtml(value) {
@@ -2496,7 +2480,7 @@ function addLog(message, type = "info", meta = {}) {
   item.className = `client-log-item ${type}`;
   const snapshotUrl = meta.snapshot_url || meta.snapshotUrl || "";
   const snapshotAction = snapshotUrl
-    ? `<a class="log-snapshot-link" href="${escapeHtml(withAdminToken(snapshotUrl))}" target="_blank" rel="noreferrer">打开截图</a>`
+    ? `<a class="log-snapshot-link" href="${escapeHtml(snapshotUrl)}" target="_blank" rel="noreferrer">打开截图</a>`
     : "";
   item.innerHTML = `
     <span>${escapeHtml(new Date().toLocaleTimeString())}</span>

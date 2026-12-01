@@ -1001,7 +1001,6 @@
       }
     </style>
     <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}" />
-  <script src="/nav-links.js?v={{APP_VERSION}}" defer></script>
   <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
 </head>
     <body data-app-section="core" data-app-current="warehouse">
@@ -1561,14 +1560,8 @@
           };
         }
 
-        function rememberedAdminToken() {
-          return runtime.rememberedAdminToken
-            ? runtime.rememberedAdminToken(new URLSearchParams(window.location.search).get("token") || "")
-            : "";
-        }
-
         function apiHeaders() {
-          return runtime.apiHeaders ? runtime.apiHeaders(new URLSearchParams(window.location.search).get("token") || "") : {
+          return runtime.apiHeaders ? runtime.apiHeaders() : {
             "Content-Type": "application/json",
             "X-Workspace-Id": workspaceId,
           };

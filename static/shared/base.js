@@ -168,12 +168,10 @@
   function apiHeaders(options = {}) {
     const workspaceStorageKey = options.workspaceStorageKey || DEFAULT_WORKSPACE_KEY;
     const workspaceId = options.workspaceId || resolveWorkspaceId(workspaceStorageKey);
-    const token = rememberedAdminToken(options.token || "", { storageKey: options.adminTokenStorageKey });
     const headers = { "X-Workspace-Id": workspaceId };
     if (options.includeContentType !== false) {
       headers["Content-Type"] = options.contentType || "application/json";
     }
-    if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
   }
 

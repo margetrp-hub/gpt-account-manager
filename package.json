@@ -1,8 +1,8 @@
 {
   "name": "gpt-account-manager",
   "private": true,
-  "version": "1.3.6",
-  "description": "浏览器优先的 GPT 账号管理助手，支持邮箱验证码、OAuth 刷新、CPA 仓管和 Sub2API auth 导出。",
+  "version": "2.0.0",
+  "description": "个人向轻量级 GPT 账号与邮箱管理工具，支持本地收信查码、OAuth 刷新、CPA 仓管和 Session 转换。",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/margetrp-hub/gpt-account-manager.git"

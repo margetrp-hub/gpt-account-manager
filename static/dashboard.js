@@ -5,10 +5,6 @@
     workspaceId: "ctgptm.workspaceId",
   };
 
-  const authQueryToken = base?.persistAdminTokenFromQuery?.() || new URLSearchParams(window.location.search).get("token") || "";
-  if (!base && authQueryToken) {
-    localStorage.setItem("ctgptm.admin.toolToken", authQueryToken);
-  }
   let lastDashboardData = null;
   let dashboardRequestId = 0;
 
@@ -52,15 +48,10 @@
     || localStorage.getItem(STORAGE_KEYS.workspaceId)
     || `ws_${crypto.randomUUID().replace(/-/g, "")}`;
 
-  function rememberedAdminToken() {
-    return base?.rememberedAdminToken?.(authQueryToken) || authQueryToken || localStorage.getItem("ctgptm.admin.toolToken") || "";
-  }
-
   function apiHeaders() {
-    return base?.apiHeaders?.({ workspaceId, token: rememberedAdminToken() }) || {
+    return base?.apiHeaders?.({ workspaceId }) || {
       "Content-Type": "application/json",
       "X-Workspace-Id": workspaceId,
-      ...(rememberedAdminToken() ? { Authorization: `Bearer ${rememberedAdminToken()}` } : {}),
     };
   }
 

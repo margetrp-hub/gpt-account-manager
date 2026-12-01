@@ -40,22 +40,13 @@
       return saveJson(key, value);
     }
 
-    function rememberedAdminToken(explicit = "") {
-      return base?.rememberedAdminToken?.(explicit)
-        || explicit
-        || localStorage.getItem("ctgptm.admin.toolToken")
-        || "";
-    }
-
-    function apiHeaders(explicitToken = "") {
+    function apiHeaders() {
       if (base?.apiHeaders) {
-        return base.apiHeaders({ workspaceId, token: rememberedAdminToken(explicitToken) });
+        return base.apiHeaders({ workspaceId });
       }
-      const token = rememberedAdminToken(explicitToken);
       return {
         "Content-Type": "application/json",
         "X-Workspace-Id": workspaceId,
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       };
     }
 
@@ -71,7 +62,6 @@
       loadScopedJson,
       saveJson,
       persistIfMissing,
-      rememberedAdminToken,
       apiHeaders,
       workspaceScopedKey,
       legacyKeys: base?.LEGACY_SHARED_KEYS || {},

@@ -110,8 +110,6 @@ const els = {
 const base = window.GAM?.base;
 const scheduler = window.GAM?.scheduler;
 const refreshQueueModel = window.GAM?.refreshQueueModel;
-const authQueryToken = base?.persistAdminTokenFromQuery?.() || new URLSearchParams(window.location.search).get("token") || "";
-if (!base && authQueryToken) localStorage.setItem("ctgptm.admin.toolToken", authQueryToken);
 
 function migrateLegacyStorageKeys(names) {
   if (base?.migrateLegacyStorageKeys) {
@@ -262,15 +260,10 @@ function repairStoredJson(value) {
   return value;
 }
 
-function rememberedAdminToken() {
-  return base?.rememberedAdminToken?.(authQueryToken) || authQueryToken || localStorage.getItem("ctgptm.admin.toolToken") || "";
-}
-
 function apiHeaders() {
-  return base?.apiHeaders?.({ workspaceId, token: rememberedAdminToken() }) || {
+  return base?.apiHeaders?.({ workspaceId }) || {
     "Content-Type": "application/json",
     "X-Workspace-Id": workspaceId,
-    ...(rememberedAdminToken() ? { Authorization: `Bearer ${rememberedAdminToken()}` } : {}),
   };
 }
 

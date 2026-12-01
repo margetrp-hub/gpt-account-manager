@@ -76,64 +76,6 @@ class MessageQueryParamTests(unittest.TestCase):
 
 
 class WorkspaceRecoveryTests(unittest.TestCase):
-    def test_workspace_recovery_payload_returns_counts_only(self) -> None:
-        original_workspaces_dir = s.WORKSPACES_DIR
-        temp_root = Path(tempfile.mkdtemp())
-        try:
-            s.WORKSPACES_DIR = temp_root / "workspaces"
-            ws_dir = s.workspace_dir("ws_demo1")
-            ws_dir.mkdir(parents=True, exist_ok=True)
-            (ws_dir / "accounts.json").write_text(
-                json.dumps({"accounts": [{"email": "secret@example.com"}]}),
-                encoding="utf-8",
-            )
-            (ws_dir / "messages.json").write_text(
-                json.dumps({"messages": [{"subject": "code 123456"}]}),
-                encoding="utf-8",
-            )
-
-            payload = s.workspace_recovery_payload(["ws_demo1"])
-            row = payload["workspaces"][0]
-
-            self.assertEqual(row["workspace_id"], "ws_demo1")
-            self.assertEqual(row["counts"]["microsoft_accounts"], 1)
-            self.assertEqual(row["counts"]["messages"], 1)
-            self.assertNotIn("secret@example.com", json.dumps(payload))
-            self.assertNotIn("123456", json.dumps(payload))
-        finally:
-            s.WORKSPACES_DIR = original_workspaces_dir
-            shutil.rmtree(temp_root, ignore_errors=True)
-
-    def test_workspace_recovery_password_finds_workspace_without_leaking_content(self) -> None:
-        original_workspaces_dir = s.WORKSPACES_DIR
-        temp_root = Path(tempfile.mkdtemp())
-        try:
-            s.WORKSPACES_DIR = temp_root / "workspaces"
-            ws_dir = s.workspace_dir("ws_demo1")
-            ws_dir.mkdir(parents=True, exist_ok=True)
-            (ws_dir / "accounts.json").write_text(
-                json.dumps({"accounts": [{"email": "secret@example.com"}]}),
-                encoding="utf-8",
-            )
-
-            set_result = s.set_workspace_recovery_password(
-                {"password": "secret123", "hint": "mine"},
-                "ws_demo1",
-            )
-            self.assertTrue(set_result["success"])
-
-            payload = s.recover_workspace_by_password({"password": "secret123"})
-            self.assertEqual(payload["workspaces"][0]["workspace_id"], "ws_demo1")
-            self.assertTrue(payload["workspaces"][0]["password_enabled"])
-            self.assertEqual(payload["workspaces"][0]["password_hint"], "mine")
-            self.assertNotIn("secret@example.com", json.dumps(payload))
-
-            wrong = s.recover_workspace_by_password({"password": "wrong-password"})
-            self.assertEqual(wrong["workspaces"], [])
-        finally:
-            s.WORKSPACES_DIR = original_workspaces_dir
-            shutil.rmtree(temp_root, ignore_errors=True)
-
     def test_workspace_messages_response_from_params_delegates_existing_contract(self) -> None:
         seen = {}
         fake_service = mock.Mock()
