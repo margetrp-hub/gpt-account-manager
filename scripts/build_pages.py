@@ -52,7 +52,7 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
         ("收件箱 & 极速查码", "顶部极速查码卡一键复制验证码/打开验证链接，支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163。"),
         ("一键测活 & 邮箱管理", "4 并发一键测活与 4 格诊断分桶（存活可用/需切本机/授权异常/待测活），内置 8 枚常用邮箱预设芯片。"),
         ("一键推池 & 导出", "支持从邮箱管理或凭证刷新一键推池至个人 CPA、Sub2API、reg-factory 邮箱池或自定义 Webhook，并可零配置一键复制。"),
-        ("设置中心 & 加密备份", "基于 AI-Design-System 0.9.0 统一设计系统，集中配置外观密度字号、iCloud/CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
+        ("设置中心 & 加密备份", "基于 AI-Design-System 1.0.0 统一设计系统，集中配置外观密度字号、iCloud/CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
         ("订阅状态核验", "统一整理 FREE / PLUS / PRO / 封禁状态，接通本机便携引擎后支持一键在线核验。"),
         ("CPA 仓管", "直连公网或本机 CLIProxyAPI / CPA 管理端点，扫描 401/失效凭证并快速修复。"),
         ("OAuth 凭证刷新", "支持长效手机接码池（HeroSMS / SMSBower）与本机协议刷新 OpenAI OAuth 凭证。"),
