@@ -135,6 +135,24 @@
     repeating-linear-gradient(0deg, #579eff12 0 1px, transparent 1px 40px),
     #070b12;
 }
+.ui-backdrop[data-kind="fluid"] {
+  background:
+    radial-gradient(ellipse at 24% 22%, color-mix(in srgb, var(--ui-effect-color, #579eff) 46%, transparent), transparent 58%),
+    radial-gradient(ellipse at 78% 72%, color-mix(in srgb, var(--ui-effect-color, #579eff) 32%, #0c1424), transparent 62%),
+    #090e18;
+}
+.ui-backdrop[data-kind="fluted-glass"] {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.08) 0 2px,
+      transparent 2px 24px,
+      rgba(255, 255, 255, 0.04) 24px 26px,
+      transparent 26px 42px
+    ),
+    radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--ui-effect-color, #579eff) 42%, transparent), transparent 72%),
+    #090d16;
+}
 .ui-backdrop[data-kind="nebula"]:before,
 .ui-backdrop[data-kind="nebula"]:after {
   content: "";
