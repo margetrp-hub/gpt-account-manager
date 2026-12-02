@@ -12,7 +12,7 @@ Windows 免安装便携版下载（GitHub Releases）：<https://github.com/marg
 
 ![AI 分享群 QQ 群二维码](docs/images/qq-group-qrcode.jpg)
 
-> `2.3.0` 同步上游 `GPTSession2CPAandSub2API` 的 **Codex CLI (`auth.json`) 导出**与 **可刷新账号 `sub2api` 过期字段优化**，并将 Session 转换器扩充至 **12 种输出格式 + 双向互转**（新增 `Codex`、`OpenCode`、`New API`、`TXT 批量`、`CSV 表格`、`.env 变量` 及在线「一键推池」联动）；同步升级至 `AI-Design-System` 1.0.0 × **Glacier Liquid Glass 2.2** 双主题工作台；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
+> `2.3.0` 同步上游 `GPTSession2CPAandSub2API` 的 **Codex CLI (`auth.json`) 导出**与 **可刷新账号 `sub2api` 过期字段优化**，并将 Session 转换器扩充至 **12 种输出格式 + 双向互转**（新增 `Codex`、`OpenCode`、`New API`、`TXT 批量`、`CSV 表格`、`.env 变量` 及在线「一键推池」联动）；同步升级至 `AI-Design-System` 1.1.0 × **Glacier Liquid Glass 2.2** 双主题工作台；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
 
 ## 双引擎设计：0 成本免费开放，同时保留满血本机能力
 
