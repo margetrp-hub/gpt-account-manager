@@ -1338,6 +1338,216 @@ a.ui-citation-link:hover {
     border-top: 1px solid var(--ui-border);
   }
 }
+/* Batch 1 · Multi-Agent (4 components) */
+.ui-context-meter {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-context-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--ui-font-caption);
+}
+.ui-context-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ui-soft);
+}
+.ui-context-seg[data-tone="accent"] {
+  background: var(--ui-accent);
+}
+.ui-context-seg[data-tone="info"] {
+  background: var(--ui-info);
+}
+.ui-context-seg[data-tone="warning"] {
+  background: var(--ui-warning);
+}
+.ui-context-seg[data-tone="neutral"] {
+  background: var(--ui-muted);
+}
+.ui-context-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+}
+
+.ui-agent-queue {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-agent-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--ui-font-caption);
+  font-weight: 600;
+}
+.ui-agent-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ui-agent-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-soft);
+}
+.ui-agent-queue-item[data-status="error"] {
+  border-color: var(--ui-danger);
+}
+.ui-agent-queue-item[data-status="approval"] {
+  border-color: var(--ui-warning);
+}
+
+.ui-handoff-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-handoff-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--ui-font-caption);
+  font-weight: 600;
+}
+.ui-handoff-summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}
+
+.ui-prompt-compare {
+  display: grid;
+  gap: 10px;
+}
+.ui-prompt-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.ui-prompt-compare-col {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-prompt-compare-col[data-selected="true"] {
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent-soft) 35%, var(--ui-surface));
+}
+
+/* Batch 2 · Domain 04 AI Orchestration, Eval & Memory (6) */
+.ui-var-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-accent-soft);
+  font-family: var(--ui-font-mono);
+  font-size: 12px;
+}
+
+.ui-prompt-versions {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-prompt-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  background: var(--ui-soft);
+  cursor: pointer;
+}
+.ui-prompt-version-row[aria-current="true"] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.ui-eval-card,
+.ui-memory-card,
+.ui-workflow-node,
+.ui-knowledge-chunk {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-workflow-node[data-status="running"] {
+  border-color: var(--ui-info);
+}
+.ui-workflow-node[data-status="error"] {
+  border-color: var(--ui-danger);
+}
+.ui-workflow-node[data-status="done"] {
+  border-color: var(--ui-success);
+}
+
+/* Batch 4 · Domain 04 Multimodal AI Schema & Voice Wave (2) */
+.ui-tool-schema,
+.ui-voice-wave {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-surface);
+}
+.ui-voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+}
+.ui-voice-bars > span {
+  width: 4px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-chat-thinking-dots i,
   .ui-chat-cursor {

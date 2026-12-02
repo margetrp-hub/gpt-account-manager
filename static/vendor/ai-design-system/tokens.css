@@ -81,7 +81,7 @@
   --ui-backdrop:#04060ab3;
   color-scheme:dark;
 }
-.ui-theme[data-ui-skin='clinical'] {
+.ui-theme[data-ui-skin='workspace'] {
   --ui-canvas:#f5f7fa;
   --ui-surface:#ffffff;
   --ui-raised:#fbfcfe;
@@ -102,7 +102,7 @@
   --ui-row:46px;
   --ui-inset:16px;
 }
-.ui-theme[data-ui-skin='clinical'][data-ui-mode='dark'] {
+.ui-theme[data-ui-skin='workspace'][data-ui-mode='dark'] {
   --ui-canvas:#0d1117;
   --ui-surface:#161b22;
   --ui-raised:#1f2632;
@@ -115,7 +115,7 @@
   --ui-on-accent:#122350;
   --ui-accent-soft:#23345c;
 }
-.ui-theme[data-ui-skin='pearl'] {
+.ui-theme[data-ui-skin='warm'] {
   --ui-canvas:#f5f3ed;
   --ui-surface:#fffefb;
   --ui-raised:#fffefa;
@@ -133,7 +133,7 @@
   --ui-inset:24px;
   --ui-shadow:inset 0 1px 0 #fff9,0 3px 16px #52432608;
 }
-.ui-theme[data-ui-skin='pearl'][data-ui-mode='dark'] {
+.ui-theme[data-ui-skin='warm'][data-ui-mode='dark'] {
   --ui-canvas:#181714;
   --ui-surface:#23211d;
   --ui-raised:#2c2923;
