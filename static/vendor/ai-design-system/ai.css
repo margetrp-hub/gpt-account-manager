@@ -461,8 +461,6 @@
   height: 320px;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-scrollbar-thumb, #666674) transparent;
   padding: 16px 18px;
   outline-offset: -3px !important;
 }

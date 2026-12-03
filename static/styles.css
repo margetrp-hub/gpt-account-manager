@@ -33,8 +33,6 @@
 
 html {
   min-height: 100%;
-  scrollbar-color: rgba(67, 101, 151, 0.32) transparent;
-  scrollbar-width: thin;
 }
 
 body {
@@ -69,20 +67,26 @@ body::after {
   opacity: 0.9;
 }
 
-* {
-  scrollbar-color: rgba(67, 101, 151, 0.3) transparent;
-  scrollbar-width: thin;
+@supports (-moz-appearance: none) {
+  html,
+  * {
+    scrollbar-color: rgba(67, 101, 151, 0.3) transparent;
+    scrollbar-width: thin;
+  }
 }
 
+html::-webkit-scrollbar,
 *::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
+html::-webkit-scrollbar-track,
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 
+html::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
@@ -90,9 +94,22 @@ body::after {
   background-clip: padding-box;
 }
 
+html:hover::-webkit-scrollbar-thumb,
 *:hover::-webkit-scrollbar-thumb {
   background: rgba(47, 117, 255, 0.42);
   background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 button,
@@ -2368,8 +2385,13 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: #050912 !important;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-color: rgba(99, 179, 255, 0.5) rgba(15, 23, 42, 0.8);
-  scrollbar-width: thin;
+}
+
+@supports (-moz-appearance: none) {
+  .refresh-log-panel .client-log-list {
+    scrollbar-color: rgba(99, 179, 255, 0.5) rgba(15, 23, 42, 0.8);
+    scrollbar-width: thin;
+  }
 }
 
 .refresh-log-panel .client-log-list::-webkit-scrollbar {
@@ -2399,8 +2421,13 @@ body.mailbox-controls-collapsed .mailbox-panel {
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 2px;
-  scrollbar-color: rgba(67, 101, 151, 0.34) transparent;
-  scrollbar-width: thin;
+}
+
+@supports (-moz-appearance: none) {
+  .mailbox-list {
+    scrollbar-color: rgba(67, 101, 151, 0.34) transparent;
+    scrollbar-width: thin;
+  }
 }
 
 .mailbox-panel > .mailbox-list {

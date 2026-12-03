@@ -2284,19 +2284,69 @@ select.ui-select {
 }
 
 .ui-theme {
-  --ui-scrollbar-thumb: color-mix(in srgb, var(--ui-muted) 72%, var(--ui-text));
-  --ui-scrollbar-thumb-hover: var(--ui-text);
+  --ui-scrollbar-size: 7px;
+  --ui-scrollbar-size-compact: 5px;
+  --ui-scrollbar-thumb: color-mix(in srgb, var(--ui-text) 18%, transparent);
+  --ui-scrollbar-thumb-hover: color-mix(in srgb, var(--ui-text) 34%, transparent);
+  --ui-scrollbar-thumb-active: color-mix(in srgb, var(--ui-text) 48%, transparent);
   --ui-scrollbar-track: transparent;
 }
 
 @media (prefers-contrast: more) {
   .ui-theme {
-    --ui-scrollbar-thumb: var(--ui-text);
+    --ui-scrollbar-thumb: color-mix(in srgb, var(--ui-text) 80%, transparent);
+    --ui-scrollbar-thumb-hover: var(--ui-text);
+    --ui-scrollbar-thumb-active: var(--ui-text);
     --ui-scrollbar-track: var(--ui-soft);
   }
 }
 
-:where(.ui-theme, html.ui-theme body),
+/* Global bidirectional WebKit/Blink scrollbar (root viewport + all themed descendants) */
+:where(.ui-theme)::-webkit-scrollbar,
+:where(.ui-theme) *::-webkit-scrollbar {
+  width: var(--ui-scrollbar-size);
+  height: var(--ui-scrollbar-size);
+}
+
+:where(.ui-theme)::-webkit-scrollbar-track,
+:where(.ui-theme) *::-webkit-scrollbar-track {
+  background: var(--ui-scrollbar-track);
+}
+
+:where(.ui-theme)::-webkit-scrollbar-thumb,
+:where(.ui-theme) *::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--ui-scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+:where(.ui-theme)::-webkit-scrollbar-thumb:hover,
+:where(.ui-theme) *::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+:where(.ui-theme)::-webkit-scrollbar-thumb:active,
+:where(.ui-theme) *::-webkit-scrollbar-thumb:active {
+  background: var(--ui-scrollbar-thumb-active);
+  background-clip: padding-box;
+}
+
+:where(.ui-theme)::-webkit-scrollbar-button,
+:where(.ui-theme) *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+:where(.ui-theme)::-webkit-scrollbar-corner,
+:where(.ui-theme) *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 :where(.ui-theme) :where(
   .ui-scroll-x,
   .ui-scroll-y,
@@ -2328,9 +2378,17 @@ select.ui-select {
   .ui-slash-menu,
   .ui-task-viewport,
   .ui-feature-compare
-) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-scrollbar-thumb) var(--ui-scrollbar-track);
+)::-webkit-scrollbar {
+  width: var(--ui-scrollbar-size-compact);
+  height: var(--ui-scrollbar-size-compact);
+}
+
+/* Standard properties scoped strictly to Firefox so Chromium keeps ::-webkit-scrollbar active */
+@supports (-moz-appearance: none) {
+  :where(.ui-theme, .ui-theme *) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-scrollbar-thumb) var(--ui-scrollbar-track);
+  }
 }
 
 :where(.ui-theme) :where(
@@ -2471,67 +2529,6 @@ select.ui-select {
 
 .ui-scroll-both {
   overflow: auto;
-}
-
-/* Legacy fallback for WebKit/Blink engines without standard scrollbar-color */
-@supports not (scrollbar-color: auto) {
-  :where(.ui-theme, html.ui-theme body),
-  :where(.ui-theme) :where(
-    .ui-scroll-x,
-    .ui-scroll-y,
-    .ui-scroll-both,
-    .ui-table-scroll,
-    .ui-dialog,
-    .ui-tabs-list,
-    .ui-menu,
-    .ui-popover,
-    .ui-command-list,
-    .ui-split-panel,
-    .ui-viewport-stage,
-    .ui-layout-content,
-    .ui-layout-nav,
-    .ui-kanban,
-    .ui-timeline-grid,
-    .ui-diff-pane,
-    .ui-pricing-matrix,
-    .ui-perm-matrix,
-    .ui-lineage-path,
-    .ui-code-block-pre,
-    .ui-curl-pre,
-    .ui-webhook-payload,
-    .ui-log-stream,
-    .ui-workspace-tabs,
-    .ui-agent-sidebar,
-    .ui-agent-inspector,
-    .ui-agent-stream,
-    .ui-slash-menu,
-    .ui-task-viewport,
-    .ui-feature-compare
-  ) {
-    scrollbar-width: auto;
-  }
-
-  :where(.ui-theme) ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  :where(.ui-theme) ::-webkit-scrollbar-thumb {
-    background: var(--ui-scrollbar-thumb);
-    border-radius: 999px;
-  }
-
-  :where(.ui-theme) ::-webkit-scrollbar-thumb:hover {
-    background: var(--ui-scrollbar-thumb-hover);
-  }
-
-  :where(.ui-theme) ::-webkit-scrollbar-track {
-    background: var(--ui-scrollbar-track);
-  }
-
-  :where(.ui-theme) ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
 }
 
 /* === Business Stat Card, Filter Bar, Date Range Picker & Bottom Nav === */
