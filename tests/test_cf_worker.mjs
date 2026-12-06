@@ -61,9 +61,13 @@ test("handleCfAction validates inputs, masks secrets, and manages workers & dns"
     }
     if (url.endsWith("/accounts/acct12345678/workers/scripts/gam-worker/settings")) {
       if (init.method === "PATCH") {
+        const settingsRaw = String(init.body?.get?.("settings") || "");
+        assert.ok(!settingsRaw.includes("extra_readonly_field"));
+        const parsed = JSON.parse(settingsRaw);
+        assert.deepEqual(Object.keys(parsed), ["bindings"]);
         return new Response(JSON.stringify({ success: true, result: { bindings: [{ name: "SEC", type: "secret_text" }, { name: "ANNOUNCEMENT", type: "plain_text", text: "hi" }] } }), { status: 200 });
       }
-      return new Response(JSON.stringify({ success: true, result: { bindings: [{ name: "SEC", type: "secret_text", text: "topsecret" }, { name: "ANNOUNCEMENT", type: "plain_text", text: "old" }] } }), { status: 200 });
+      return new Response(JSON.stringify({ success: true, result: { extra_readonly_field: "drop-me", bindings: [{ name: "SEC", type: "secret_text", text: "topsecret" }, { name: "ANNOUNCEMENT", type: "plain_text", text: "old" }] } }), { status: 200 });
     }
     if (url.includes("/zones/zone12345678/dns_records")) {
       if (init.method === "POST") {

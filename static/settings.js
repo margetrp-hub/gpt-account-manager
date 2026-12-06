@@ -301,7 +301,7 @@
   els.poolFormType?.addEventListener("change", () => {
     const val = els.poolFormType.value;
     if (els.poolFormFormat) {
-      els.poolFormFormat.value = val === "cpa" ? "cpa" : val === "sub2api" ? "sub2api" : val === "reg-pool" ? "reg-pool" : "json-items";
+      els.poolFormFormat.value = val === "cpa" ? "cpa" : val === "sub2api" ? "sub2api" : "json-items";
     }
   });
 

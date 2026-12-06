@@ -305,8 +305,12 @@ class EntitlementsAndCfTests(unittest.TestCase):
                 return True, 200, {"result": [{"id": "rec12345678", "type": "A", "name": "api.example.org", "content": "1.2.3.4", "proxied": True, "ttl": 1}]}
             if path.endswith("/settings"):
                 if kwargs.get("method") == "PATCH":
+                    raw_body = kwargs.get("raw_body") or b""
+                    decoded = raw_body.decode("utf-8", errors="replace")
+                    assert "extra_readonly_field" not in decoded
+                    assert '"bindings"' in decoded
                     return True, 200, {"result": {"bindings": [{"name": "SEC", "type": "secret_text"}, {"name": "ANNOUNCEMENT", "type": "plain_text", "text": "hi"}]}}
-                return True, 200, {"result": {"bindings": [{"name": "SEC", "type": "secret_text", "text": "secret-val"}, {"name": "ANNOUNCEMENT", "type": "plain_text", "text": "old"}]}}
+                return True, 200, {"result": {"extra_readonly_field": "should_not_echo", "bindings": [{"name": "SEC", "type": "secret_text", "text": "secret-val"}, {"name": "ANNOUNCEMENT", "type": "plain_text", "text": "old"}]}}
             return True, 200, {"result": {}}
 
         with patch.object(server, "_cf_api_request", side_effect=fake_cf_req):
@@ -342,6 +346,23 @@ class EntitlementsAndCfTests(unittest.TestCase):
                 "record": {"type": "A", "name": "api", "content": "1.2.3.4"},
             })
             self.assertEqual(up_dns["record"]["id"], "rec12345678")
+
+    def test_probe_openai_access_token_uses_wham_usage_and_app_headers(self):
+        captured = []
+
+        def fake_get(url, headers=None, **kwargs):
+            captured.append((url, dict(headers or {})))
+            return 200, {"plan_type": "plus"}, ""
+
+        tok = _fake_jwt({"email": "u@example.com", "https://api.openai.com/auth": {"chatgpt_account_id": "acct-xyz"}})
+        with patch.object(server, "http_get_json_status", side_effect=fake_get):
+            res = server.probe_openai_access_token(tok)
+        self.assertEqual(res["status"], "active")
+        self.assertEqual(res["plan_type"], "plus")
+        self.assertEqual(captured[0][0], server.CHATGPT_WHAM_USAGE_URL)
+        self.assertEqual(captured[0][1].get("x-openai-target-path"), "/backend-api/wham/usage")
+        self.assertEqual(captured[0][1].get("Chatgpt-Account-Id"), "acct-xyz")
+        self.assertTrue(captured[0][1].get("oai-device-id"))
 
 
 if __name__ == "__main__":

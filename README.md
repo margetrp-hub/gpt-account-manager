@@ -32,7 +32,7 @@
 ## 核心模块
 
 - `/`：**收件箱** — 多来源收信、验证码提取、搜索、封禁邮件提醒与本地删除。
-- `/mailboxes.html`：**邮箱管理** — 4 并发测活与诊断分桶筛选、推池、常用导入预设、TXT/JSON 导出。
+- `/mailboxes.html`：**邮箱管理** — 4 并发测活与诊断分桶筛选、推池/Webhook 导出、常用导入预设、TXT/JSON 导出。
 - `/accounts.html`：**订阅与权益管理** — 对齐 ChatGPT 真实接口（`/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`、`plus-1-month-free` / `team-1-month-free` 与 `/backend-api/wham/usage`）检测套餐权益与 Plus/Team 0 元试用、折扣资格；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
 - `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，处理失效凭证并支持修复后自动测活。
 - `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、刷新后自动测活与推池。

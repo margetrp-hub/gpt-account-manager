@@ -35,5 +35,5 @@
 - `GET /client-api/dashboard-stats`：仪表盘聚合统计。
 - `POST /client-api/proxy/check`：代理出口检测。
 - `POST /client-api/phone-code/poll`、`POST /client-api/phone-provider/*`：长效接码平台余额、订单同步与取码。
-- `POST /client-api/pool/push`：一键推池（支持 CPA `/v0/management/auth-files`、Sub2API、reg-factory 邮箱池及自定义 Webhook；云端 Worker 拦截私网并返回 `requires_local_engine`）。
+- `POST /client-api/pool/push`：一键推池（支持 CPA `/v0/management/auth-files`、Sub2API `/api/v1/admin/accounts/data` 与自定义 Webhook）。
 - `POST /client-api/mail/provision`：一键申请新临时邮箱（支持 iCloud API `type=icloud|icloud-code` + 分享链接返回，及 CFMail `/api/new_address` / `/admin/new_address`）。

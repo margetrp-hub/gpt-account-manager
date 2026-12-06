@@ -2843,6 +2843,60 @@ def _pool_format_account_line(item: dict[str, Any]) -> str:
     return "----".join(parts)
 
 
+def _build_sub2api_data_account(item: Any, index: int) -> dict[str, Any]:
+    row = item if isinstance(item, dict) else {"access_token": str(item or "")}
+    if coerce_text(row.get("platform")) and coerce_text(row.get("type")) and isinstance(row.get("credentials"), dict) and row["credentials"]:
+        out: dict[str, Any] = {
+            "name": first_text(row.get("name"), row.get("email"), f"account-{index + 1}"),
+            "platform": coerce_text(row.get("platform")).lower(),
+            "type": coerce_text(row.get("type")).lower(),
+            "credentials": dict(row["credentials"]),
+            "concurrency": int(row.get("concurrency") or 10),
+            "priority": int(row.get("priority") or 1),
+        }
+        if isinstance(row.get("extra"), dict) and row["extra"]:
+            out["extra"] = dict(row["extra"])
+        if row.get("expires_at") is not None:
+            out["expires_at"] = row["expires_at"]
+        if row.get("auto_pause_on_expired") is not None:
+            out["auto_pause_on_expired"] = bool(row["auto_pause_on_expired"])
+        return out
+
+    auth_obj = row.get("auth_file") if isinstance(row.get("auth_file"), dict) else (
+        row.get("auth_json") if isinstance(row.get("auth_json"), dict) else row
+    )
+    tokens = auth_obj.get("tokens") if isinstance(auth_obj.get("tokens"), dict) else {}
+    access_token = first_text(auth_obj.get("access_token"), auth_obj.get("accessToken"), tokens.get("access_token"), row.get("access_token"))
+    refresh_token = first_text(auth_obj.get("refresh_token"), auth_obj.get("refreshToken"), tokens.get("refresh_token"), row.get("refresh_token"))
+    id_token = first_text(auth_obj.get("id_token"), auth_obj.get("idToken"), tokens.get("id_token"), row.get("id_token"))
+    account_id = first_text(auth_obj.get("chatgpt_account_id"), auth_obj.get("account_id"), tokens.get("account_id"), row.get("account_id"))
+    email = first_text(auth_obj.get("email"), row.get("email"), access_token_email(access_token))
+    plan_type = first_text(auth_obj.get("plan_type"), row.get("plan_type"), access_token_plan_type(access_token))
+    credentials: dict[str, Any] = {}
+    if access_token:
+        credentials["access_token"] = access_token
+    if refresh_token:
+        credentials["refresh_token"] = refresh_token
+    if id_token:
+        credentials["id_token"] = id_token
+    if account_id:
+        credentials["chatgpt_account_id"] = account_id
+    if email:
+        credentials["email"] = email
+    if plan_type:
+        credentials["plan_type"] = plan_type
+    if not credentials:
+        credentials = dict(auth_obj)
+    return {
+        "name": first_text(row.get("name"), auth_obj.get("name"), email, f"account-{index + 1}"),
+        "platform": "openai",
+        "type": "oauth",
+        "credentials": credentials,
+        "concurrency": 10,
+        "priority": 1,
+    }
+
+
 def push_items_to_pool(payload: dict[str, Any]) -> dict[str, Any]:
     target_type = coerce_text(payload.get("target_type") or payload.get("targetType") or "webhook").lower()
     payload_format = coerce_text(payload.get("payload_format") or payload.get("payloadFormat") or target_type).lower()
@@ -2911,6 +2965,61 @@ def push_items_to_pool(payload: dict[str, Any]) -> dict[str, Any]:
             "message": f"已推送 {pushed}/{len(items)} 条至 CPA",
         }
 
+    if target_type == "sub2api":
+        if not token:
+            raise RuntimeError("推送到 Sub2API 需要管理员 Token / API Key")
+        target_url = raw_endpoint
+        if "/api/v1/admin/accounts/data" not in target_url.lower():
+            base = re.sub(r"/api/v1/admin.*$", "", target_url, flags=re.I).rstrip("/")
+            target_url = f"{base}/api/v1/admin/accounts/data"
+        group_ids = payload.get("group_ids") if isinstance(payload.get("group_ids"), list) else []
+        sub2_req = {
+            "data": {
+                "type": "sub2api-data",
+                "version": 1,
+                "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "proxies": [],
+                "accounts": [_build_sub2api_data_account(item, idx) for idx, item in enumerate(items)],
+            },
+            "skip_default_group_bind": False,
+            "group_ids": group_ids,
+        }
+        status_code, resp_text = _safe_external_http_text(
+            target_url,
+            method="POST",
+            data=json.dumps(sub2_req, ensure_ascii=False).encode("utf-8"),
+            headers={**headers, "Content-Type": "application/json; charset=utf-8", "Accept": "application/json"},
+            timeout=25,
+            max_bytes=262144,
+            allow_private=True,
+        )
+        parsed_resp: dict[str, Any] = {}
+        try:
+            parsed_resp = json.loads(resp_text) if resp_text.strip() else {}
+        except Exception:
+            parsed_resp = {}
+        if isinstance(parsed_resp, dict) and "code" in parsed_resp:
+            try:
+                code_val = int(parsed_resp.get("code"))
+            except (TypeError, ValueError):
+                code_val = -1
+            if code_val != 0:
+                raise RuntimeError(first_text(parsed_resp.get("message"), parsed_resp.get("error"), f"Sub2API 返回错误 code={code_val}"))
+        data_obj = parsed_resp.get("data") if isinstance(parsed_resp, dict) and isinstance(parsed_resp.get("data"), dict) else (parsed_resp if isinstance(parsed_resp, dict) else {})
+        created = int(data_obj.get("account_created") if data_obj.get("account_created") is not None else len(items))
+        failed = int(data_obj.get("account_failed") or 0)
+        return {
+            "success": created > 0 or failed == 0,
+            "target_type": target_type,
+            "payload_format": "sub2api",
+            "total": len(items),
+            "pushed": created,
+            "failed": failed,
+            "http_status": status_code,
+            "results": data_obj.get("errors") if isinstance(data_obj.get("errors"), list) else [{"name": target_url, "ok": True, "status": status_code}],
+            "message": f"Sub2API 导入完成：成功 {created}，失败 {failed}",
+        }
+
     content_type = "application/json; charset=utf-8"
     if payload_format == "txt-lines":
         content_type = "text/plain; charset=utf-8"
@@ -2919,33 +3028,17 @@ def push_items_to_pool(payload: dict[str, Any]) -> dict[str, Any]:
             for item in items
             if isinstance(item, (str, dict))
         )
-    elif payload_format == "reg-pool":
-        formatted = []
-        for item in items:
-            row = item if isinstance(item, dict) else {}
-            formatted.append({
-                "email": coerce_text(row.get("email")),
-                "source": coerce_text(row.get("source") or "generic"),
-                "mode": coerce_text(row.get("mode") or ""),
-                "password": coerce_text(row.get("password")),
-                "client_id": coerce_text(row.get("client_id")),
-                "refresh_token": coerce_text(row.get("refresh_token")),
-                "jwt": coerce_text(row.get("jwt")),
-                "base_url": coerce_text(row.get("base_url")),
-                "imap_host": coerce_text(row.get("imap_host")),
-                "category": coerce_text(row.get("category")),
-                "line": _pool_format_account_line(row),
-            })
-        body_text = json.dumps({"source": coerce_text(payload.get("pool_source") or "gpt-account-manager"), "accounts": formatted}, ensure_ascii=False)
     elif payload_format == "sub2api":
         body_text = json.dumps({
-            "format": "sub2api",
-            "accounts": [
-                (item.get("auth_file") if isinstance(item, dict) and isinstance(item.get("auth_file"), dict) else (
-                    item.get("auth_json") if isinstance(item, dict) and isinstance(item.get("auth_json"), dict) else item
-                ))
-                for item in items
-            ],
+            "data": {
+                "type": "sub2api-data",
+                "version": 1,
+                "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "proxies": [],
+                "accounts": [_build_sub2api_data_account(item, idx) for idx, item in enumerate(items)],
+            },
+            "skip_default_group_bind": False,
+            "group_ids": [],
         }, ensure_ascii=False)
     else:
         body_text = json.dumps({"format": payload_format or "json-items", "count": len(items), "items": items}, ensure_ascii=False)
@@ -3403,7 +3496,17 @@ def cf_fleet_action(payload: dict[str, Any]) -> dict[str, Any]:
         )
         cur_result = cur_data.get("result") if isinstance(cur_data.get("result"), dict) else {}
         existing_bindings = cur_result.get("bindings") if isinstance(cur_result.get("bindings"), list) else []
-        preserved = [b for b in existing_bindings if isinstance(b, dict) and coerce_text(b.get("type")) != "plain_text"]
+        preserved = []
+        for b in existing_bindings:
+            if not isinstance(b, dict):
+                continue
+            b_type = coerce_text(b.get("type"))
+            if b_type == "plain_text":
+                continue
+            if b_type == "secret_text" and coerce_text(b.get("name")):
+                preserved.append({"name": coerce_text(b.get("name")), "type": "secret_text"})
+            else:
+                preserved.append(b)
 
         raw_vars = payload.get("vars")
         next_plain: list[dict[str, str]] = []
@@ -3419,7 +3522,7 @@ def cf_fleet_action(payload: dict[str, Any]) -> dict[str, Any]:
         else:
             raise RuntimeError("缺少 vars 环境变量对象")
 
-        next_settings = {**cur_result, "bindings": [*preserved, *next_plain]}
+        next_settings = {"bindings": [*preserved, *next_plain]}
         raw_body, content_type = _cf_multipart_form_settings(json.dumps(next_settings, ensure_ascii=False))
         _, _, patch_data = _cf_api_request(
             api_token,
@@ -8410,15 +8513,30 @@ def refresh_openai_with_session_token(session_token: str) -> tuple[int, dict[str
 def probe_openai_access_token(access_token: str) -> dict[str, Any]:
     if not access_token:
         return {"status": "needs_login", "message": "缺少 access_token"}
-    status, data, raw = http_get_json_status(
-        CHATGPT_CHECK_URL,
-        headers={
-            "Authorization": f"Bearer {access_token}",
-            "Accept": "application/json",
-            "Referer": "https://chatgpt.com/",
-        },
+    account_id = _jwt_chatgpt_account_id(access_token)
+    email_hint = access_token_email(access_token)
+    status, data, raw = _safe_chatgpt_probe_get(
+        CHATGPT_WHAM_USAGE_URL,
+        access_token=access_token,
+        proxy_url="",
+        user_agent=DEFAULT_HTTP_HEADERS["User-Agent"],
+        route=CHATGPT_WHAM_USAGE_ROUTE,
+        account_id=account_id,
+        identity=email_hint,
         timeout=35,
     )
+    if status in {0, 404}:
+        status, data, raw = _safe_chatgpt_probe_get(
+            CHATGPT_CHECK_URL,
+            access_token=access_token,
+            proxy_url="",
+            user_agent=DEFAULT_HTTP_HEADERS["User-Agent"],
+            route=CHATGPT_CHECK_ROUTE,
+            target_route="/backend-api/accounts/check/{version}",
+            account_id=account_id,
+            identity=email_hint,
+            timeout=35,
+        )
     result: dict[str, Any] = {
         "http_status": status,
         "status": "unknown",
@@ -8426,13 +8544,12 @@ def probe_openai_access_token(access_token: str) -> dict[str, Any]:
         "message": f"HTTP {status}",
     }
     if status == 200:
-        account = data.get("accounts", {}).get("default") if isinstance(data.get("accounts"), dict) else {}
-        entitlement = account.get("entitlement") if isinstance(account, dict) else {}
-        plan = ""
-        if isinstance(entitlement, dict):
-            plan = normal_plan_type(entitlement.get("subscription_plan"))
-            if not plan and entitlement.get("has_active_subscription") is False:
-                plan = "free"
+        plan = normal_plan_type(data.get("plan_type")) if isinstance(data, dict) else ""
+        if not plan and isinstance(data, dict) and isinstance(data.get("accounts"), dict):
+            ent = extract_account_entitlements(data, preferred_account_id=account_id)
+            plan = coerce_text(ent.get("plan_type"))
+            if plan == "unknown":
+                plan = ""
         result.update({
             "status": "active",
             "plan_type": plan or result["plan_type"] or "unknown",

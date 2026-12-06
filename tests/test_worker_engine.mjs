@@ -259,10 +259,13 @@ test("worker supports /client-api/pool/push (public OK & private SSRF blocked) a
   assert.equal(ssrfPushBody.error_code, "requires_local_engine");
 
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input) => {
+  globalThis.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input.url;
-    if (url.startsWith("https://pool.public.example/import")) {
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    if (url === "https://sub2api.public.example/api/v1/admin/accounts/data") {
+      const sent = JSON.parse(String(init?.body || "{}"));
+      assert.equal(sent.data.type, "sub2api-data");
+      assert.equal(sent.data.accounts[0].credentials.access_token, "at-1");
+      return new Response(JSON.stringify({ code: 0, message: "success", data: { account_created: 1, account_failed: 0 } }), { status: 200 });
     }
     if (url.startsWith("https://icloud-api.public.example/api/user/email")) {
       return new Response(JSON.stringify({
@@ -285,10 +288,10 @@ test("worker supports /client-api/pool/push (public OK & private SSRF blocked) a
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          target_type: "reg-pool",
-          payload_format: "reg-pool",
-          endpoint: "https://pool.public.example/import",
-          items: [{ email: "a@outlook.com", source: "microsoft", password: "p", client_id: "c", refresh_token: "r" }],
+          target_type: "sub2api",
+          endpoint: "https://sub2api.public.example",
+          token: "admin-tok-1",
+          items: [{ email: "a@outlook.com", auth_file: { email: "a@outlook.com", access_token: "at-1", refresh_token: "rt-1" } }],
         }),
       }),
       env,

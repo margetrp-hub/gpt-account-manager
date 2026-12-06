@@ -42,10 +42,13 @@ test("userSettings normalizes settings, syncs legacy keys, and formats pool payl
   ], "txt-lines");
   assert.equal(txt, "a@outlook.com----p----c----r----G");
 
-  const regPool = JSON.parse(userSettings.formatItemsForPool([
-    { email: "b@icloud.com", source: "generic", mode: "icloud-api", imap_host: "https://s.example/s/1" },
-  ], "reg-pool"));
-  assert.equal(regPool.accounts[0].mode, "icloud-api");
+  const sub2Payload = JSON.parse(userSettings.formatItemsForPool([
+    { email: "b@example.com", auth_file: { email: "b@example.com", access_token: "at-1", account_id: "acct-1" } },
+  ], "sub2api"));
+  assert.equal(sub2Payload.data.type, "sub2api-data");
+  assert.equal(sub2Payload.data.version, 1);
+  assert.equal(sub2Payload.data.accounts[0].platform, "openai");
+  assert.equal(sub2Payload.data.accounts[0].credentials.access_token, "at-1");
 });
 
 test("mailboxImportUi treats URL-only icloud-api and external-api rows as valid credentials", () => {

@@ -62,6 +62,45 @@ function buildAuthHeaders(payload = {}) {
   return headers;
 }
 
+function buildSub2ApiDataAccount(item = {}, index = 0) {
+  if (item && typeof item === "object" && coerceText(item.platform) && coerceText(item.type) && item.credentials && typeof item.credentials === "object") {
+    return {
+      name: firstText(item.name, item.email, `account-${index + 1}`),
+      platform: coerceText(item.platform).toLowerCase(),
+      type: coerceText(item.type).toLowerCase(),
+      credentials: { ...item.credentials },
+      concurrency: Number(item.concurrency || 10),
+      priority: Number(item.priority || 1),
+      ...(item.extra && typeof item.extra === "object" ? { extra: item.extra } : {}),
+      ...(item.expires_at !== undefined ? { expires_at: item.expires_at } : {}),
+      ...(item.auto_pause_on_expired !== undefined ? { auto_pause_on_expired: Boolean(item.auto_pause_on_expired) } : {}),
+    };
+  }
+  const auth = authPayloadForItem(item);
+  const tokens = auth.tokens && typeof auth.tokens === "object" ? auth.tokens : {};
+  const accessToken = firstText(auth.access_token, auth.accessToken, tokens.access_token, item.access_token);
+  const refreshToken = firstText(auth.refresh_token, auth.refreshToken, tokens.refresh_token, item.refresh_token);
+  const idToken = firstText(auth.id_token, auth.idToken, tokens.id_token, item.id_token);
+  const accountId = firstText(auth.chatgpt_account_id, auth.account_id, tokens.account_id, item.account_id);
+  const email = firstText(auth.email, item.email);
+  const planType = firstText(auth.plan_type, item.plan_type);
+  const credentials = {};
+  if (accessToken) credentials.access_token = accessToken;
+  if (refreshToken) credentials.refresh_token = refreshToken;
+  if (idToken) credentials.id_token = idToken;
+  if (accountId) credentials.chatgpt_account_id = accountId;
+  if (email) credentials.email = email;
+  if (planType) credentials.plan_type = planType;
+  return {
+    name: firstText(item.name, auth.name, email, `account-${index + 1}`),
+    platform: "openai",
+    type: "oauth",
+    credentials: Object.keys(credentials).length ? credentials : { ...auth },
+    concurrency: 10,
+    priority: 1,
+  };
+}
+
 export async function handlePoolPush(payload = {}) {
   const targetType = coerceText(payload.target_type || payload.targetType || "webhook").toLowerCase();
   const payloadFormat = coerceText(payload.payload_format || payload.payloadFormat || targetType).toLowerCase();
@@ -130,32 +169,80 @@ export async function handlePoolPush(payload = {}) {
     };
   }
 
+  if (targetType === "sub2api") {
+    if (!coerceText(payload.token || payload.management_key || payload.api_key)) {
+      throw new WorkerEngineError("推送到 Sub2API 需要管理员 Token / API Key", "bad_request");
+    }
+    const targetUrl = rawEndpoint.toLowerCase().includes("/api/v1/admin/accounts/data")
+      ? rawEndpoint
+      : `${rawEndpoint.replace(/\/api\/v1\/admin.*$/i, "").replace(/\/+$/, "")}/api/v1/admin/accounts/data`;
+    const groupIds = Array.isArray(payload.group_ids) ? payload.group_ids : [];
+    const sub2Req = {
+      data: {
+        type: "sub2api-data",
+        version: 1,
+        exported_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+        proxies: [],
+        accounts: items.map((item, idx) => buildSub2ApiDataAccount(item, idx)),
+      },
+      skip_default_group_bind: false,
+      group_ids: groupIds,
+    };
+    const res = await safeFetchText(targetUrl, {
+      method: "POST",
+      headers: {
+        ...authHeaders,
+        "Content-Type": "application/json; charset=utf-8",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(sub2Req),
+      timeoutMs: 25000,
+      maxBytes: 262144,
+    });
+    let parsed = {};
+    try {
+      parsed = res.text ? JSON.parse(res.text) : {};
+    } catch {
+      parsed = {};
+    }
+    if (!res.ok || (parsed && typeof parsed.code !== "undefined" && Number(parsed.code) !== 0)) {
+      throw new WorkerEngineError(
+        firstText(parsed?.message, parsed?.error, `Sub2API 返回 HTTP ${res.status}`),
+        "pool_push_failed",
+      );
+    }
+    const dataObj = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+    const created = Number(dataObj?.account_created ?? items.length);
+    const failed = Number(dataObj?.account_failed ?? 0);
+    return {
+      success: created > 0 || failed === 0,
+      target_type: targetType,
+      payload_format: "sub2api",
+      total: items.length,
+      pushed: created,
+      failed,
+      http_status: res.status,
+      results: Array.isArray(dataObj?.errors) ? dataObj.errors : [{ name: targetUrl, ok: true, status: res.status }],
+      message: `Sub2API 导入完成：成功 ${created}，失败 ${failed}`,
+    };
+  }
+
   let contentType = "application/json; charset=utf-8";
   let bodyText = "";
   if (payloadFormat === "txt-lines") {
     contentType = "text/plain; charset=utf-8";
     bodyText = items.map((item) => (typeof item === "string" ? item : formatAccountLine(item))).filter(Boolean).join("\n");
-  } else if (payloadFormat === "reg-pool") {
-    bodyText = JSON.stringify({
-      source: coerceText(payload.pool_source || "gpt-account-manager"),
-      accounts: items.map((item) => ({
-        email: coerceText(item.email),
-        source: coerceText(item.source || "generic"),
-        mode: coerceText(item.mode || ""),
-        password: coerceText(item.password),
-        client_id: coerceText(item.client_id),
-        refresh_token: coerceText(item.refresh_token),
-        jwt: coerceText(item.jwt),
-        base_url: coerceText(item.base_url),
-        imap_host: coerceText(item.imap_host),
-        category: coerceText(item.category),
-        line: formatAccountLine(item),
-      })),
-    });
   } else if (payloadFormat === "sub2api") {
     bodyText = JSON.stringify({
-      format: "sub2api",
-      accounts: items.map((item) => authPayloadForItem(item)),
+      data: {
+        type: "sub2api-data",
+        version: 1,
+        exported_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+        proxies: [],
+        accounts: items.map((item, idx) => buildSub2ApiDataAccount(item, idx)),
+      },
+      skip_default_group_bind: false,
+      group_ids: [],
     });
   } else {
     bodyText = JSON.stringify({

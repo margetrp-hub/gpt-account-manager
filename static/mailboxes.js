@@ -1761,7 +1761,7 @@ els.pushPoolBtn?.addEventListener("click", () => {
   window.GAM?.ux?.openPoolPushModal?.({
     mode: "mailbox",
     items: poolRows,
-    title: `准备推送 ${poolRows.length} 个邮箱（${selected.length ? "已勾选" : "当前筛选/存活可用"}）；可直连 reg 邮箱池 / Webhook 或一键复制 TXT。`,
+    title: `准备导出/推送 ${poolRows.length} 个邮箱（${selected.length ? "已勾选" : "当前筛选/存活可用"}）；可推给 Webhook 或一键复制 TXT。`,
   });
 });
 els.enqueueSelected?.addEventListener("click", enqueueSelectedAccounts);

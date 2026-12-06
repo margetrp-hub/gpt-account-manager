@@ -23,7 +23,7 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
     cards = [
         ("收件箱 & 验证码提取", "支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163，自动提取验证码并标记封禁邮件。"),
         ("邮箱管理 & 并发测活", "支持 4 并发测活与诊断分桶筛选（存活可用 / 需切本机 / 授权异常 / 待测活），内置常用邮箱导入预设。"),
-        ("一键推池 & 导出", "支持将邮箱与刷新结果推送至 CPA、Sub2API、reg-factory 邮箱池或自定义 Webhook，支持本地备份与导出。"),
+        ("一键推池 & 导出", "支持将账号与刷新凭证推送至 CPA、Sub2API 或自定义 Webhook，并支持本地备份与导出。"),
         ("设置中心 & 加密备份", "支持深浅色主题、界面密度、iCloud / CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
         ("订阅权益 & 折扣试用检测", "识别 FREE / PLUS / PRO / TEAM / GO 套餐权益（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格。"),
         ("CPA 仓管 & 刷新后测活", "直连公网或本机 CPA 管理端点，扫描 401/失效凭证并支持刷新/上传后自动 200/401 测活。"),

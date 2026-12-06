@@ -214,20 +214,19 @@
               <div class="gam-settings-grid">
                 <label class="gam-settings-field">
                   <span>预设名称</span>
-                  <input id="poolFormName" type="text" placeholder="例如：本机 CPA / 我的 Sub2API / reg 邮箱池">
+                  <input id="poolFormName" type="text" placeholder="例如：本机 CPA / 我的 Sub2API / Webhook">
                 </label>
                 <label class="gam-settings-field">
                   <span>目标类型</span>
                   <select id="poolFormType">
                     <option value="cpa">CPA 凭证仓库 (/v0/management/auth-files)</option>
-                    <option value="sub2api">Sub2API 账号导入格式</option>
-                    <option value="reg-pool">reg-factory 邮箱池格式</option>
+                    <option value="sub2api">Sub2API (/api/v1/admin/accounts/data)</option>
                     <option value="webhook">通用 Webhook / HTTP JSON</option>
                   </select>
                 </label>
                 <label class="gam-settings-field">
-                  <span>目标 URL（云端模式仅限公网；本机引擎支持 127.0.0.1）</span>
-                  <input id="poolFormEndpoint" type="url" placeholder="http://127.0.0.1:8317 或 https://your-pool.example/import">
+                  <span>目标 URL</span>
+                  <input id="poolFormEndpoint" type="url" placeholder="http://127.0.0.1:8317 或 https://sub2api.example/api/v1/admin/accounts/data">
                 </label>
                 <label class="gam-settings-field">
                   <span>密钥 / Token（可选）</span>
@@ -241,8 +240,7 @@
                   <span>推送载荷格式</span>
                   <select id="poolFormFormat">
                     <option value="cpa">CPA Auth JSON（逐条上传）</option>
-                    <option value="sub2api">Sub2API 账号批量 JSON</option>
-                    <option value="reg-pool">reg-factory 邮箱池 JSON</option>
+                    <option value="sub2api">Sub2API 导入包 (sub2api-data v1)</option>
                     <option value="txt-lines">四段文本行 (text/plain)</option>
                     <option value="json-items">通用 JSON items</option>
                   </select>

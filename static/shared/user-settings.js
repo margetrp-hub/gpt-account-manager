@@ -59,16 +59,20 @@
   }
 
   function normalizeTarget(raw = {}, index = 0) {
-    const type = coerceText(raw.type || "webhook").toLowerCase();
+    const rawType = coerceText(raw.type || "webhook").toLowerCase();
+    const type = ["cpa", "sub2api", "webhook"].includes(rawType) ? rawType : "webhook";
+    const rawFmt = coerceText(raw.payloadFormat || raw.payload_format);
+    const defaultFmt = type === "cpa" ? "cpa" : type === "sub2api" ? "sub2api" : (rawType === "reg-pool" ? "txt-lines" : "json-items");
+    const payloadFormat = rawFmt === "reg-pool" ? "txt-lines" : (rawFmt || defaultFmt);
     return {
       id: coerceText(raw.id) || `pool_${Date.now()}_${index}`,
-      name: coerceText(raw.name) || (type === "cpa" ? "我的 CPA 仓库" : "自定义目标池"),
-      type: ["cpa", "sub2api", "reg-pool", "webhook"].includes(type) ? type : "webhook",
+      name: coerceText(raw.name) || (type === "cpa" ? "我的 CPA 仓库" : type === "sub2api" ? "我的 Sub2API" : "自定义目标池"),
+      type,
       endpoint: coerceText(raw.endpoint || raw.base_url).replace(/\/+$/, ""),
       token: coerceText(raw.token || raw.management_key || raw.api_key),
       headerName: coerceText(raw.headerName || raw.header_name) || "Authorization",
       headerPrefix: raw.headerPrefix !== undefined ? String(raw.headerPrefix) : (raw.header_prefix !== undefined ? String(raw.header_prefix) : "Bearer"),
-      payloadFormat: coerceText(raw.payloadFormat || raw.payload_format || (type === "cpa" ? "cpa" : type === "sub2api" ? "sub2api" : type === "reg-pool" ? "reg-pool" : "json-items")),
+      payloadFormat,
     };
   }
 
@@ -242,31 +246,53 @@
     ].filter((v, idx) => idx < 3 || Boolean(v)).join("----");
   }
 
+  function buildSub2ApiDataAccount(item = {}, index = 0) {
+    if (item && typeof item === "object" && coerceText(item.platform) && coerceText(item.type) && item.credentials && typeof item.credentials === "object") {
+      return item;
+    }
+    const auth = item?.auth_file || item?.auth_json || item || {};
+    const tokens = auth?.tokens && typeof auth.tokens === "object" ? auth.tokens : {};
+    const accessToken = coerceText(auth.access_token || auth.accessToken || tokens.access_token || item?.access_token);
+    const refreshToken = coerceText(auth.refresh_token || auth.refreshToken || tokens.refresh_token || item?.refresh_token);
+    const idToken = coerceText(auth.id_token || auth.idToken || tokens.id_token || item?.id_token);
+    const accountId = coerceText(auth.chatgpt_account_id || auth.account_id || tokens.account_id || item?.account_id);
+    const email = coerceText(auth.email || item?.email);
+    const credentials = {};
+    if (accessToken) credentials.access_token = accessToken;
+    if (refreshToken) credentials.refresh_token = refreshToken;
+    if (idToken) credentials.id_token = idToken;
+    if (accountId) credentials.chatgpt_account_id = accountId;
+    if (email) credentials.email = email;
+    return {
+      name: coerceText(item?.name || auth.name || email) || `account-${index + 1}`,
+      platform: "openai",
+      type: "oauth",
+      credentials: Object.keys(credentials).length ? credentials : auth,
+      concurrency: 10,
+      priority: 1,
+    };
+  }
+
   function formatItemsForPool(items = [], format = "txt-lines") {
     const rows = Array.isArray(items) ? items : [];
     const fmt = coerceText(format || "txt-lines").toLowerCase();
     if (fmt === "txt-lines") {
       return rows.map((row) => (typeof row === "string" ? row : formatAccountLine(row))).filter(Boolean).join("\n");
     }
-    if (fmt === "reg-pool") {
+    if (fmt === "sub2api") {
       return JSON.stringify({
-        source: "gpt-account-manager",
-        accounts: rows.map((item) => ({
-          email: coerceText(item.email),
-          source: coerceText(item.source || "generic"),
-          mode: coerceText(item.mode || ""),
-          password: coerceText(item.password),
-          client_id: coerceText(item.client_id),
-          refresh_token: coerceText(item.refresh_token),
-          jwt: coerceText(item.jwt),
-          base_url: coerceText(item.base_url),
-          imap_host: coerceText(item.imap_host),
-          category: coerceText(item.category),
-          line: formatAccountLine(item),
-        })),
+        data: {
+          type: "sub2api-data",
+          version: 1,
+          exported_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+          proxies: [],
+          accounts: rows.map((item, idx) => buildSub2ApiDataAccount(item, idx)),
+        },
+        skip_default_group_bind: false,
+        group_ids: [],
       }, null, 2);
     }
-    if (fmt === "sub2api" || fmt === "cpa") {
+    if (fmt === "cpa") {
       return JSON.stringify(
         rows.map((item) => item?.auth_file || item?.auth_json || item),
         null,

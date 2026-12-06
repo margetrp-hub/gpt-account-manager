@@ -282,7 +282,11 @@ export async function handleCfAction(payload = {}) {
     const existingBindings = Array.isArray(currentRes.data?.result?.bindings)
       ? currentRes.data.result.bindings
       : [];
-    const preserved = existingBindings.filter((b) => coerceText(b?.type) !== "plain_text");
+    const preserved = existingBindings
+      .filter((b) => coerceText(b?.type) !== "plain_text")
+      .map((b) => (coerceText(b?.type) === "secret_text" && coerceText(b?.name)
+        ? { name: coerceText(b.name), type: "secret_text" }
+        : b));
 
     const rawVars = payload.vars;
     const nextPlain = [];
@@ -305,7 +309,6 @@ export async function handleCfAction(payload = {}) {
     }
 
     const nextSettings = {
-      ...(currentRes.data?.result || {}),
       bindings: [...preserved, ...nextPlain],
     };
     const form = new FormData();

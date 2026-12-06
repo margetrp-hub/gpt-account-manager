@@ -202,26 +202,24 @@
             <span>推送目标类型</span>
             <select id="gamPoolTargetType">
               <option value="cpa">CPA 仓库 (/v0/management/auth-files)</option>
-              <option value="sub2api">Sub2API 账号导入</option>
-              <option value="reg-pool">reg-factory 邮箱池</option>
+              <option value="sub2api">Sub2API (/api/v1/admin/accounts/data)</option>
               <option value="webhook">通用 Webhook / HTTP</option>
             </select>
           </label>
           <label class="gam-settings-field">
-            <span>目标 URL（云端限公网；本机引擎支持 127.0.0.1）</span>
-            <input id="gamPoolEndpointInput" type="url" placeholder="http://127.0.0.1:8317 或 https://your-pool.example/import">
+            <span>目标 URL</span>
+            <input id="gamPoolEndpointInput" type="url" placeholder="http://127.0.0.1:8317 或 https://your-pool.example/api/v1/admin/accounts/data">
           </label>
           <label class="gam-settings-field">
-            <span>密钥 / Token（可选）</span>
-            <input id="gamPoolTokenInput" type="password" autocomplete="off" placeholder="Management Key / Bearer Token">
+            <span>密钥 / Token（CPA/Sub2API 必填）</span>
+            <input id="gamPoolTokenInput" type="password" autocomplete="off" placeholder="Management Key / Admin Token">
           </label>
           <label class="gam-settings-field">
             <span>载荷格式</span>
             <select id="gamPoolFormatSelect">
-              <option value="reg-pool">reg-factory 邮箱池 JSON</option>
               <option value="txt-lines">四段文本行 (TXT)</option>
               <option value="cpa">CPA Auth JSON</option>
-              <option value="sub2api">Sub2API JSON</option>
+              <option value="sub2api">Sub2API 数据导入包 (sub2api-data v1)</option>
               <option value="json-items">通用 JSON items</option>
             </select>
           </label>
@@ -279,7 +277,7 @@
         opt.textContent = `${t.name} (${t.type.toUpperCase()})`;
         els.presetSelect.appendChild(opt);
       });
-      const matched = targets.find((t) => (preferredMode === "cpa" ? t.type === "cpa" || t.type === "sub2api" : t.type === "reg-pool" || t.type === "webhook")) || targets[0];
+      const matched = targets.find((t) => (preferredMode === "cpa" ? t.type === "cpa" || t.type === "sub2api" : t.type === "webhook")) || targets[0];
       if (matched) {
         els.presetSelect.value = matched.id;
         els.targetType.value = matched.type;
@@ -298,8 +296,8 @@
           // ignore
         }
       } else {
-        els.targetType.value = "reg-pool";
-        els.format.value = "reg-pool";
+        els.targetType.value = "webhook";
+        els.format.value = "txt-lines";
       }
       updatePreview();
     }

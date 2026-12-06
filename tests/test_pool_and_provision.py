@@ -36,21 +36,59 @@ class PoolAndProvisionTests(unittest.TestCase):
         self.assertEqual(calls[0]["headers"]["X-Management-Key"], "mgmt-secret")
         self.assertEqual(json.loads(calls[0]["data"].decode("utf-8")), {"access_token": "at-1"})
 
-    def test_push_items_to_pool_formats_reg_pool_and_txt_lines(self):
+    def test_push_items_to_pool_pushes_to_sub2api_data_import_and_txt_lines(self):
         captured = {}
 
         def fake_http(url, *, method="GET", data=None, headers=None, **_kwargs):
             captured["url"] = url
             captured["data"] = data
             captured["headers"] = headers
-            return 200, '{"ok":true}'
+            return 200, '{"code":0,"message":"success","data":{"account_created":1,"account_failed":0,"errors":[]}}'
 
         with patch("server._safe_external_http_text", side_effect=fake_http):
             res = server.push_items_to_pool({
-                "target_type": "reg-pool",
-                "payload_format": "reg-pool",
-                "endpoint": "https://pool.example.com/import",
-                "token": "tok-1",
+                "target_type": "sub2api",
+                "endpoint": "https://sub2api.example.com",
+                "token": "admin-jwt-tok",
+                "items": [{
+                    "email": "a@outlook.com",
+                    "auth_file": {
+                        "email": "a@outlook.com",
+                        "access_token": "at-1",
+                        "refresh_token": "rt-1",
+                        "account_id": "acct-1",
+                    },
+                }],
+            })
+        self.assertEqual(res["success"], True)
+        self.assertEqual(res["pushed"], 1)
+        self.assertEqual(res["failed"], 0)
+        self.assertEqual(captured["url"], "https://sub2api.example.com/api/v1/admin/accounts/data")
+        self.assertEqual(captured["headers"]["Authorization"], "Bearer admin-jwt-tok")
+        sent = json.loads(captured["data"].decode("utf-8"))
+        self.assertEqual(sent["data"]["type"], "sub2api-data")
+        self.assertEqual(sent["data"]["version"], 1)
+        self.assertEqual(sent["data"]["accounts"][0]["platform"], "openai")
+        self.assertEqual(sent["data"]["accounts"][0]["type"], "oauth")
+        self.assertEqual(sent["data"]["accounts"][0]["credentials"]["access_token"], "at-1")
+        self.assertEqual(sent["data"]["accounts"][0]["credentials"]["chatgpt_account_id"], "acct-1")
+
+        # Sub2API error code!=0 should fail loudly
+        with patch("server._safe_external_http_text", return_value=(200, '{"code":400,"message":"invalid data"}')):
+            with self.assertRaises(RuntimeError):
+                server.push_items_to_pool({
+                    "target_type": "sub2api",
+                    "endpoint": "https://sub2api.example.com",
+                    "token": "admin-jwt-tok",
+                    "items": [{"email": "a@outlook.com", "access_token": "at-1"}],
+                })
+
+        # Webhook + txt-lines still sends raw 4-part lines
+        with patch("server._safe_external_http_text", side_effect=fake_http):
+            txt_res = server.push_items_to_pool({
+                "target_type": "webhook",
+                "payload_format": "txt-lines",
+                "endpoint": "https://hook.example.com/import",
                 "items": [{
                     "email": "a@outlook.com",
                     "source": "microsoft",
@@ -60,11 +98,8 @@ class PoolAndProvisionTests(unittest.TestCase):
                     "category": "存活",
                 }],
             })
-        self.assertEqual(res["success"], True)
-        self.assertEqual(res["pushed"], 1)
-        sent = json.loads(captured["data"].decode("utf-8"))
-        self.assertEqual(sent["accounts"][0]["email"], "a@outlook.com")
-        self.assertEqual(sent["accounts"][0]["line"], "a@outlook.com----pwd----cid----rt----存活")
+        self.assertEqual(txt_res["pushed"], 1)
+        self.assertEqual(captured["data"].decode("utf-8"), "a@outlook.com----pwd----cid----rt----存活")
 
     def test_provision_mailbox_address_supports_icloud_and_cfmail(self):
         icloud_resp = json.dumps({
