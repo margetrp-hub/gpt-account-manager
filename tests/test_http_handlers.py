@@ -124,6 +124,7 @@ class HttpHandlersTests(unittest.TestCase):
         self.assertIn("icloud-api", payload["capabilities"])
         self.assertIn("external-api", payload["capabilities"])
         self.assertIn("pool-push", payload["capabilities"])
+        self.assertIn("mail-pool-config", payload["capabilities"])
         self.assertIn("mail-provision", payload["capabilities"])
 
     def test_public_config_get_returns_personal_payload(self):
@@ -148,6 +149,10 @@ class HttpHandlersTests(unittest.TestCase):
         settings_get = DummyHandler(path="/settings")
         handlers.handle_get(settings_get)
         self.assertTrue(any(p.endswith("settings.html") for p in settings_get.static_files))
+
+        mail_pool_get = DummyHandler(path="/mail-pool")
+        handlers.handle_get(mail_pool_get)
+        self.assertTrue(any(p.endswith("cf.html") for p in mail_pool_get.static_files))
 
         push_post = DummyHandler(path="/client-api/pool/push", payload={"items": [{"email": "a@example.com"}]})
         handlers.handle_post(push_post)

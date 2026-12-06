@@ -40,6 +40,8 @@ const HTML_ALIASES = {
   "/converter": "/converter.html",
   "/dashboard": "/dashboard.html",
   "/cf": "/cf.html",
+  "/mail-pool": "/cf.html",
+  "/pool-config": "/cf.html",
   "/settings": "/settings.html",
 };
 
@@ -55,6 +57,7 @@ const CLOUD_CAPABILITIES = [
   "pool-push",
   "mail-provision",
   "cf-fleet",
+  "mail-pool-config",
   "token-probe",
 ];
 

@@ -27,7 +27,7 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
         ("设置中心 & 加密备份", "支持深浅色主题、界面密度、iCloud / CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
         ("订阅权益 & 折扣试用检测", "识别 FREE / PLUS / PRO / TEAM / GO 套餐权益（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格。"),
         ("CPA 仓管 & 刷新后测活", "直连公网或本机 CPA 管理端点，扫描 401/失效凭证并支持刷新/上传后自动 200/401 测活。"),
-        ("CF 多账号总控台", "本地保存多个 Cloudflare Scoped API Token，集中管理 Workers、环境变量与域名 DNS 解析。"),
+        ("邮箱池配置 & 一键建址", "集中管理 Cloudflare Workers、环境变量、域名 DNS 与 iCloud / CFMail 临时邮箱建址。"),
         ("Session 转换 & 仪表盘", "完整工作台内置 12 种 Session 格式互转与风险仪表盘统计。"),
     ]
     cards_html = "\n".join(
@@ -214,15 +214,15 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
     </section>
 
     <section class="glass-panel">
-      <h2>两种部署状态</h2>
+      <h2>两种部署形式：本地部署 / 服务器部署（云端自建）</h2>
       <div class="engine-grid">
         <article class="glass-card">
           <h3>本地部署</h3>
           <p>下载 <code>gpt-account-manager-win-x64.zip</code> 解压即用，免装 Python；支持直连本机 <code>127.0.0.1</code> 代理、Outlook Graph/IMAP、Gmail/QQ/163 IMAP、OpenAI OAuth 刷新与本机 CPA。</p>
         </article>
         <article class="glass-card">
-          <h3>服务器部署</h3>
-          <p>通过 <code>docker compose up -d --build</code> 或源码运行部署到个人服务器，数据持久化在 <code>./data</code> 与 <code>./.cache</code>，支持多端浏览器访问与服务器出口代理。</p>
+          <h3>服务器部署（云端自建）</h3>
+          <p>通过 <code>docker compose up -d --build</code> 部署到个人服务器，数据持久化在 <code>./data</code> 与 <code>./.cache</code>，支持多端浏览器访问、工作区隔离与服务器出口代理。</p>
         </article>
       </div>
       <pre># 本地源码运行
@@ -231,12 +231,12 @@ cd gpt-account-manager
 start.bat   # Windows
 ./start.sh  # macOS / Linux
 
-# 服务器 Docker Compose 部署
+# 服务器（云端自建）Docker Compose 部署
 docker compose up -d --build</pre>
     </section>
 
     <section class="glass-panel">
-      <h2>核心功能</h2>
+      <h2>三层结构 &amp; 核心能力</h2>
       <div class="grid">
         {cards_html}
       </div>

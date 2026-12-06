@@ -1,6 +1,6 @@
 (() => {
   const settingsApi = window.GAM?.userSettings;
-  const DEPLOY_URL = "https://deploy.workers.cloudflare.com/?url=https://github.com/margetrp-hub/gpt-account-manager";
+  const baseApi = window.GAM?.base;
 
   const state = {
     accounts: [],
@@ -42,7 +42,17 @@
     loadDnsBtn: document.querySelector("#cfLoadDnsBtn"),
     newDnsBtn: document.querySelector("#cfNewDnsBtn"),
     dnsBody: document.querySelector("#cfDnsBody"),
-    copyDeployUrlBtn: document.querySelector("#cfCopyDeployUrlBtn"),
+    icloudBase: document.querySelector("#cfIcloudBase"),
+    icloudKey: document.querySelector("#cfIcloudKey"),
+    icloudType: document.querySelector("#cfIcloudType"),
+    icloudService: document.querySelector("#cfIcloudService"),
+    cfmailBase: document.querySelector("#cfCfmailBase"),
+    cfmailSitePwd: document.querySelector("#cfCfmailSitePwd"),
+    cfmailAdminPwd: document.querySelector("#cfCfmailAdminPwd"),
+    saveMailProvidersBtn: document.querySelector("#cfSaveMailProvidersBtn"),
+    provisionIcloudBtn: document.querySelector("#cfProvisionIcloudBtn"),
+    provisionCfmailBtn: document.querySelector("#cfProvisionCfmailBtn"),
+    provisionResult: document.querySelector("#cfProvisionResult"),
     importModal: document.querySelector("#cfImportModal"),
     importTextarea: document.querySelector("#cfImportTextarea"),
     closeImportBtn: document.querySelector("#cfCloseImportBtn"),
@@ -190,7 +200,7 @@
     els.deleteCurrentBtn.disabled = !acc;
 
     if (!acc) {
-      els.currentSummary.textContent = "请在左侧选择或添加一个 Cloudflare 账号，点击「刷新舰队详情」读取 Workers 与域名列表。";
+      els.currentSummary.textContent = "请在左侧选择或添加一个 Cloudflare 账号，点击「刷新资源」读取 Workers 与域名列表。";
       els.subdomainLine.textContent = "workers.dev 子域：-";
       els.customDomainsCount.textContent = "自定义域 0 个";
       els.workersBody.innerHTML = `<tr><td colspan="5">暂无选中账号。</td></tr>`;
@@ -204,8 +214,8 @@
     if (!overview) {
       els.subdomainLine.textContent = "workers.dev 子域：尚未拉取";
       els.customDomainsCount.textContent = "自定义域 -";
-      els.workersBody.innerHTML = `<tr><td colspan="5">点击右上角「刷新舰队详情」拉取本账号下的 Workers 与域名。</td></tr>`;
-      els.zoneSelect.innerHTML = `<option value="">点击「刷新舰队详情」加载域名</option>`;
+      els.workersBody.innerHTML = `<tr><td colspan="5">点击右上角「刷新资源」拉取本账号下的 Workers 与域名。</td></tr>`;
+      els.zoneSelect.innerHTML = `<option value="">点击「刷新资源」加载域名</option>`;
       els.dnsBody.innerHTML = `<tr><td colspan="6">请先刷新账号详情以获取 Zones。</td></tr>`;
       return;
     }
@@ -346,7 +356,7 @@
       toast(`读取失败：${err.message}`);
     } finally {
       els.refreshOverviewBtn.disabled = false;
-      els.refreshOverviewBtn.textContent = "刷新舰队详情";
+      els.refreshOverviewBtn.textContent = "刷新资源";
     }
   }
 
@@ -670,10 +680,123 @@
     }
   });
 
-  els.copyDeployUrlBtn.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(DEPLOY_URL);
-    toast("已复制 Deploy to Cloudflare 链接");
-  });
+  function workspaceId() {
+    return baseApi?.getWorkspaceId?.() || localStorage.getItem("ctgptm.workspaceId") || "public";
+  }
+
+  function loadMailProviderForm() {
+    if (!settingsApi || !els.icloudBase) return;
+    const mp = settingsApi.loadSettings().mailProviders || {};
+    els.icloudBase.value = mp.icloudApiBase || "";
+    els.icloudKey.value = mp.icloudApiKey || "";
+    els.icloudType.value = mp.icloudMailType === "icloud" ? "icloud" : "icloud-code";
+    els.icloudService.value = mp.icloudService || "openai";
+    els.cfmailBase.value = mp.cfmailBaseUrl || "";
+    els.cfmailSitePwd.value = mp.cfmailSitePassword || "";
+    els.cfmailAdminPwd.value = mp.cfmailAdminPassword || "";
+  }
+
+  function saveMailProviderForm({ silent = false } = {}) {
+    if (!settingsApi || !els.icloudBase) return {};
+    const cur = settingsApi.loadSettings();
+    cur.mailProviders = {
+      ...cur.mailProviders,
+      icloudApiBase: els.icloudBase.value.trim().replace(/\/+$/, ""),
+      icloudApiKey: els.icloudKey.value.trim(),
+      icloudMailType: els.icloudType.value === "icloud" ? "icloud" : "icloud-code",
+      icloudService: els.icloudService.value.trim() || "openai",
+      cfmailBaseUrl: els.cfmailBase.value.trim().replace(/\/+$/, ""),
+      cfmailSitePassword: els.cfmailSitePwd.value.trim(),
+      cfmailAdminPassword: els.cfmailAdminPwd.value.trim(),
+    };
+    const saved = settingsApi.saveSettings(cur);
+    settingsApi.syncLegacyScopedSettings?.(workspaceId(), saved);
+    if (!silent) toast("临时邮箱建址配置已保存");
+    return saved.mailProviders;
+  }
+
+  function appendProvisionedMailbox(accountObj) {
+    const wsId = workspaceId();
+    const scopedKey = `ctgptm.mail.accounts:${wsId}`;
+    let existing = [];
+    try {
+      existing = JSON.parse(localStorage.getItem(scopedKey) || "[]");
+      if (!Array.isArray(existing)) existing = [];
+    } catch {
+      existing = [];
+    }
+    const id = `${accountObj.source || "generic"}:${String(accountObj.email || "").toLowerCase()}`;
+    const record = {
+      id,
+      source: accountObj.source || "generic",
+      email: accountObj.email,
+      password: accountObj.password || "",
+      jwt: accountObj.jwt || "",
+      base_url: accountObj.base_url || "",
+      site_password: accountObj.site_password || "",
+      mode: accountObj.mode || "",
+      imap_host: accountObj.imap_host || "",
+      category: accountObj.category || "新建邮箱",
+      last_status: "idle",
+      updated_at: new Date().toISOString(),
+    };
+    localStorage.setItem(scopedKey, JSON.stringify([record, ...existing.filter((item) => String(item?.id || "") !== id)]));
+  }
+
+  async function runProvision(provider) {
+    const mp = saveMailProviderForm({ silent: true });
+    const isIcloud = provider === "icloud";
+    const payload = isIcloud
+      ? {
+          provider: "icloud",
+          base_url: mp.icloudApiBase,
+          api_key: mp.icloudApiKey,
+          mail_type: mp.icloudMailType,
+          service: mp.icloudService,
+        }
+      : {
+          provider: "cfmail",
+          base_url: mp.cfmailBaseUrl,
+          site_password: mp.cfmailSitePwd !== undefined ? mp.cfmailSitePwd : mp.cfmailSitePassword,
+          admin_password: mp.cfmailAdminPassword,
+        };
+    const btn = isIcloud ? els.provisionIcloudBtn : els.provisionCfmailBtn;
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "生成中...";
+    try {
+      const resp = await fetch("/client-api/mail/provision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Workspace-Id": workspaceId() },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data?.success || !data?.account) {
+        throw new Error(data?.error_hint || data?.error || `HTTP ${resp.status}`);
+      }
+      appendProvisionedMailbox(data.account);
+      if (els.provisionResult) {
+        els.provisionResult.hidden = false;
+        els.provisionResult.innerHTML = `<strong>✓ 已生成并加入当前工作区邮箱库</strong><br><code></code>`;
+        els.provisionResult.querySelector("code").textContent = data.account.line || data.account.email;
+      }
+      try {
+        await navigator.clipboard.writeText(data.account.line || data.account.email);
+        toast(`已生成 ${data.account.email} 并复制凭据`);
+      } catch {
+        toast(`已生成 ${data.account.email}`);
+      }
+    } catch (err) {
+      toast(err?.message || "建址失败");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
+  els.saveMailProvidersBtn?.addEventListener("click", () => saveMailProviderForm());
+  els.provisionIcloudBtn?.addEventListener("click", () => runProvision("icloud"));
+  els.provisionCfmailBtn?.addEventListener("click", () => runProvision("cfmail"));
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -684,6 +807,7 @@
   });
 
   loadAccountsFromSettings();
+  loadMailProviderForm();
   fillForm(selectedAccount());
   renderAll();
 })();

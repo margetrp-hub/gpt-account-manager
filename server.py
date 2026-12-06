@@ -203,6 +203,7 @@ LOCAL_ENGINE_CAPABILITIES = [
     "pool-push",
     "mail-provision",
     "cf-fleet",
+    "mail-pool-config",
     "entitlements",
     "promo-check",
     "post-refresh-probe",

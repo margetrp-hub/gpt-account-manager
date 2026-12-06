@@ -301,6 +301,15 @@ button:hover:not(:disabled),
   box-shadow: 0 8px 20px -8px rgba(11, 102, 228, 0.28), 0 1px 3px rgba(15, 28, 52, 0.08) !important;
 }
 
+.module-tab-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--lg-hairline);
+  align-self: center;
+  margin: 0 2px;
+  flex: 0 0 auto;
+}
+
 button,
 .button {
   min-height: 32px !important;
@@ -1071,6 +1080,10 @@ code {
 
   .gam-settings-content {
     padding: 16px 14px 0;
+  }
+
+  .module-tab-sep {
+    display: none;
   }
 }
 

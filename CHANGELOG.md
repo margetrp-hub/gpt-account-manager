@@ -2,10 +2,9 @@
 
 ## 2.4.0
 
-- **新增 CF 多账号舰队总控台（`/cf.html` + 双引擎 `/client-api/cf/action`）**：
-  - 支持在本地安全保存、批量导入与验证多个 Cloudflare Scoped API Token（随设置中心 PBKDF2 + AES-256-GCM 加密备份）。
-  - 集中查看每个账号下的 Workers 脚本、`workers.dev` / 自定义域与 Zone 域名列表；支持在线查看与编辑 Worker 纯文本环境变量（保留既有 Secrets）及增删改域名 DNS 记录。
-  - 双引擎新增 `worker/cf.mjs` 与 `server.py` `cf_fleet_action`（仅允许调用 `https://api.cloudflare.com/client/v4`，严格防路径注入）。
+- **新增邮箱池配置页（`/cf.html`、`/mail-pool` + `/client-api/cf/action`）与三层分组导航**：
+  - 将导航重整为「邮箱与查码 / 账号与凭证 / 统计与系统」三层结构，把 Cloudflare 多账号、Workers 环境变量、域名 DNS 与 iCloud / CFMail 临时邮箱建址整合到「邮箱池配置」。
+  - 后端新增 `worker/cf.mjs` 与 `server.py` `cf_fleet_action`（严格限定请求 `https://api.cloudflare.com/client/v4`、`PATCH /settings` 仅提交 `bindings`，并防路径注入）。
 - **回归本地部署 / 服务器部署双状态**：
   - `server.py` 新增 `detect_deploy_mode()`（通过 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=auto|local|server` 或监听地址/运行态自动识别），在 `/healthz`、`/public-config` 暴露 `deploy_mode`，前端顶栏与 `/settings.html` 同步显示当前为「本地部署」或「服务器部署」。
   - `scripts/build_pages.py` 移除 GitHub Pages 静态 `converter.html` 输出，并清理配置与文档中不相关的顶部展示预设与推广文案。

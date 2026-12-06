@@ -26,7 +26,7 @@
 
 默认监听 `127.0.0.1:8765`，`/healthz` 返回 `"deploy_mode": "local"`。
 
-## 2. 服务器部署（Docker Compose / 反向代理）
+## 2. 服务器部署（云端自建：Docker Compose / 反向代理）
 
 无需创建 `.env` 即可直接启动（`docker-compose.yml` 默认传入 `MAIL_PICKUP_HOST=0.0.0.0` 与 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=server`）：
 

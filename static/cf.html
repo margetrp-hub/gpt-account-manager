@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GPT账号管理助手 - CF 舰队</title>
+  <title>GPT账号管理助手 - 邮箱池配置</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/vendor/ai-design-system/tokens.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
@@ -207,6 +207,24 @@
       font-size: 13px;
       color: var(--lg-muted, #475569);
     }
+    .cf-provision-card {
+      padding: 14px;
+      border: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.24));
+      border-radius: 14px;
+      background: var(--lg-card-bg, rgba(255, 255, 255, 0.72));
+      display: grid;
+      gap: 10px;
+    }
+    .cf-provision-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .cf-provision-grid {
+        grid-template-columns: 1fr;
+      }
+    }
     @media (max-width: 960px) {
       .cf-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -230,7 +248,7 @@
         </span>
         <span class="brand-copy">
           <strong>GPT账号管理助手</strong>
-          <em>CF 多账号舰队 / Workers 环境变量 / 域名 DNS</em>
+          <em>邮箱池配置 / Cloudflare Workers / 域名 DNS / 临时邮箱建址</em>
         </span>
       </a>
       <nav class="topnav" aria-label="顶部导航">
@@ -240,7 +258,7 @@
 
     <nav class="module-tabs" aria-label="功能导航" data-app-nav></nav>
 
-    <section class="cf-stats-grid" aria-label="CF 舰队汇总">
+    <section class="cf-stats-grid" aria-label="邮箱池资源汇总">
       <div class="cf-stat-card"><span>CF 账号数</span><strong id="cfTotalAccounts">0</strong></div>
       <div class="cf-stat-card"><span>已验证可用</span><strong id="cfVerifiedAccounts">0</strong></div>
       <div class="cf-stat-card"><span>Workers 总数</span><strong id="cfTotalWorkers">0</strong></div>
@@ -295,20 +313,21 @@
       <section class="panel cf-detail" aria-labelledby="cfDetailTitle">
         <div class="section-head">
           <div>
-            <h1 id="cfDetailTitle">CF 多账号总控台</h1>
-            <p id="cfCurrentAccountSummary">选择左侧 Cloudflare 账号后点击「刷新舰队详情」。</p>
+            <h1 id="cfDetailTitle">邮箱池配置</h1>
+            <p id="cfCurrentAccountSummary">管理 Cloudflare Workers、域名 DNS 解析以及 iCloud / CFMail 临时邮箱建址接口。</p>
           </div>
           <div class="cf-row-actions">
             <button id="cfVerifyCurrentBtn" type="button">验证当前 Token</button>
-            <button id="cfRefreshOverviewBtn" class="primary" type="button">刷新舰队详情</button>
+            <button id="cfRefreshOverviewBtn" class="primary" type="button">刷新资源</button>
             <button id="cfDeleteCurrentBtn" class="ghost danger" type="button">删除账号</button>
           </div>
         </div>
 
-        <div class="cf-tabs" role="tablist" aria-label="CF 功能视图">
-          <button type="button" class="cf-tab" data-cf-tab="workers" aria-selected="true">Workers 舰队</button>
+        <div class="cf-tabs" role="tablist" aria-label="邮箱池配置视图">
+          <button type="button" class="cf-tab" data-cf-tab="workers" aria-selected="true">Workers 服务</button>
           <button type="button" class="cf-tab" data-cf-tab="dns" aria-selected="false">域名与 DNS</button>
-          <button type="button" class="cf-tab" data-cf-tab="guide" aria-selected="false">权限与部署指引</button>
+          <button type="button" class="cf-tab" data-cf-tab="provision" aria-selected="false">临时邮箱建址</button>
+          <button type="button" class="cf-tab" data-cf-tab="guide" aria-selected="false">Token 权限说明</button>
         </div>
 
         <section id="cfTabWorkers" data-cf-panel="workers" class="cf-form-grid">
@@ -328,7 +347,7 @@
                 </tr>
               </thead>
               <tbody id="cfWorkersBody">
-                <tr><td colspan="5">选择账号并点击「刷新舰队详情」后显示 Workers 列表。</td></tr>
+                <tr><td colspan="5">选择账号并点击「刷新资源」后显示 Workers 列表。</td></tr>
               </tbody>
             </table>
           </div>
@@ -362,6 +381,69 @@
           </div>
         </section>
 
+        <section id="cfTabProvision" data-cf-panel="provision" class="cf-form-grid" hidden>
+          <div class="cf-provision-card">
+            <div class="cf-row-actions" style="justify-content:space-between;">
+              <strong style="font-size:14px;">iCloud 外部 API 配置 &amp; 一键生成</strong>
+              <div class="cf-row-actions">
+                <button id="cfSaveMailProvidersBtn" type="button">保存配置</button>
+                <button id="cfProvisionIcloudBtn" class="primary" type="button">一键生成 iCloud 邮箱</button>
+              </div>
+            </div>
+            <div class="cf-provision-grid">
+              <label>
+                <span>iCloud API 根地址</span>
+                <input id="cfIcloudBase" type="url" placeholder="https://icloud-mail.example">
+              </label>
+              <label>
+                <span>iCloud API Key</span>
+                <input id="cfIcloudKey" type="password" autocomplete="off" placeholder="输入 API Key">
+              </label>
+              <label>
+                <span>分配类型</span>
+                <select id="cfIcloudType">
+                  <option value="icloud-code">接码专用 (icloud-code)</option>
+                  <option value="icloud">完整 iCloud 邮箱 (icloud)</option>
+                </select>
+              </label>
+              <label>
+                <span>目标服务标识</span>
+                <input id="cfIcloudService" type="text" placeholder="openai">
+              </label>
+            </div>
+          </div>
+
+          <div class="cf-provision-card">
+            <div class="cf-row-actions" style="justify-content:space-between;">
+              <strong style="font-size:14px;">CFMail 临时邮箱 Worker &amp; 一键建址</strong>
+              <button id="cfProvisionCfmailBtn" class="primary" type="button">一键生成 CFMail 地址</button>
+            </div>
+            <div class="cf-provision-grid">
+              <label>
+                <span>CFMail Worker 地址</span>
+                <input id="cfCfmailBase" type="url" placeholder="https://temp.example.com">
+              </label>
+              <label>
+                <span>站点访问口令（可选 x-custom-auth）</span>
+                <input id="cfCfmailSitePwd" type="password" autocomplete="off" placeholder="留空表示公开访问">
+              </label>
+              <label>
+                <span>管理员口令（可选 x-admin-auth）</span>
+                <input id="cfCfmailAdminPwd" type="password" autocomplete="off" placeholder="仅批量同步 JWT 时需要">
+              </label>
+            </div>
+            <div id="cfProvisionResult" class="gam-preset-guide" hidden></div>
+          </div>
+
+          <div class="cf-provision-card">
+            <strong style="font-size:13px;">个人邮箱接入格式速查</strong>
+            <ul class="cf-guide-list">
+              <li><strong>Gmail / QQ / 163 IMAP</strong>：<code>imap----you@qq.com----应用授权码</code></li>
+              <li><strong>外部接码 API</strong>：<code>external-api----you@example.com----https://api.example.com/mail?email={email}&amp;token={token}</code></li>
+            </ul>
+          </div>
+        </section>
+
         <section id="cfTabGuide" data-cf-panel="guide" class="cf-form-grid" hidden>
           <h3 style="margin:0;font-size:15px;">推荐 Scoped API Token 最小权限</h3>
           <ul class="cf-guide-list">
@@ -371,7 +453,6 @@
             <li>不要使用 Global API Key；可在 <a href="/settings.html">设置中心</a> 加密导出备份。</li>
           </ul>
           <div class="cf-row-actions">
-            <button id="cfCopyDeployUrlBtn" type="button">复制 GPT账号管理助手 Deploy 链接</button>
             <a class="button button-secondary" href="/settings.html">前往设置中心加密备份</a>
           </div>
         </section>

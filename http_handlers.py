@@ -156,7 +156,7 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
-                        "pool-push", "mail-provision", "cf-fleet", "entitlements",
+                        "pool-push", "mail-provision", "cf-fleet", "mail-pool-config", "entitlements",
                         "promo-check", "post-refresh-probe", "token-probe",
                     ],
                 })
@@ -174,7 +174,7 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
-                        "pool-push", "mail-provision", "cf-fleet", "entitlements",
+                        "pool-push", "mail-provision", "cf-fleet", "mail-pool-config", "entitlements",
                         "promo-check", "post-refresh-probe", "token-probe",
                     ],
                     "announcement": "",
@@ -188,6 +188,8 @@ class HttpHandlers:
             "/converter": "converter.html",
             "/dashboard": "dashboard.html",
             "/cf": "cf.html",
+            "/mail-pool": "cf.html",
+            "/pool-config": "cf.html",
             "/refresh": "refresh.html",
             "/mailboxes": "mailboxes.html",
             "/warehouse": "warehouse.html",

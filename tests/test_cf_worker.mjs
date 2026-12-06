@@ -22,15 +22,20 @@ function makeEnv() {
   };
 }
 
-test("worker serves /cf route and exposes cf-fleet & token-probe capabilities", async () => {
+test("worker serves /cf and /mail-pool routes and exposes mail-pool-config capability", async () => {
   const env = makeEnv();
   const health = await (await worker.fetch(new Request("https://demo.workers.dev/healthz"), env)).json();
   assert.ok(health.capabilities.includes("cf-fleet"));
+  assert.ok(health.capabilities.includes("mail-pool-config"));
   assert.ok(health.capabilities.includes("token-probe"));
 
   const cfRes = await worker.fetch(new Request("https://demo.workers.dev/cf"), env);
   assert.equal(cfRes.status, 200);
   assert.equal(await cfRes.text(), "<html><title>CF 2.4.0</title></html>");
+
+  const aliasRes = await worker.fetch(new Request("https://demo.workers.dev/mail-pool"), env);
+  assert.equal(aliasRes.status, 200);
+  assert.equal(await aliasRes.text(), "<html><title>CF 2.4.0</title></html>");
 });
 
 test("handleCfAction validates inputs, masks secrets, and manages workers & dns", async () => {

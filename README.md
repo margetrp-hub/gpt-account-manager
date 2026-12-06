@@ -7,15 +7,16 @@
 
 ![AI 分享群 QQ 群二维码](docs/images/qq-group-qrcode.jpg)
 
-## 部署状态
+## 两种运行形式（本地部署 / 服务器部署）
 
-项目聚焦 **本地部署** 与 **服务器部署** 两种运行状态，通过 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE`（`auto` / `local` / `server`，默认按监听地址与运行态自动识别）区分并在顶栏与设置中心实时显示：
+通过 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE`（`auto` / `local` / `server`，默认按监听地址与运行态自动识别）区分并在顶栏与设置中心实时显示：
 
-1. **本地部署（Windows 免安装便携版 / 本机源码）**：
-   - 从 Releases 下载 `gpt-account-manager-win-x64.zip` 解压后运行 `gpt-account-manager.exe`（免装 Python，端口被占用自动顺延），或在本机运行 `start.bat` / `./start.sh` / `python server.py`。
-   - 默认仅监听 `127.0.0.1:8765`，可直接访问本机 `127.0.0.1` 代理和本机 `127.0.0.1:8317` CPA。
-2. **服务器部署（Docker Compose / Linux 服务端）**：
-   - 使用 `docker compose up -d --build` 或设置 `MAIL_PICKUP_HOST=0.0.0.0` 部署在个人服务器，工作区数据持久化到 `./data` 与 `./.cache`，支持多端浏览器访问及远程代理出口配置。
+| 运行形式 | 启动方式 | 数据与存储位置 | 代理与接口边界 |
+| --- | --- | --- | --- |
+| **本地部署** | Windows 便携版 `gpt-account-manager.exe` 或 `start.bat` / `./start.sh` / `python server.py` | 浏览器本地存储 + 本机 `./data/workspaces/` | 默认监听 `127.0.0.1:8765`，支持直连本机 `127.0.0.1` 代理、本地 IMAP 与本机 `127.0.0.1:8317` CPA |
+| **服务器部署（云端自建）** | `docker compose up -d --build` 或设置 `MAIL_PICKUP_HOST=0.0.0.0` 部署到个人服务器 | 浏览器工作区隔离 + 服务端 `./data` 与 `./.cache` 持久化 | 多端浏览器访问，代理需填写服务器可达地址；通过 Nginx / Caddy 反代暴露 HTTPS |
+
+> 仓库内另保留了 `wrangler.jsonc` 与 `worker/` 作为可选无库 Cloudflare Workers 边缘转发兼容目录，日常主推上述「本地部署」与「服务器部署（云端自建）」。
 
 ## 支持的邮箱与取码通道
 
@@ -29,17 +30,22 @@
 | Gmail / QQ / 163 / Yahoo IMAP/POP3 | 支持 | 需开启应用专用密码 / IMAP 授权码 |
 | 验证码提取 | 支持 | 过滤常见 CSS 伪码，识别 `6` 位数字与 `ABCD-1234` 格式 |
 
-## 核心模块
+## 三层功能结构
 
+### 1. 邮箱与查码
 - `/`：**收件箱** — 多来源收信、验证码提取、搜索、封禁邮件提醒与本地删除。
-- `/mailboxes.html`：**邮箱管理** — 4 并发测活与诊断分桶筛选、推池/Webhook 导出、常用导入预设、TXT/JSON 导出。
-- `/accounts.html`：**订阅与权益管理** — 对齐 ChatGPT 真实接口（`/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`、`plus-1-month-free` / `team-1-month-free` 与 `/backend-api/wham/usage`）检测套餐权益与 Plus/Team 0 元试用、折扣资格；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
+- `/mailboxes.html`：**邮箱管理** — 4 并发测活与诊断分桶筛选、Webhook 推池、常用导入预设、TXT/JSON 导出。
+- `/cf.html`（别名 `/mail-pool`）：**邮箱池配置** — 一站式管理 Cloudflare 账号、Workers 服务、域名 DNS 解析以及 iCloud / CFMail 临时邮箱建址接口。
+
+### 2. 账号与凭证
+- `/accounts.html`：**订阅管理** — 对齐 ChatGPT 真实接口（`/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`、`plus-1-month-free` / `team-1-month-free` 与 `/backend-api/wham/usage`）检测套餐权益与 Plus/Team 0 元试用、折扣资格；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
 - `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，处理失效凭证并支持修复后自动测活。
 - `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、刷新后自动测活与推池。
 - `/converter.html`：**Session 转换** — 互转 `12` 种格式：`sub2api`、`CPA`、`Cockpit`、`9router`、`Codex auth.json`、`AxonHub`、`Codex-Manager`、`OpenCode auth.json`、`New API` 渠道 JSON、`TXT 批量`、`CSV 表格` 与 `.env 变量`。
-- `/dashboard.html`：**风险仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
-- `/cf.html`：**CF 多账号总控台** — 本地保存多个 Cloudflare Scoped API Token（支持设置中心 AES-256-GCM 加密备份），集中管理 Workers、环境变量与域名 DNS。
-- `/settings.html`：**设置中心** — 管理外观主题、部署状态查看与本地连接、iCloud/CFMail 一键建址、推池目标预设与加密备份。
+
+### 3. 统计与系统
+- `/dashboard.html`：**仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
+- `/settings.html`：**设置中心** — 管理外观主题、本地/服务器部署状态与连接、推池目标预设及加密备份。
 
 ## 快速开始
 
@@ -106,9 +112,9 @@ docker compose up -d --build
 
 ![风险仪表盘](docs/screenshots/dashboard-overview-masked.png)
 
-### CF 多账号舰队
+### 邮箱池配置
 
-![CF 多账号舰队](docs/screenshots/cf-fleet-masked.png)
+![邮箱池配置](docs/screenshots/cf-fleet-masked.png)
 
 ### 统一设置中心
 

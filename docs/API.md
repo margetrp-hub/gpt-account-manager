@@ -4,7 +4,7 @@
 
 ## 健康检查与基础配置
 
-- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.0", "mode": "personal", "engine": "local" | "cloudflare", "deploy_mode": "local" | "server", "capabilities": [...]}`（含 `cf-fleet`、`entitlements`、`promo-check`、`post-refresh-probe`、`token-probe`、`pool-push`、`mail-provision`）。
+- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.0", "mode": "personal", "engine": "local" | "cloudflare", "deploy_mode": "local" | "server", "capabilities": [...]}`（含 `mail-pool-config`、`cf-fleet`、`entitlements`、`promo-check`、`post-refresh-probe`、`token-probe`、`pool-push`、`mail-provision`）。
 - `GET /public-config`：返回 `title`、`version`、`mode`、`engine`（`"local"` 或 `"cloudflare"`）、`deploy_mode`（`"local"` 或 `"server"`）、`capabilities`、`announcement`、`top_links` 与 `portable_download_url`。
 
 ## 部署模式、工作区与兼容性
@@ -30,7 +30,7 @@
 - `POST /client-api/accounts/import-pickup`、`POST /client-api/temp-addresses/import`、`POST /client-api/temp-addresses/sync-jwts`、`POST /client-api/generic-accounts/import`、`POST /client-api/accounts/delete`
 - `POST /client-api/accounts/check-subscription`：基于 `/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`（`plus-1-month-free` / `team-1-month-free`）与 `/backend-api/wham/usage` 核验订阅权益（到期/续费/赠送/工作区/features）及 Plus/Team 0 元试用、折扣资格，返回 `coupon_checks` 逐条证据。
 - `POST /client-api/accounts/probe-tokens`：批量并发测活 `access_token`（双引擎均可用，返回 200 存活 / 401 失效 / 403 封禁风控 / 429 限额与延迟）。
-- `POST /client-api/cf/action`：Cloudflare 多账号舰队代理（支持 `verify`、`overview`、`list-dns`、`upsert-dns`、`delete-dns`、`worker-settings`、`update-worker-vars`，双引擎严格仅请求 `https://api.cloudflare.com/client/v4`）。
+- `POST /client-api/cf/action`：邮箱池配置 Cloudflare 代理（配合 `/cf.html` / `/mail-pool`，支持 `verify`、`overview`、`list-dns`、`upsert-dns`、`delete-dns`、`worker-settings`、`update-worker-vars`，严格仅请求 `https://api.cloudflare.com/client/v4`）。
 - `POST /client-api/cpa/*` 与 `GET /client-api/cpa/*`：CPA 仓管巡检、修复、删除、替换上传后自动测活与 OAuth 刷新任务控制。
 - `GET /client-api/dashboard-stats`：仪表盘聚合统计。
 - `POST /client-api/proxy/check`：代理出口检测。

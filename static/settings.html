@@ -121,7 +121,17 @@
                 <h3 style="margin:0;font-size:16px;">部署状态与本地连接</h3>
                 <span id="settingDeployModeBadge" class="ui-badge" data-tone="accent">本地部署</span>
               </div>
-              <p style="margin:0;color:var(--lg-muted);font-size:13px;">支持「本地部署」（Windows 便携版 / 本机 Python）与「服务器部署」（Docker Compose / Linux 服务端）两种状态。</p>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">支持「本地部署」（Windows 便携版 / 本机 Python）与「服务器部署」（Docker Compose / 云端自建）两种运行形式。</p>
+              <div class="gam-settings-grid">
+                <div class="gam-preset-guide" style="margin:0;">
+                  <strong>🖥 本地部署</strong><br>
+                  运行在本机 <code>127.0.0.1</code>，支持本地代理、IMAP 收信与本机 <code>127.0.0.1:8317</code> CPA。
+                </div>
+                <div class="gam-preset-guide" style="margin:0;">
+                  <strong>🌐 服务器部署（云端自建）</strong><br>
+                  Docker / Linux 服务端多端访问，工作区隔离保存数据，服务器出口请求上游接口。
+                </div>
+              </div>
               <div class="gam-settings-grid">
                 <label class="gam-settings-field">
                   <span>连接优先模式</span>
@@ -145,6 +155,10 @@
 
           <!-- Tab 3: 邮箱接入与一键建址 -->
           <div class="gam-settings-panel" data-settings-panel="mail" hidden>
+            <div class="gam-preset-guide" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span>Cloudflare Workers / DNS 与临时邮箱建址已聚合至「邮箱池配置」，两处配置同源实时同步。</span>
+              <a class="gam-pill-btn" href="/cf.html">打开邮箱池配置</a>
+            </div>
             <article class="gam-settings-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                 <h3 style="margin:0;font-size:16px;">iCloud 外部 API 配置 &amp; 一键生成分享链接</h3>

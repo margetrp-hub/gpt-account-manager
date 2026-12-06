@@ -1531,7 +1531,7 @@ function renderQuickOtpAndOnboarding() {
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="primary" id="onboardImportBtn">立即导入邮箱</button>
-              <a class="gam-pill-btn" href="/settings.html">去生成邮箱</a>
+              <a class="gam-pill-btn" href="/cf.html">去邮箱池配置</a>
             </div>
           </article>
           <article class="gam-onboarding-card">
