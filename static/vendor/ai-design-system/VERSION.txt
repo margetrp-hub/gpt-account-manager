@@ -1,5 +1,4 @@
-@ai-design-system/tokens 1.6.0
-@ai-design-system/styles 1.6.0
-License: MIT
-Source: https://github.com/margetrp-hub/AI-Design-System (ecafd3c)
-Files: tokens.css, core.css, languages.css, effects.css, ai.css
+﻿1.13.0
+@ai-design-system/tokens 1.13.0
+@ai-design-system/styles 1.13.0
+source: g:\wiki\lab\repos\design-assets (commit 3c6858c)

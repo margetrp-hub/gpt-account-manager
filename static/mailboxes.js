@@ -1318,7 +1318,7 @@ async function verifySelectedMailboxes() {
           });
         } finally {
           completed += 1;
-          setStatus(`一键测活进度 ${completed}/${rows.length} · 可用 ${ok + noCode} · 需本机 ${needLocal} · 异常 ${failed}`);
+          setStatus(`一键测活进度 ${completed}/${rows.length} · 可用 ${ok + noCode} · 需连本地 ${needLocal} · 异常 ${failed}`);
         }
       }
     }
@@ -1326,7 +1326,7 @@ async function verifySelectedMailboxes() {
     invalidateFilteredAccountsCache();
     saveAll();
     renderAll();
-    const summaryMsg = `测活完成：存活可用 ${ok + noCode}（含验证码 ${ok}），需切本机 ${needLocal}，异常 ${failed}`;
+    const summaryMsg = `测活完成：存活可用 ${ok + noCode}（含验证码 ${ok}），需连本地 ${needLocal}，异常 ${failed}`;
     setStatus(summaryMsg, failed ? "error" : "ok");
     toast(summaryMsg);
   } finally {

@@ -83,9 +83,11 @@
     const fontScaleNum = Number(app.fontScale ?? 1);
     const clampedScale = Number.isFinite(fontScaleNum) ? Math.max(0.9, Math.min(1.25, Math.round(fontScaleNum * 100) / 100)) : 1;
 
+    const ALLOWED_PALETTES = ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"];
+
     base.appearance = {
       theme: app.theme === "dark" ? "dark" : "light",
-      palette: ["cobalt", "iris", "default"].includes(app.palette) ? app.palette : "cobalt",
+      palette: ALLOWED_PALETTES.includes(app.palette) ? app.palette : "cobalt",
       density: app.density === "compact" ? "compact" : "default",
       fontScale: clampedScale,
       spotlight: app.spotlight !== false,
@@ -162,8 +164,9 @@
     const doc = docArg || (typeof document !== "undefined" ? document : null);
     if (!doc || !doc.documentElement) return;
     const root = doc.documentElement;
+    const ALLOWED_PALETTES = ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"];
     const theme = appearance.theme === "dark" ? "dark" : "light";
-    const palette = ["cobalt", "iris", "default"].includes(appearance.palette) ? appearance.palette : "cobalt";
+    const palette = ALLOWED_PALETTES.includes(appearance.palette) ? appearance.palette : "cobalt";
     const density = appearance.density === "compact" ? "compact" : "default";
     const fontScale = Number(appearance.fontScale ?? 1) || 1;
     const spotlight = appearance.spotlight !== false;

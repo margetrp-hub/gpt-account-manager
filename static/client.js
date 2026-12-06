@@ -3227,8 +3227,10 @@ async function importAccounts(source, text) {
   const importGroup = applyImportBatch(rows);
   await persistImportedAccounts(source, rows);
   const summary = upsertAccounts(rows);
+  const actualGroups = [...new Set(rows.map((r) => String(r.category || "").trim()).filter(Boolean))];
+  const groupDisplay = actualGroups.length ? actualGroups.join(" / ") : (importGroup || "未分组");
   addClientLog(`导入 ${rows.length} 个账号；服务端与当前浏览器已同步`, "success");
-  toast(`已导入 ${summary.imported} 个账号${summary.updated ? `，更新 ${summary.updated} 个` : ""}，分组：${importGroup || "未分组"}${errors.length ? `，${errors.length} 行失败` : ""}`);
+  toast(`已导入 ${summary.imported} 个账号${summary.updated ? `，更新 ${summary.updated} 个` : ""}，分组：${groupDisplay}${errors.length ? `，${errors.length} 行失败` : ""}`);
   renderAll();
   closeImportDialog();
 }
@@ -3559,13 +3561,17 @@ els.deleteCategoryBtn.addEventListener("click", () => {
 els.clearLocalBtn.addEventListener("click", () => {
   if (!confirm("确定清空当前浏览器里的邮箱和分类？服务端邮件缓存请用批量删除单独清理。")) return;
   state.accounts = [];
+  state.categories = [];
   invalidateFilteredAccountsCache();
   state.messages = [];
   state.messageTotal = 0;
   state.hiddenMessageCount = 0;
   state.selected.clear();
   state.activeMessageKey = "";
+  if (els.mailboxCategoryFilter) els.mailboxCategoryFilter.value = "all";
+  if (els.categoryFilter) els.categoryFilter.value = "all";
   saveJson(STORAGE_KEYS.accounts, state.accounts);
+  saveJson(STORAGE_KEYS.categories, state.categories);
   renderAll();
 });
 els.selectAllBtn.addEventListener("click", () => {

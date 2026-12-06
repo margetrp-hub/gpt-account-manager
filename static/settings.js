@@ -26,6 +26,7 @@
     panels: document.querySelectorAll("[data-settings-panel]"),
     theme: document.querySelector("#settingTheme"),
     palette: document.querySelector("#settingPalette"),
+    paletteSwatches: document.querySelectorAll("#settingPaletteSwatches [data-palette]"),
     density: document.querySelector("#settingDensity"),
     fontScale: document.querySelector("#settingFontScale"),
     spotlight: document.querySelector("#settingSpotlight"),
@@ -75,9 +76,18 @@
     });
   }
 
+  function syncPaletteSwatches(activePalette) {
+    els.paletteSwatches?.forEach((btn) => {
+      const matched = btn.dataset.palette === activePalette;
+      btn.classList.toggle("active", matched);
+      btn.setAttribute("aria-checked", matched ? "true" : "false");
+    });
+  }
+
   function syncFormFromDraft() {
     els.theme.value = draft.appearance.theme;
     els.palette.value = draft.appearance.palette;
+    syncPaletteSwatches(draft.appearance.palette);
     els.density.value = draft.appearance.density;
     els.fontScale.value = String(draft.appearance.fontScale || 1);
     els.spotlight.checked = draft.appearance.spotlight !== false;
@@ -278,11 +288,26 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.settingsTab));
   });
 
+  function applyAndPersistAppearance() {
+    pullDraftFromForm();
+    syncPaletteSwatches(draft.appearance.palette);
+    settingsApi.applyAppearanceToDocument(draft.appearance);
+    const persisted = settingsApi.loadSettings();
+    persisted.appearance = { ...draft.appearance };
+    settingsApi.saveSettings(persisted);
+    runtime?.updateThemeButton?.();
+    if (els.dirtyNote) els.dirtyNote.textContent = "✓ 外观偏好已即时保存并生效。";
+  }
+
   [els.theme, els.palette, els.density, els.fontScale, els.spotlight].forEach((input) => {
-    input?.addEventListener("change", () => {
-      pullDraftFromForm();
-      settingsApi.applyAppearanceToDocument(draft.appearance);
-      markDirty();
+    input?.addEventListener("change", applyAndPersistAppearance);
+  });
+
+  els.paletteSwatches?.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextPalette = btn.dataset.palette || "cobalt";
+      if (els.palette) els.palette.value = nextPalette;
+      applyAndPersistAppearance();
     });
   });
 

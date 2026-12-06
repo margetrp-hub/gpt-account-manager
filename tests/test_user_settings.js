@@ -33,6 +33,12 @@ test("userSettings normalizes settings, syncs legacy keys, and formats pool payl
   assert.equal(reloaded.appearance.palette, "iris");
   assert.equal(reloaded.cfAccounts[0].accountId, "0123456789abcdef0123456789abcdef");
 
+  for (const paletteName of ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"]) {
+    const palSaved = userSettings.normalizeSettings({ appearance: { palette: paletteName } });
+    assert.equal(palSaved.appearance.palette, paletteName);
+  }
+  assert.equal(userSettings.normalizeSettings({ appearance: { palette: "unknown-x" } }).appearance.palette, "cobalt");
+
   userSettings.syncLegacyScopedSettings("ws_1", reloaded, mockStorage);
   assert.equal(JSON.parse(storeMap.get("ctgptm.tempSettings:ws_1")).base_url, "https://temp.example.com");
   assert.equal(JSON.parse(storeMap.get("ctgptm.cpaSettings:ws_1")).base_url, "http://127.0.0.1:8317");

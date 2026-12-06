@@ -53,6 +53,7 @@
     0 2px 8px rgba(15, 34, 66, 0.04);
   --lg-overlay: rgba(15, 23, 42, 0.28);
   --lg-table-head: rgba(240, 246, 255, 0.88);
+  --lg-card-bg: var(--lg-well-bg);
   --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-surface: rgba(255, 255, 255, 0.76);
   --ui-border: rgba(15, 28, 52, 0.10);
@@ -69,8 +70,8 @@
   --lg-faint: #7787a0;
   --lg-accent: var(--ui-accent, #38a3ff);
   --lg-accent-2: color-mix(in srgb, var(--ui-accent, #38a3ff) 78%, #1677f2);
-  --lg-on-accent: var(--ui-on-accent, #ffffff);
-  --lg-accent-soft: color-mix(in srgb, var(--ui-accent, #38a3ff) 18%, transparent);
+  --lg-on-accent: #ffffff;
+  --lg-accent-soft: color-mix(in srgb, var(--lg-accent) 18%, transparent);
   --lg-success: var(--ui-success, #34d399);
   --lg-warning: var(--ui-warning, #fbbf24);
   --lg-danger: var(--ui-danger, #ff6b7a);
@@ -86,16 +87,17 @@
   --lg-surface-bg:
     linear-gradient(130deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 56%),
     linear-gradient(155deg, rgba(22, 30, 48, 0.56), rgba(13, 18, 30, 0.44));
-  --lg-well-bg: rgba(20, 28, 46, 0.56);
-  --lg-field-bg: rgba(22, 30, 46, 0.86);
+  --lg-well-bg: rgba(20, 28, 46, 0.66);
+  --lg-card-bg: rgba(20, 28, 46, 0.66);
+  --lg-field-bg: rgba(22, 30, 46, 0.88);
   --lg-rim-border: rgba(255, 255, 255, 0.18);
-  --lg-hairline: rgba(255, 255, 255, 0.11);
-  --lg-pill-bg: rgba(255, 255, 255, 0.08);
+  --lg-hairline: rgba(255, 255, 255, 0.12);
+  --lg-pill-bg: rgba(255, 255, 255, 0.09);
   --lg-pill-hover: rgba(255, 255, 255, 0.16);
   --lg-pill-active-bg: linear-gradient(180deg, color-mix(in srgb, var(--lg-accent) 28%, transparent), color-mix(in srgb, var(--lg-accent) 16%, transparent));
   --lg-pill-active-text: #f8fbff;
-  --lg-cta-bg: linear-gradient(135deg, var(--lg-accent) 0%, var(--lg-accent-2) 100%);
-  --lg-cta-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 12px 26px -8px color-mix(in srgb, var(--lg-accent) 44%, transparent);
+  --lg-cta-bg: linear-gradient(135deg, color-mix(in srgb, var(--lg-accent) 80%, #0b1628) 0%, color-mix(in srgb, var(--lg-accent) 66%, #07101f) 100%);
+  --lg-cta-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 12px 26px -8px color-mix(in srgb, var(--lg-accent) 44%, transparent);
   --lg-glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     inset 1px 0 0 rgba(255, 255, 255, 0.12),
@@ -103,11 +105,20 @@
     0 24px 54px -18px rgba(0, 0, 0, 0.74),
     0 2px 10px rgba(0, 0, 0, 0.34);
   --lg-overlay: rgba(4, 7, 14, 0.68);
-  --lg-table-head: rgba(18, 26, 42, 0.88);
-  --ui-surface: rgba(18, 26, 42, 0.78);
+  --lg-table-head: rgba(18, 26, 42, 0.90);
+  --ui-surface: rgba(18, 26, 42, 0.80);
   --ui-border: rgba(255, 255, 255, 0.12);
   --ui-text: #f2f6fc;
   --ui-muted: #97a6bc;
+  --accent: var(--lg-accent);
+  --line: var(--lg-hairline);
+  --line-strong: var(--lg-rim-border);
+  --ink: var(--lg-text);
+  --text: var(--lg-text);
+  --muted: var(--lg-muted);
+  --surface: var(--lg-glass-bg);
+  --surface-solid: var(--lg-field-bg);
+  --surface-soft: var(--lg-well-bg);
 }
 
 body {
@@ -189,6 +200,9 @@ body::after {
 .accounts,
 .modal,
 .client-log-panel,
+.login-console,
+.refresh-console,
+.refresh-source-panel,
 .gam-engine-modal {
   border: 1px solid var(--lg-rim-border) !important;
   border-radius: var(--radius-panel) !important;
@@ -333,9 +347,27 @@ button:not(.primary):not(.button-primary):not(.module-tab):not(.gam-pill-btn):no
 .button-primary,
 .segmented button[aria-pressed="true"] {
   border-color: transparent !important;
-  background: var(--lg-cta-bg) !important;
-  color: var(--lg-on-accent) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lg-accent) 84%, #0b1628) 0%, color-mix(in srgb, var(--lg-accent) 70%, #07101f) 100%) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
   box-shadow: var(--lg-cta-shadow) !important;
+}
+
+.primary:hover:not(:disabled),
+.button-primary:hover:not(:disabled),
+.segmented button[aria-pressed="true"]:hover:not(:disabled) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lg-accent) 78%, #07101f) 0%, color-mix(in srgb, var(--lg-accent) 62%, #050b16) 100%) !important;
+  color: #ffffff !important;
+}
+
+html {
+  scrollbar-gutter: stable;
+  accent-color: var(--lg-accent);
+}
+
+::selection {
+  background: var(--lg-accent-soft);
+  color: var(--lg-text);
 }
 
 input,
@@ -346,7 +378,7 @@ textarea {
   background: var(--lg-field-bg) !important;
   color: var(--lg-text) !important;
   font-size: 13px !important;
-  transition: border-color 0.25s var(--lg-ease), box-shadow 0.25s var(--lg-ease) !important;
+  transition: border-color 0.2s var(--lg-ease), box-shadow 0.2s var(--lg-ease), background-color 0.2s var(--lg-ease) !important;
 }
 
 input::placeholder,
@@ -354,12 +386,31 @@ textarea::placeholder {
   color: var(--lg-faint) !important;
 }
 
-input:focus,
-select:focus,
-textarea:focus {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   border-color: var(--lg-accent) !important;
-  box-shadow: 0 0 0 4px var(--lg-accent-soft) !important;
+  box-shadow: 0 0 0 3px var(--lg-accent-soft) !important;
   outline: none !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--lg-accent) !important;
+  outline-offset: 2px !important;
+}
+
+input:user-invalid,
+textarea:user-invalid {
+  border-color: color-mix(in srgb, var(--lg-danger) 75%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-danger) 14%, transparent) !important;
+}
+
+button:active:not(:disabled),
+a.gam-pill-btn:active {
+  transform: scale(0.985) !important;
+  transition-duration: 90ms !important;
 }
 
 .workspace {
@@ -1021,9 +1072,25 @@ code {
   gap: 12px;
 }
 
+.gam-settings-grid > *,
+.gam-settings-field,
+.form-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .gam-settings-field {
   display: grid;
   gap: 5px;
+}
+
+.gam-settings-field > select,
+.gam-settings-field > input,
+.form-field > select,
+.form-field > input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .gam-settings-field > span {
@@ -1140,6 +1207,12 @@ code {
     padding: 12px;
   }
 
+  .gam-settings-nav > small {
+    flex: 1 0 100%;
+    width: 100%;
+    padding-bottom: 4px !important;
+  }
+
   .gam-settings-content {
     padding: 16px 14px 0;
   }
@@ -1156,6 +1229,550 @@ code {
   }
 }
 
+/* ================================================================
+ * Product-Level UI Craft & Interactive Enhancements (v2.5)
+ * ================================================================ */
+
+.module-tab-icon,
+.gam-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.module-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gam-settings-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Settings Palette Visual Swatches & Live Preview */
+.gam-palette-swatches-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.gam-swatch-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lg-muted);
+}
+
+.gam-palette-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gam-palette-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: var(--radius-control) !important;
+  border: 1px solid var(--lg-hairline) !important;
+  background: var(--lg-pill-bg) !important;
+  color: var(--lg-text) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  transition: border-color 0.16s var(--lg-ease), box-shadow 0.16s var(--lg-ease), transform 0.16s var(--lg-ease) !important;
+}
+
+.gam-palette-chip i {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--swatch-color, var(--lg-accent));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.18);
+  flex: 0 0 auto;
+}
+
+.gam-palette-chip:hover {
+  border-color: color-mix(in srgb, var(--lg-accent) 45%, transparent) !important;
+  transform: translateY(-1px);
+}
+
+.gam-palette-chip.active,
+.gam-palette-chip[aria-checked="true"] {
+  border-color: var(--lg-accent) !important;
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lg-accent) 18%, transparent);
+}
+
+.gam-preview-sandbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-field);
+  border: 1px dashed var(--lg-hairline);
+  background: var(--lg-well-bg);
+}
+
+/* Checkboxes & Native Select Controls (Prevent Overflow + High Contrast) */
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--lg-accent);
+  border: 1.5px solid color-mix(in srgb, var(--lg-text) 38%, transparent) !important;
+  background: var(--lg-field-bg) !important;
+  border-radius: 4px !important;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+select {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  padding-right: 26px !important;
+}
+
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] select option,
+:root.ui-theme[data-ui-mode="dark"] select,
+:root.ui-theme[data-ui-mode="dark"] select option {
+  background-color: #161e2e !important;
+  color: #f2f6fc !important;
+}
+
+@supports (appearance: base-select) {
+  select:not([multiple]) {
+    appearance: base-select;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 10px !important;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  select:not([multiple])::picker-icon {
+    color: var(--lg-muted);
+    flex: 0 0 auto;
+    transition: transform 0.2s var(--lg-ease);
+  }
+
+  select:not([multiple]):open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  ::picker(select) {
+    appearance: base-select;
+    border: 1px solid var(--lg-rim-border);
+    border-radius: var(--radius-field);
+    background: var(--lg-field-bg);
+    color: var(--lg-text);
+    box-shadow: var(--lg-glass-shadow);
+    padding: 4px;
+    margin-top: 4px;
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+
+  :root[data-theme="dark"] ::picker(select),
+  :root.ui-theme[data-ui-mode="dark"] ::picker(select) {
+    background: #161e2e;
+    color: #f2f6fc;
+  }
+
+  ::picker(select) option {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--lg-text);
+  }
+
+  ::picker(select) option:checked {
+    background: var(--lg-accent-soft);
+    color: var(--lg-accent);
+    font-weight: 700;
+  }
+}
+
+/* Inbox Top Search Grid: No Truncated Dropdowns */
+.search-strip {
+  padding: 8px 12px !important;
+}
+
+.search-grid {
+  display: grid !important;
+  grid-template-columns: minmax(170px, 1.45fr) minmax(144px, auto) minmax(134px, auto) minmax(112px, auto) auto !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.search-grid input,
+.search-grid select,
+.search-grid .sync {
+  height: 34px !important;
+  min-height: 34px !important;
+  font-size: 12.5px !important;
+}
+
+.search-grid .sync {
+  padding: 0 14px !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 980px) {
+  .search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .search-grid input:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .search-grid .sync {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Mailbox Workspace Rows: High-Readability Two-Line Layout */
+.mailbox-row {
+  padding: 9px 10px !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  border-radius: var(--radius-field) !important;
+  background: var(--lg-well-bg) !important;
+  border: 1px solid var(--lg-hairline) !important;
+}
+
+.mailbox-row:hover {
+  border-color: color-mix(in srgb, var(--lg-accent) 42%, transparent) !important;
+  background: var(--lg-field-bg) !important;
+}
+
+.mailbox-row.active {
+  border-color: var(--lg-accent) !important;
+  background: color-mix(in srgb, var(--lg-accent) 10%, var(--lg-field-bg)) !important;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--lg-accent) 32%, transparent) !important;
+}
+
+.mailbox-check {
+  margin-top: 3px !important;
+  flex: 0 0 auto;
+}
+
+.mailbox-row-main {
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+}
+
+.mailbox-row-main strong {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: var(--lg-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.mailbox-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mailbox-meta em {
+  max-width: 112px !important;
+  padding: 1px 7px !important;
+  border-radius: 999px !important;
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+  font-size: 10.5px !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+}
+
+.mailbox-meta i {
+  max-width: 128px !important;
+  color: var(--lg-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Inbox Pager Toolbar & Empty States */
+.mail-list-panel .pager-tools select,
+.mail-list-panel .pager-tools button,
+.mail-list-panel #queryInput {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace {
+  align-items: stretch !important;
+}
+
+.empty {
+  border: 1px dashed var(--lg-hairline);
+  border-radius: var(--radius-well);
+  background: color-mix(in srgb, var(--lg-well-bg) 55%, transparent);
+  padding: 28px 18px !important;
+}
+
+/* Global Tables: Sticky Header & Tabular Numbers */
+.table-wrap,
+.ui-table-scroll {
+  overflow: auto;
+  border-radius: var(--radius-well);
+  border: 1px solid var(--lg-hairline);
+}
+
+.table-wrap table,
+.ui-table-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-wrap thead th,
+.ui-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--lg-table-head) !important;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--lg-hairline);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap td,
+.ui-table-scroll td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Topbar Quick Command Trigger & Modal Palette */
+.gam-cmd-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px !important;
+  border-radius: var(--radius-control) !important;
+  border: 1px solid var(--lg-hairline) !important;
+  background: var(--lg-pill-bg) !important;
+  color: var(--lg-text) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gam-cmd-trigger:hover {
+  background: var(--lg-pill-hover) !important;
+  border-color: color-mix(in srgb, var(--lg-accent) 40%, transparent) !important;
+}
+
+.gam-cmd-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-well-bg);
+  color: var(--lg-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.gam-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) 16px 24px;
+  background: var(--lg-overlay);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+
+.gam-cmd-backdrop[hidden] {
+  display: none;
+}
+
+.gam-cmd-modal {
+  width: min(560px, 100%);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--lg-rim-border);
+  background: var(--lg-glass-bg);
+  box-shadow: var(--lg-glass-shadow), 0 24px 56px -16px rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(26px) saturate(1.4);
+  overflow: hidden;
+  display: grid;
+}
+
+.gam-cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--lg-hairline);
+}
+
+.gam-cmd-head svg {
+  color: var(--lg-muted);
+  flex: 0 0 auto;
+}
+
+.gam-cmd-input {
+  width: 100%;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--lg-text) !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  padding: 4px 0 !important;
+}
+
+.gam-cmd-input:focus-visible {
+  box-shadow: none !important;
+}
+
+.gam-cmd-list {
+  max-height: min(52vh, 380px);
+  overflow: auto;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.gam-cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-field) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--lg-text) !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gam-cmd-item:hover,
+.gam-cmd-item.is-active {
+  background: var(--lg-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--lg-accent) 32%, transparent) !important;
+}
+
+.gam-cmd-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gam-cmd-item-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gam-cmd-item-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lg-text);
+}
+
+.gam-cmd-item-text span {
+  font-size: 11.5px;
+  color: var(--lg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gam-cmd-group {
+  font-size: 11px;
+  color: var(--lg-muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-well-bg);
+  flex: 0 0 auto;
+}
+
+.gam-cmd-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--lg-hairline);
+  background: var(--lg-well-bg);
+  color: var(--lg-muted);
+  font-size: 11.5px;
+}
+
+.gam-cmd-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--lg-muted);
+  font-size: 13px;
+}
+
+/* Top-Layer & Modal Entry Animations (@starting-style) */
+.gam-engine-backdrop,
+.gam-pool-backdrop,
+.gam-cmd-backdrop,
+.modal-backdrop {
+  transition: opacity 0.2s var(--lg-ease), display 0.2s allow-discrete;
+}
+
+.gam-engine-backdrop[hidden],
+.gam-pool-backdrop[hidden],
+.gam-cmd-backdrop[hidden],
+.modal-backdrop[hidden] {
+  opacity: 0;
+}
+
+.gam-engine-modal,
+.gam-pool-modal,
+.gam-cmd-modal,
+.modal-card {
+  transition: transform 0.22s var(--lg-ease), opacity 0.2s var(--lg-ease);
+}
+
+@starting-style {
+  .gam-engine-backdrop:not([hidden]),
+  .gam-pool-backdrop:not([hidden]),
+  .gam-cmd-backdrop:not([hidden]),
+  .modal-backdrop:not([hidden]) {
+    opacity: 0;
+  }
+
+  .gam-engine-backdrop:not([hidden]) .gam-engine-modal,
+  .gam-pool-backdrop:not([hidden]) .gam-pool-modal,
+  .gam-cmd-backdrop:not([hidden]) .gam-cmd-modal,
+  .modal-backdrop:not([hidden]) .modal-card {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel::after,
   .card::after,
@@ -1164,4 +1781,437 @@ code {
   .gam-settings-card::after {
     display: none;
   }
+
+  .gam-engine-backdrop,
+  .gam-pool-backdrop,
+  .gam-cmd-backdrop,
+  .modal-backdrop,
+  .gam-engine-modal,
+  .gam-pool-modal,
+  .gam-cmd-modal,
+  .modal-card,
+  .gam-palette-chip,
+  button,
+  a {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ================================================================
+ * QA Pass #2 Fixes: Dark Mode Parity, Overflow & Contrast Alignment
+ * ================================================================ */
+
+/* Inbox Workspace Width, Tools Grid, Pager Actions & Palette Accent Sync */
+@media (min-width: 1120px) {
+  body[data-app-current="inbox"] .workspace {
+    grid-template-columns: 312px minmax(0, 1fr) !important;
+  }
+}
+
+.mailbox-row .icon.danger {
+  width: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  flex: 0 0 auto;
+}
+
+.secondary-actions,
+.refresh-source-panel .secondary-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.secondary-actions > button,
+.secondary-actions > label,
+.refresh-source-panel .secondary-actions > button {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.mail-list-panel .pager-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+.mail-list-panel .pager-tools .ghost.danger,
+#deleteSelectedMailsBtn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  padding: 0 12px !important;
+}
+
+.mailbox-source-filter button {
+  background: var(--lg-well-bg) !important;
+  color: var(--lg-muted) !important;
+  border: 1px solid var(--lg-hairline) !important;
+}
+
+.mailbox-source-filter button.active {
+  border-color: color-mix(in srgb, var(--lg-accent) 44%, transparent) !important;
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+}
+
+.mailbox-source-filter strong {
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+}
+
+.mailbox-head-counts strong,
+.mailbox-counts strong,
+#mailboxControlsToggleText,
+.language-switch span.is-active {
+  color: var(--lg-accent) !important;
+}
+
+.mailbox-controls-toggle,
+.inline-file-button,
+.mailbox-counts span,
+#enqueueSelectedRefreshBtn {
+  background: var(--lg-well-bg) !important;
+  color: var(--lg-text) !important;
+  border-color: var(--lg-hairline) !important;
+}
+
+.mailbox-controls-toggle-copy strong {
+  color: var(--lg-text) !important;
+}
+
+@media (max-width: 980px) {
+  .workspace,
+  .sidebar,
+  .mailbox-panel {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .mailbox-controls {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .gam-cmd-kbd {
+    display: none;
+  }
+}
+
+/* Accounts Page (/accounts.html): Compact 6-Card Strip & Dark Mode Surface */
+.account-stats-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+@media (max-width: 1080px) {
+  .account-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .account-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+.account-stat {
+  min-height: 58px !important;
+  padding: 8px 12px !important;
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+}
+
+.account-stat span {
+  color: var(--lg-muted) !important;
+}
+
+.account-stat strong {
+  color: var(--lg-text) !important;
+  font-size: 20px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-stat.premium {
+  border-color: color-mix(in srgb, var(--lg-accent) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--lg-accent) 10%, var(--lg-well-bg)) !important;
+}
+
+.account-stat.promo {
+  border-color: color-mix(in srgb, var(--lg-success) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--lg-success) 10%, var(--lg-well-bg)) !important;
+}
+
+.account-stat.danger {
+  border-color: color-mix(in srgb, var(--lg-danger) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--lg-danger) 10%, var(--lg-well-bg)) !important;
+}
+
+.account-stat.warning {
+  border-color: color-mix(in srgb, var(--lg-warning) 34%, transparent) !important;
+  background: color-mix(in srgb, var(--lg-warning) 10%, var(--lg-well-bg)) !important;
+}
+
+.account-risk-note,
+.account-import-panel,
+.account-online-panel {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.account-risk-note strong {
+  color: var(--lg-text) !important;
+}
+
+/* Mailboxes Page (/mailboxes.html): Dark Mode Contrast & Non-Clipped Table Actions */
+.mailbox-manager-stats span,
+.mailbox-select-all,
+.mailbox-table-wrap {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.mailbox-manager-stats strong {
+  color: var(--lg-text) !important;
+}
+
+.mailbox-manager-table {
+  min-width: 820px !important;
+}
+
+.mailbox-col-email {
+  width: 210px !important;
+}
+
+.mailbox-col-password {
+  width: 115px !important;
+}
+
+.mailbox-col-group {
+  width: 105px !important;
+}
+
+.mailbox-col-token {
+  width: 150px !important;
+}
+
+.mailbox-col-kind {
+  width: 105px !important;
+}
+
+.mailbox-col-actions {
+  width: 116px !important;
+}
+
+.mailbox-manager-table td,
+.mailbox-email,
+.mailbox-secret {
+  color: var(--lg-text) !important;
+}
+
+.mailbox-secret.masked,
+.mailbox-secret.optional {
+  color: var(--lg-muted) !important;
+}
+
+.mailbox-manager-table tr.has-mail-error td {
+  background: color-mix(in srgb, var(--lg-danger) 12%, var(--lg-well-bg)) !important;
+}
+
+.mailbox-side-note {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.mailbox-side-note strong {
+  color: var(--lg-text) !important;
+}
+
+.mailbox-side-note span,
+.mailbox-side-note em {
+  color: var(--lg-muted) !important;
+}
+
+/* Dashboard Page (/dashboard.html): Top 8 Insight & KPI Cards Dark Mode Parity */
+.dashboard-risk-card,
+.dashboard-insight-card,
+.dashboard-kpi,
+.dashboard-mini-grid > * {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.dashboard-risk-card span,
+.dashboard-risk-card em,
+.dashboard-insight-card span,
+.dashboard-insight-card em,
+.dashboard-kpi span,
+.dashboard-kpi em,
+.dashboard-mini-grid span {
+  color: var(--lg-muted) !important;
+}
+
+.dashboard-risk-card strong,
+.dashboard-insight-card strong,
+.dashboard-kpi strong {
+  color: var(--lg-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-risk-card.high strong,
+.dashboard-kpi.danger strong {
+  color: var(--lg-danger) !important;
+}
+
+.dashboard-risk-card.warning strong,
+.dashboard-kpi.warning strong {
+  color: var(--lg-warning) !important;
+}
+
+.dashboard-risk-card.attention strong {
+  color: var(--lg-accent) !important;
+}
+
+.dashboard-risk-card.normal strong,
+.dashboard-kpi.ok strong {
+  color: var(--lg-success) !important;
+}
+
+/* CF Pool Page (/cf.html): Card Surface Token Fix */
+.cf-stat-card,
+.cf-account-card,
+.cf-provision-card {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.cf-stat-card span {
+  color: var(--lg-muted) !important;
+}
+
+.cf-stat-card strong {
+  color: var(--lg-text) !important;
+}
+
+/* Warehouse Page (/warehouse.html): Dark Mode Card & Action Fix */
+.advanced-panel,
+.proxy-row,
+.auto-row,
+.repair-card,
+.manual-import,
+.manual-file.is-button,
+.plan-badge {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.plan-badge.is-premium {
+  border-color: color-mix(in srgb, var(--lg-warning) 38%, transparent) !important;
+  background: color-mix(in srgb, var(--lg-warning) 14%, var(--lg-well-bg)) !important;
+  color: var(--lg-warning) !important;
+}
+
+.plan-badge.is-free {
+  border-color: color-mix(in srgb, var(--lg-accent) 34%, transparent) !important;
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+}
+
+/* Refresh Page (/refresh.html): Console Terminal Header & Controls Parity */
+.refresh-log-panel h2 {
+  color: #f8fafc !important;
+}
+
+.refresh-log-panel .section-head p {
+  color: #94a3b8 !important;
+}
+
+.refresh-log-panel .ghost {
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  background: rgba(30, 41, 59, 0.82) !important;
+  color: #e2e8f0 !important;
+}
+
+.refresh-concurrency-control {
+  color: var(--lg-muted) !important;
+}
+
+.phone-mode-tabs {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+}
+
+.phone-mode-tabs span {
+  color: var(--lg-muted) !important;
+}
+
+.refresh-filter-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.refresh-filter-grid > input:first-child {
+  grid-column: 1 / -1;
+}
+
+.refresh-config-block,
+.phone-flow-section,
+.phone-batch-import,
+.phone-pool-empty,
+.login-stats span,
+.login-stats button,
+.login-table-wrap,
+.login-table,
+.refresh-source-row,
+.protocol-mode-pill,
+.phone-pool-filters button {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+  color: var(--lg-text) !important;
+}
+
+.refresh-config-block summary,
+.refresh-config-block summary strong,
+.phone-section-heading strong,
+.login-stats strong,
+.empty-cell {
+  color: var(--lg-text) !important;
+}
+
+.refresh-config-block summary em,
+.proxy-format-note,
+.phone-binding-note,
+.phone-pool-empty,
+.empty-cell {
+  color: var(--lg-muted) !important;
+}
+
+.login-stats button:hover,
+.login-stats button.active,
+.phone-pool-filters button.is-active {
+  border-color: color-mix(in srgb, var(--lg-accent) 44%, transparent) !important;
+  background: var(--lg-accent-soft) !important;
+  color: var(--lg-accent) !important;
+}
+
+/* Converter Page (/converter.html): Segmented Control Contrast */
+.segmented {
+  background: var(--lg-well-bg) !important;
+  border-color: var(--lg-hairline) !important;
+}
+
+.toolbar .segmented button[aria-pressed="false"] {
+  background: transparent !important;
+  color: var(--lg-text) !important;
+  border-color: transparent !important;
 }

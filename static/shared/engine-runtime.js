@@ -499,7 +499,7 @@
   function notifyLocalEngineRequired(message) {
     const toast = document.querySelector("#toast");
     if (toast) {
-      toast.textContent = message || "该操作需要本机便携引擎支持，点击右上角切换或下载免安装便携版。";
+      toast.textContent = message || "该操作需要本地部署（或连接本地服务），点击右上角切换或下载免安装便携版。";
       toast.classList.add("show");
       clearTimeout(toast._gamTimer);
       toast._gamTimer = setTimeout(() => toast.classList.remove("show"), 4500);
@@ -749,6 +749,20 @@
       nav.dataset.gamTopLinksLoaded = "1";
     }
 
+    if (!document.querySelector("#gamCommandBtn")) {
+      const cmdBtn = document.createElement("button");
+      cmdBtn.type = "button";
+      cmdBtn.id = "gamCommandBtn";
+      cmdBtn.className = "gam-cmd-trigger";
+      cmdBtn.setAttribute("aria-label", "打开快捷命令面板 (Ctrl+K)");
+      const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+      cmdBtn.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>命令</span><kbd class="gam-cmd-kbd">${isMac ? "⌘K" : "Ctrl K"}</kbd>`;
+      cmdBtn.addEventListener("click", () => {
+        window.GAM?.ux?.openCommandPalette?.();
+      });
+      nav.insertBefore(cmdBtn, beforeNode);
+    }
+
     if (!document.querySelector("#gamEngineToggleBtn")) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -798,6 +812,7 @@
     setLocalEngineUrl,
     probeLocalEngine,
     toggleTheme,
+    updateThemeButton,
     getPublicConfig: () => ({ ...publicConfig }),
   };
 
