@@ -10,7 +10,7 @@
 - **Token 辅助脚本**：`openai_sentinel_token.cjs`
 - **前端界面与静态资源**：`static/`（9 个功能页面与 `static/shared/`、`static/vendor/`）
 - **可选 Workers 兼容目录**：`worker/`、`wrangler.jsonc`
-- **构建与验证脚本**：`scripts/build_pages.py`、`scripts/build_portable.py`、`scripts/ci-container-smoke.sh`
+- **构建与验证脚本**：`scripts/build_portable.py`、`scripts/ci-container-smoke.sh`
 - **启动与容器配置**：`start.bat`、`start.sh`、`Dockerfile`、`docker-compose.yml`
 - **说明与包元数据**：`.env.example`、`.gitignore`、`README.md`、`DEPLOY.md`、`SECURITY.md`、`CHANGELOG.md`、`OPEN_SOURCE_CHECKLIST.md`、`docs/`、`package.json`、`package-lock.json`、`pyproject.toml`、`requirements.txt`
 
@@ -19,7 +19,7 @@
 ## 2. 禁止提交的目录与产物
 
 - 运行数据与缓存：`data/`（仅保留 `data/.keep`）、`.cache/`（仅保留 `.cache/.keep`）
-- 构建与验证临时产物：`dist-pages/`、`dist-portable/`、`build/`、`.playwright-cli/`
+- 构建与验证临时产物：`dist-portable/`、`build/`、`.playwright-cli/`
 - 本地依赖与环境：`.ssh/`、`node_modules/`、`output/`、`release/`、`extensions/`
 - 杂项与敏感文件：`__pycache__/`、`*.zip`、`*.log`、真实 `.env` 文件
 
@@ -42,6 +42,5 @@ rg -n "refresh_token|access_token|id_token|Bearer |rt_|eyJ|password" .
 ```bash
 python -m unittest discover -s tests -v
 node --test tests/test_*.js tests/test_*.mjs
-python scripts/build_pages.py
 python -m compileall -q .
 ```

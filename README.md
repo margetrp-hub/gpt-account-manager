@@ -2,7 +2,7 @@
 
 面向个人使用的 GPT 账号与取码邮箱自托管工作台：集多通道收信查码、Cloudflare 邮箱池配置、订阅权益与优惠资格核验、OAuth 凭证刷新测活、CPA 仓管及 12 格式 Session 互转于一体，支持 **本地部署** 与 **服务器部署（云端自建）** 两种运行形式。
 
-> [项目主页（GitHub Pages）](https://margetrp-hub.github.io/gpt-account-manager/) · [Windows 便携版下载（Releases）](https://github.com/margetrp-hub/gpt-account-manager/releases/latest) · [部署与运行说明](DEPLOY.md) · [客户端接口说明](docs/API.md) · [安全说明](SECURITY.md) · [更新记录](CHANGELOG.md) · 交流 QQ 群 `260789529`
+> [在线演示（mail.yhoo.lol）](https://mail.yhoo.lol) · [Windows 便携版下载（Releases）](https://github.com/margetrp-hub/gpt-account-manager/releases/latest) · [部署与运行说明](DEPLOY.md) · [客户端接口说明](docs/API.md) · [安全说明](SECURITY.md) · [更新记录](CHANGELOG.md) · 交流 QQ 群 `260789529`
 
 ---
 

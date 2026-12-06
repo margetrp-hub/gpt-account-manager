@@ -157,10 +157,7 @@ mail.example.com {
 
 ---
 
-## 6. GitHub Pages 与开发验证
-
-- **GitHub Pages**：推送 `main` 后自动触发 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) 调用 [`scripts/build_pages.py`](scripts/build_pages.py) 构建纯静态展示页；本地预构建可执行 `python scripts/build_pages.py`（输出位于已被忽略的 `dist-pages/`）。
-- **回归测试命令**：
+## 6. 开发与回归验证
 
 ```bash
 python -m unittest discover -s tests -v
