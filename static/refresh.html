@@ -120,7 +120,7 @@
                 </label>
                 <div class="proxy-input-wrap">
                   <input id="proxyUrl" placeholder="http://user:pass@host:port &#x6216; socks5://user:pass@host:port">
-                  <div class="proxy-format-note">VPS &#x90E8;&#x7F72;&#x65F6;&#x4E0D;&#x8981;&#x586B;&#x81EA;&#x5DF1;&#x7535;&#x8111;&#x7684; 127.0.0.1&#xFF1B;&#x8FD9;&#x91CC;&#x8981;&#x586B; VPS &#x80FD;&#x8FDE;&#x5230;&#x7684;&#x4EE3;&#x7406;&#x5730;&#x5740;&#x3002;</div>
+                  <div class="proxy-format-note">本地部署可用 127.0.0.1；服务器部署请填服务器可达代理（http/https/socks5）。</div>
                 </div>
                 <input id="taskMode" type="hidden" value="login">
                 <input id="loginStrategy" type="hidden" value="protocol">
@@ -172,16 +172,15 @@
               </summary>
               <div class="refresh-config-body">
                 <div class="credential-hint-bar">
-                  <strong>先自动匹配订阅管理页已有取码资料。</strong>
-                  <span>这里可以快捷导入 Outlook、临时邮箱和其他邮箱资料，导入后会自动同步到账户池并可直接接码。</span>
+                  <strong>自动匹配已有邮箱资料，缺失时可在此快捷导入。</strong>
                   <div class="credential-hint-actions">
                     <button id="openPickupImportModal" type="button">快捷导入邮箱</button>
                     <a href="/mailboxes.html">邮箱管理</a>
                   </div>
                 </div>
                 <div class="pickup-import-panel pickup-import-summary">
-                  <span>支持自动识别、Outlook、临时邮箱 JWT，以及 163 / QQ / iCloud / Gmail / IMAP / POP3 / API 类邮箱。</span>
-                  <button id="openPickupImportModalInline" type="button">打开导入弹窗</button>
+                  <span>支持 Outlook、临时邮箱 JWT、IMAP/POP3 与外部 API。</span>
+                  <button id="openPickupImportModalInline" type="button">导入弹窗</button>
                 </div>
                 <div class="refresh-options temp-sync-options">
                   <label class="toggle">

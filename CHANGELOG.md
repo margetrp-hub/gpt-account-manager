@@ -6,9 +6,11 @@
   - 支持在本地安全保存、批量导入与验证多个 Cloudflare Scoped API Token（随设置中心 PBKDF2 + AES-256-GCM 加密备份）。
   - 集中查看每个账号下的 Workers 脚本、`workers.dev` / 自定义域与 Zone 域名列表；支持在线查看与编辑 Worker 纯文本环境变量（保留既有 Secrets）及增删改域名 DNS 记录。
   - 双引擎新增 `worker/cf.mjs` 与 `server.py` `cf_fleet_action`（仅允许调用 `https://api.cloudflare.com/client/v4`，严格防路径注入）。
-- **新增账号权益深度检测 + Plus 折扣 / 0 元试用资格检测**：
-  - `server.py` 新增 `extract_account_entitlements` 与 `evaluate_plus_promo_eligibility`，支持解析 FREE / PLUS / PRO / TEAM / GO / BUSINESS / ENTERPRISE 套餐、到期/续费状态、多工作区数量及核心功能标签 `features`。
-  - 结合 `accounts/check`、`subscriptions` 与 `promotions` 实测数据与历史订阅状态，分层识别 `0元试用可用`、`Plus折扣可用`、`疑似可试(无付费史)`、`已是付费套餐` 与 `暂不符合`，同步升级 `/accounts.html` 统计卡、筛选器与列表展示。
+- **回归本地部署 / 服务器部署双状态**：
+  - `server.py` 新增 `detect_deploy_mode()`（通过 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=auto|local|server` 或监听地址/运行态自动识别），在 `/healthz`、`/public-config` 暴露 `deploy_mode`，前端顶栏与 `/settings.html` 同步显示当前为「本地部署」或「服务器部署」。
+  - `scripts/build_pages.py` 移除 GitHub Pages 静态 `converter.html` 输出，并清理配置与文档中不相关的顶部展示预设与推广文案。
+- **对齐真实生产接口的账号权益与促销资格检测**：
+  - 对齐 `reg-factory` 生产实现，基于 `/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`（`plus-1-month-free`、`team-1-month-free`）与 `/backend-api/wham/usage` 解析套餐、到期/续费/赠送标记（`is_gratis`）、工作区与核心功能 `features`，严格区分 `Plus 0元试用`、`Plus折扣可用`、`Team 0元试用`、`已是付费套餐` 与 `无可用活动`，并展示 `coupon_checks` 实测证据；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
 - **完善 401 刷新/上传后测活闭环**：
   - `cpa_client.repair_401`、`refresh_lifecycle` 与 `worker/cpa.mjs` `/client-api/cpa/replace-auth` 上传后自动回查并探测真实可用性（200 存活 / 401 仍失效 / 403 风控）；`refresh_lifecycle_service.py` 明确标出 `post_refresh_401` 与 `verified_alive` 汇总。
   - 双引擎新增 `POST /client-api/accounts/probe-tokens`，`/refresh.html` 新增「刷新成功后自动测活」勾选框与「刷新后测活」一键批量复测按钮，`/warehouse.html` 同步展示测活存活徽章。
@@ -35,17 +37,17 @@
 
 ## 2.1.0
 
-- **L1 Cloudflare Workers 一键免费云端引擎**：新增 `wrangler.jsonc` 与 `worker/` 无状态路由，支持 `Deploy to Cloudflare` 一键免费部署；群友所有账号、邮件缓存与统计数据全部保存在浏览器 `IndexedDB`（`gam_local_mail_v1`）与 `localStorage`，零服务端存库；支持环境变量配置顶部引流位（`GROUP_URL`、`DOCS_URL`、`RELAY_URL`、`STORE_URL`、`PUBLIC_POOL_URL`）与可关闭公告条（`ANNOUNCEMENT`）。
+- **L1 Cloudflare Workers 云端引擎**：新增 `wrangler.jsonc` 与 `worker/` 无状态路由，支持 `Deploy to Cloudflare` 部署；用户账号、邮件缓存与统计数据全部保存在浏览器 `IndexedDB`（`gam_local_mail_v1`）与 `localStorage`，零服务端存库；支持环境变量配置顶部自定义链接（`GROUP_URL`、`DOCS_URL` 等）与可关闭公告条（`ANNOUNCEMENT`）。
 - **L2 本机免安装便携引擎与无缝双引擎切换**：`server.py` 新增 PyInstaller 打包兼容、`--port` / `--open` / `--no-browser` 端口顺延与自动打开浏览器、`Access-Control-Allow-Private-Network: true` 安全 CORS 预检；新增 `scripts/build_portable.py` 与 Release 工作流自动构建 `gpt-account-manager-win-x64.zip`。
 - **复用 reg/next 取信与智能提取能力**：新增 `icloud-api`（分享链接/API 取信）与 `external-api`（占位符与结构化 JSON 优先取码）两种无状态邮箱模式；CFMail `temp` 优先请求 `/api/parsed_mails` 并在 `404` 时回退 `/api/mails`；新增防 CSS 伪码拦截及 `ABCD-1234` 短横线验证码识别，补充 Gmail/QQ/163 应用专用密码指引。
 - **Glacier Liquid Glass 2.2 双主题 UI**：升级 `static/forge-theme.css`、静态展示主页与全站顶栏，提供浅色冰川 / 深色午夜极光一键切换、双引擎切换弹层及云端/本机无缝切换引导（`requires_local_engine`）。
 
 ## 2.0.0
 
-- **个人向轻量化重构**：移除全部站长/多租户运营后台，包括 `/admin.html`、`/login.html`、`/health.html`、`/recover.html`、`/cdk.html`、`/api.html`、`/plugins.html`、`/admin-api/*`、`/api/*`、`/auth/*`、公共池推送、宿主机 `upgrade-agent`、`deploy/` 站长运维脚本及首页“用户数”统计徽章。
+- **个人向轻量化重构**：移除全部管理后台与多租户运维模块，包括 `/admin.html`、`/login.html`、`/health.html`、`/recover.html`、`/cdk.html`、`/api.html`、`/plugins.html`、`/admin-api/*`、`/api/*`、`/auth/*`、公共池推送、宿主机 `upgrade-agent`、`deploy/` 运维脚本及首页统计徽章。
 - **保留全部 7 个个人核心工具并扁平化主导航**：收件箱（`/`）、邮箱管理（`/mailboxes.html`）、订阅管理（`/accounts.html`）、CPA 仓管（`/warehouse.html`）、凭证刷新（`/refresh.html`）、Session 转换（`/converter.html`）与风险仪表盘（`/dashboard.html`）。
 - **零配置本机与 Docker 启动**：移除必填 `MAIL_PICKUP_ADMIN_TOKEN`，新增 `start.bat`、`start.sh` 与免 `.env` 的 `docker-compose.yml`，健康检查收敛为无鉴权 `GET /healthz`。
-- **免费 GitHub Pages 静态发布**：新增 `scripts/build_pages.py` 与 `.github/workflows/pages.yml`，将个人版主页与纯前端离线 `converter.html` 自动部署到 GitHub Pages。
+- **GitHub Pages 静态主页发布**：新增 `scripts/build_pages.py` 与 `.github/workflows/pages.yml`，自动构建静态项目主页并部署到 GitHub Pages。
 - 原多租户运营版已归档至 Git tag `legacy/v1.3.6`。
 
 ## 1.3.6
@@ -282,14 +284,14 @@
 - 增加 Dockerfile、docker-compose.yml 和 Docker 部署说明，开源部署可以直接构建容器。
 - 增加旧 systemd 部署迁移到 Docker 的脚本，保留原 data 和环境变量，健康检查失败时回滚旧服务。
 - Docker Compose 增加显式 DNS；容器健康检查改为 `/network-health`，更早发现凭证刷新所需域名解析失败。
-- 顶部商城/中转站/公益站入口改为运行时配置：开源默认隐藏，自用 `.env` 填 URL 后显示。
+- 顶部自定义外链入口改为运行时配置：默认隐藏，通过环境变量填写 URL 后显示。
 - 自检页增加“同步升级”入口，配合宿主机 upgrade agent 可点击请求 `git pull + docker compose` 重建重启。
 - 刷新页上方配置区改为可展开/收起的小段，压缩代理、CPA、取码邮箱和长效手机池占用空间。
 - 刷新页增加“清理确定失败”动作，可把封禁/不存在/地区不支持的账号从 CPA、工作区邮箱池和刷新队列一起移除。
 - 新增长效手机接码池，支持手机号 + API URL、本地绑定账号、手动轮询验证码并记录状态。
 - 开源版临时邮箱 Worker 默认值改成空配置和示例占位，避免把个人部署域名写进公开仓库。
 - README 改为中文主体，删除中英文重复介绍。
-- 去掉页面顶部的商城、中转站、公益站展示外链，开源版默认只保留 GitHub 入口。
+- 去掉页面顶部非默认自定义展示外链，默认只保留 GitHub 入口。
 - CPA 仓管巡检增加深度诊断：RT 失效、会话失效、封禁/停用、风控/地区受限、额度耗尽、非 OpenAI 凭证、探测失败等。
 - 增加普通用户工作区隔离：服务端辅助数据按 `X-Workspace-Id` 写入 `data/workspaces/<workspace-id>/`。
 - 修复中文文案乱码残留，并加入本地存储旧乱码值的前端修复。

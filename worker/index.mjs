@@ -71,10 +71,8 @@ function jsonResponse(payload, status = 200) {
 function buildTopLinks(env = {}) {
   const candidates = [
     [coerceText(env.GROUP_LABEL) || "交流群", env.GROUP_URL],
-    [coerceText(env.DOCS_LABEL) || "使用教程", env.DOCS_URL],
-    [coerceText(env.RELAY_LABEL) || "中转站", env.RELAY_URL],
-    [coerceText(env.STORE_LABEL) || "商城", env.STORE_URL],
-    [coerceText(env.PUBLIC_POOL_LABEL) || "公益站", env.PUBLIC_POOL_URL],
+    [coerceText(env.DOCS_LABEL) || "文档", env.DOCS_URL],
+    [coerceText(env.CUSTOM_LINK_LABEL) || "链接", env.CUSTOM_LINK_URL],
   ];
   const links = [];
   for (const [label, rawUrl] of candidates) {

@@ -32,6 +32,7 @@ import urllib.request
 import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone, timedelta
+from decimal import Decimal, InvalidOperation
 from email.header import decode_header
 from email.utils import parsedate_to_datetime
 from http import HTTPStatus
@@ -163,6 +164,18 @@ APP_VERSION = load_app_version()
 
 DEFAULT_HOST = os.environ.get("MAIL_PICKUP_HOST", "127.0.0.1")
 DEFAULT_PORT = int(os.environ.get("MAIL_PICKUP_PORT", "8765"))
+
+
+def detect_deploy_mode() -> str:
+    explicit = os.environ.get("GPT_ACCOUNT_MANAGER_DEPLOY_MODE", "").strip().lower()
+    if explicit in {"local", "server"}:
+        return explicit
+    if getattr(sys, "frozen", False):
+        return "local"
+    host = (os.environ.get("MAIL_PICKUP_HOST") or DEFAULT_HOST or "").strip().lower()
+    if host in {"", "127.0.0.1", "localhost", "::1"}:
+        return "local"
+    return "server"
 PUBLIC_APP_TITLE = (os.environ.get("GPT_ACCOUNT_MANAGER_APP_TITLE") or os.environ.get("CTGPTM_APP_TITLE", "GPT账号管理助手")).strip()
 ANNOUNCEMENT_TEXT = os.environ.get("GPT_ACCOUNT_MANAGER_ANNOUNCEMENT", "").strip()
 PORTABLE_DOWNLOAD_URL = (
@@ -260,12 +273,13 @@ OPENAI_OAUTH_REDIRECT_URI = os.environ.get(
     "OPENAI_OAUTH_REDIRECT_URI",
     "http://localhost:1455/auth/callback",
 ).strip() or "http://localhost:1455/auth/callback"
+CHATGPT_CHECK_ROUTE = "/backend-api/accounts/check/v4-2023-04-27"
 CHATGPT_CHECK_URL = "https://chatgpt.com/backend-api/accounts/check/v4-2023-04-27?timezone_offset_min=-480"
-CHATGPT_SUBSCRIPTIONS_URL = "https://chatgpt.com/backend-api/subscriptions"
-CHATGPT_PROMOTIONS_URLS = (
-    "https://chatgpt.com/backend-api/promotions",
-    "https://chatgpt.com/backend-api/payments/promotions",
-)
+CHATGPT_COUPON_ROUTE = "/backend-api/promo_campaign/check_coupon"
+CHATGPT_COUPON_URL = "https://chatgpt.com/backend-api/promo_campaign/check_coupon"
+CHATGPT_WHAM_USAGE_ROUTE = "/backend-api/wham/usage"
+CHATGPT_WHAM_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
+CHATGPT_DEFAULT_PROMO_COUPONS = ("plus-1-month-free", "team-1-month-free")
 CHATGPT_SESSION_URL = "https://chatgpt.com/api/auth/session"
 CHATGPT_LOGIN_URL = os.environ.get("MAIL_PICKUP_CHATGPT_LOGIN_URL", "https://chatgpt.com/auth/login").strip() or "https://chatgpt.com/auth/login"
 
@@ -447,10 +461,8 @@ HTTP_API_GENERIC_MODES = {"cloudmail", "luckmail", "inbucket", "icloud-api", "ex
 def public_top_links() -> list[dict[str, str]]:
     candidates = [
         (os.environ.get("GPT_ACCOUNT_MANAGER_GROUP_LABEL", "").strip() or "交流群", os.environ.get("GPT_ACCOUNT_MANAGER_GROUP_URL", "").strip()),
-        (os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_LABEL", "").strip() or "使用教程", os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_URL", "").strip()),
-        (os.environ.get("GPT_ACCOUNT_MANAGER_RELAY_LABEL", "").strip() or os.environ.get("CTGPTM_RELAY_LABEL", "").strip() or "中转站", os.environ.get("GPT_ACCOUNT_MANAGER_RELAY_URL", "").strip() or os.environ.get("CTGPTM_RELAY_URL", "").strip()),
-        (os.environ.get("GPT_ACCOUNT_MANAGER_STORE_LABEL", "").strip() or os.environ.get("CTGPTM_STORE_LABEL", "").strip() or "商城", os.environ.get("GPT_ACCOUNT_MANAGER_STORE_URL", "").strip() or os.environ.get("CTGPTM_STORE_URL", "").strip()),
-        (os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_LABEL", "").strip() or os.environ.get("CTGPTM_PUBLIC_POOL_LABEL", "").strip() or "公益站", os.environ.get("GPT_ACCOUNT_MANAGER_PUBLIC_POOL_URL", "").strip() or os.environ.get("CTGPTM_PUBLIC_POOL_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_LABEL", "").strip() or "文档", os.environ.get("GPT_ACCOUNT_MANAGER_DOCS_URL", "").strip()),
+        (os.environ.get("GPT_ACCOUNT_MANAGER_CUSTOM_LINK_LABEL", "").strip() or "链接", os.environ.get("GPT_ACCOUNT_MANAGER_CUSTOM_LINK_URL", "").strip()),
     ]
     links: list[dict[str, str]] = []
     for label, url in candidates:
@@ -467,6 +479,7 @@ def healthz_payload() -> dict[str, Any]:
         "version": APP_VERSION,
         "mode": "personal",
         "engine": "local",
+        "deploy_mode": detect_deploy_mode(),
         "capabilities": list(LOCAL_ENGINE_CAPABILITIES),
     }
 
@@ -477,6 +490,7 @@ def public_config_payload() -> dict[str, Any]:
         "version": APP_VERSION,
         "mode": "personal",
         "engine": "local",
+        "deploy_mode": detect_deploy_mode(),
         "capabilities": list(LOCAL_ENGINE_CAPABILITIES),
         "announcement": ANNOUNCEMENT_TEXT,
         "top_links": public_top_links(),
@@ -7129,82 +7143,215 @@ def refresh_openai_with_rt(refresh_token: str, proxy_url: str = "") -> tuple[int
     )
 
 
-def _collect_promo_offers_from_obj(source: Any, origin: str) -> list[dict[str, Any]]:
-    offers: list[dict[str, Any]] = []
-    if not source:
-        return offers
-    candidates: list[Any] = []
-    if isinstance(source, list):
-        candidates.extend(source)
-    elif isinstance(source, dict):
-        for key in ("promo_campaigns", "eligible_promo_campaigns", "promotions", "campaigns", "offers", "eligible_offers", "items", "data"):
-            val = source.get(key)
-            if isinstance(val, list):
-                candidates.extend(val)
-            elif isinstance(val, dict):
-                candidates.append(val)
-        if any(k in source for k in ("campaign_id", "promo_code", "discount_percent", "percent_off", "trial_days", "free_trial", "eligible", "is_eligible")):
-            candidates.append(source)
-    for item in candidates:
-        if isinstance(item, str) and item.strip():
-            offers.append({"title": item.strip()[:80], "origin": origin, "kind": "promo"})
-            continue
-        if not isinstance(item, dict):
-            continue
-        if item.get("eligible") is False or item.get("is_eligible") is False:
-            continue
-        trial_days = 0
-        for tk in ("trial_days", "free_trial_days", "trial_period_days"):
-            try:
-                trial_days = max(trial_days, int(item.get(tk) or 0))
-            except (TypeError, ValueError):
-                pass
-        discount_pct = 0.0
-        for dk in ("discount_percent", "percent_off", "discount_pct"):
-            try:
-                discount_pct = max(discount_pct, float(item.get(dk) or 0))
-            except (TypeError, ValueError):
-                pass
-        amount_off = item.get("amount_off")
-        unit_amount = item.get("unit_amount") or item.get("price")
-        title = first_text(
-            item.get("name"),
-            item.get("title"),
-            item.get("campaign_name"),
-            item.get("campaign_id"),
-            item.get("promo_code"),
-            item.get("code"),
-            item.get("id"),
-            item.get("description"),
-        )
-        blob = f"{title} {json.dumps(item, ensure_ascii=False)}".lower()
-        is_free_trial = (
-            bool(item.get("free_trial") or item.get("is_free_trial"))
-            or trial_days > 0
-            or discount_pct >= 99.9
-            or (amount_off is not None and unit_amount is not None and amount_off == unit_amount)
-            or any(kw in blob for kw in ("free_trial", "free-trial", "free trial", "0元", "zero_cost", "100% off"))
-        )
-        is_discount = (
-            discount_pct > 0
-            or bool(item.get("discount") or item.get("discount_amount") or item.get("promo_code"))
-            or any(kw in blob for kw in ("discount", "percent_off", "winback", "promo", "offer", "half_price", "coupon"))
-        )
-        if not (is_free_trial or is_discount or title):
-            continue
-        offers.append({
-            "title": title or ("0元试用活动" if is_free_trial else "Plus 折扣活动"),
-            "kind": "free_trial" if is_free_trial else "discount",
-            "trial_days": trial_days,
-            "discount_percent": discount_pct,
-            "promo_code": coerce_text(item.get("promo_code") or item.get("code")),
-            "expires_at": coerce_text(item.get("expires_at") or item.get("valid_until") or item.get("end_date")),
-            "origin": origin,
-        })
-    return offers
+_ZERO_PRICE_KEYS = {
+    "amount_due",
+    "amount_total",
+    "checkout_price",
+    "display_price",
+    "discounted_price",
+    "due",
+    "final_amount",
+    "final_price",
+    "formatted_price",
+    "payable_amount",
+    "price",
+    "price_after_discount",
+    "price_label",
+    "total",
+    "total_amount",
+}
+_ZERO_PRICE_TEXT = re.compile(
+    r"(?:[$\u20ac\u00a3\u00a5\u20b1\u20b9\u20a9]\s*0(?:[.,]0+)?|"
+    r"0(?:[.,]0+)?\s*(?:usd|eur|gbp|jpy|cny|rmb|php|inr|krw|aud|cad|"
+    r"\u5143|\u5186)|\bfree\b|no\s+charge|\u514d\u8d39)",
+    re.IGNORECASE,
+)
 
 
-def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
+def _decimal_value(value: Any) -> Decimal | None:
+    try:
+        number = Decimal(str(value).strip())
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return number if number.is_finite() else None
+
+
+def _zero_price_offer(payload: Any) -> str:
+    queue: list[tuple[str, Any]] = [("", payload)]
+    while queue:
+        path, value = queue.pop(0)
+        if isinstance(value, dict):
+            for key, nested in value.items():
+                child_path = f"{path}.{key}" if path else str(key)
+                normalized_key = re.sub(r"(?<!^)(?=[A-Z])", "_", str(key)).lower()
+                parent_parts = set(re.split(r"[.\[\]_]+", path.lower()))
+                excluded_price = bool(
+                    parent_parts
+                    & {"credit", "discount", "discounts", "saving", "savings"}
+                )
+                if (
+                    normalized_key in _ZERO_PRICE_KEYS
+                    and not excluded_price
+                    and not isinstance(nested, bool)
+                ):
+                    try:
+                        if Decimal(str(nested).strip()) == 0:
+                            return child_path
+                    except (InvalidOperation, TypeError, ValueError):
+                        if isinstance(nested, str) and _ZERO_PRICE_TEXT.search(nested):
+                            return child_path
+                if (
+                    isinstance(nested, str)
+                    and any(
+                        marker in normalized_key
+                        for marker in ("display_price", "formatted_price", "price_label")
+                    )
+                    and _ZERO_PRICE_TEXT.search(nested)
+                ):
+                    return child_path
+                if isinstance(nested, (dict, list)):
+                    queue.append((child_path, nested))
+        elif isinstance(value, list):
+            for index, nested in enumerate(value):
+                if isinstance(nested, (dict, list)):
+                    queue.append((f"{path}[{index}]", nested))
+    return ""
+
+
+def _discount_percentage(payload: Any) -> Decimal | None:
+    queue: list[Any] = [payload]
+    while queue:
+        value = queue.pop(0)
+        if isinstance(value, dict):
+            for key, nested in value.items():
+                normalized_key = re.sub(r"(?<!^)(?=[A-Z])", "_", str(key)).lower()
+                if normalized_key in {"percentage", "percent", "discount_percentage"}:
+                    parsed = _decimal_value(nested)
+                    if parsed is not None:
+                        return parsed
+                if isinstance(nested, (dict, list)):
+                    queue.append(nested)
+        elif isinstance(value, list):
+            queue.extend(nested for nested in value if isinstance(nested, (dict, list)))
+    return None
+
+
+def _jwt_chatgpt_account_id(access_token: str) -> str:
+    claims = jwt_payload(access_token)
+    if not isinstance(claims, dict):
+        return ""
+    direct = claims.get("https://api.openai.com/auth.chatgpt_account_id")
+    if direct:
+        return coerce_text(direct)
+    auth = claims.get("https://api.openai.com/auth")
+    if isinstance(auth, dict):
+        return first_text(auth.get("chatgpt_account_id"), auth.get("account_id"))
+    return ""
+
+
+def _chatgpt_app_headers(
+    access_token: str,
+    *,
+    user_agent: str,
+    route: str,
+    target_route: str = "",
+    account_id: str = "",
+    identity: str = "",
+) -> dict[str, str]:
+    seed = (identity or access_token[:24] or "gam").strip().lower()
+    device_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"gam-account-check:{seed}"))
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/json",
+        "Origin": "https://chatgpt.com",
+        "Referer": "https://chatgpt.com/",
+        "User-Agent": user_agent or DEFAULT_HTTP_HEADERS["User-Agent"],
+        "oai-device-id": device_id,
+        "oai-language": "en-US",
+        "x-openai-target-path": route,
+        "x-openai-target-route": target_route or route,
+        "sec-fetch-dest": "empty",
+        "sec-fetch-mode": "cors",
+        "sec-fetch-site": "same-origin",
+    }
+    if account_id:
+        headers["Chatgpt-Account-Id"] = account_id
+    return headers
+
+
+def parse_chatgpt_accounts_check(payload: Any, account_id: str = "") -> dict[str, Any]:
+    accounts = payload.get("accounts") if isinstance(payload, dict) else None
+    if not isinstance(accounts, dict):
+        return {"ok": False, "error": "accounts_check_missing_accounts"}
+    selected_id = ""
+    selected = None
+    if account_id and isinstance(accounts.get(account_id), dict):
+        selected_id, selected = account_id, accounts.get(account_id)
+    elif isinstance(accounts.get("default"), dict):
+        selected_id, selected = "default", accounts.get("default")
+    else:
+        for key, value in accounts.items():
+            if key != "default" and isinstance(value, dict):
+                selected_id, selected = str(key), value
+                break
+    if not isinstance(selected, dict):
+        return {"ok": False, "error": "accounts_check_no_entry"}
+
+    account = selected.get("account") if isinstance(selected.get("account"), dict) else {}
+    entitlement = selected.get("entitlement") if isinstance(selected.get("entitlement"), dict) else {}
+    campaigns = selected.get("eligible_promo_campaigns")
+    campaigns = campaigns if isinstance(campaigns, dict) else {}
+    plus_campaign = campaigns.get("plus")
+    if isinstance(plus_campaign, list):
+        plus_campaign = plus_campaign[0] if plus_campaign else None
+    if not isinstance(plus_campaign, dict):
+        plus_campaign = None
+    metadata = plus_campaign.get("metadata") if plus_campaign else {}
+    metadata = metadata if isinstance(metadata, dict) else {}
+    discount = metadata.get("discount") if isinstance(metadata.get("discount"), dict) else {}
+    duration = metadata.get("duration") if isinstance(metadata.get("duration"), dict) else {}
+
+    plan_type = coerce_text(account.get("plan_type") or account.get("planType"))
+    subscription_plan = coerce_text(entitlement.get("subscription_plan"))
+    plan_lower = plan_type.lower()
+    subscription_lower = subscription_plan.lower()
+    is_free = plan_lower in {"free", "free_plan", "chatgptfreeplan"} or subscription_lower == "chatgptfreeplan"
+    offers = selected.get("eligible_offers") if isinstance(selected.get("eligible_offers"), dict) else {}
+    offer_rows = offers.get("offers") if isinstance(offers.get("offers"), list) else []
+    offer_ids = [str(row.get("id")) for row in offer_rows if isinstance(row, dict) and row.get("id")]
+
+    discount_percentage = discount.get("percentage") if plus_campaign else None
+    discount_value = _decimal_value(discount_percentage)
+    explicit_zero_path = _zero_price_offer(plus_campaign) if plus_campaign else ""
+    zero_price = bool(
+        is_free
+        and plus_campaign
+        and (explicit_zero_path or (discount_value is not None and discount_value >= 100))
+    )
+    has_campaign = bool(is_free and plus_campaign)
+
+    return {
+        "ok": True,
+        "account_id": selected_id,
+        "current_plan_type": plan_type,
+        "subscription_plan": subscription_plan,
+        "has_active_subscription": bool(entitlement.get("has_active_subscription")),
+        "is_active_subscription_gratis": bool(entitlement.get("is_active_subscription_gratis")),
+        "expires_at": entitlement.get("expires_at"),
+        "plus_trial_eligible": bool(has_campaign and zero_price),
+        "plus_trial_has_campaign": has_campaign,
+        "plus_trial_zero_price": bool(zero_price),
+        "plus_trial_zero_path": explicit_zero_path,
+        "plus_trial_campaign_id": plus_campaign.get("id") if plus_campaign else None,
+        "plus_trial_title": metadata.get("title") if plus_campaign else None,
+        "plus_trial_discount_percentage": discount_percentage,
+        "plus_trial_duration_num_periods": duration.get("num_periods") if plus_campaign else None,
+        "plus_trial_duration_period": duration.get("period") if plus_campaign else None,
+        "eligible_offer_ids": offer_ids,
+    }
+
+
+def extract_account_entitlements(data: dict[str, Any], preferred_account_id: str = "") -> dict[str, Any]:
     accounts = data.get("accounts") if isinstance(data, dict) else {}
     account_items: list[dict[str, Any]] = []
     if isinstance(accounts, dict):
@@ -7214,6 +7361,7 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
 
     plan = ""
     has_active_subscription = False
+    is_gratis = False
     subscription_plan = ""
     billing_period = ""
     billing_currency = ""
@@ -7228,7 +7376,6 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
     structure = ""
     feature_set: set[str] = set()
     workspaces: list[dict[str, Any]] = []
-    raw_promo_hints: list[dict[str, Any]] = []
 
     for item in account_items:
         account = item.get("account") if isinstance(item.get("account"), dict) else item
@@ -7237,7 +7384,7 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
 
         item_active = False
         if isinstance(account, dict):
-            account_id = first_text(account_id, account.get("id"), account.get("account_id"))
+            account_id = first_text(account_id, account.get("account_id"), account.get("id"))
             structure = first_text(structure, account.get("structure"))
             plan = first_text(plan, normal_plan_type(account.get("plan_type")), normal_plan_type(account.get("planType")))
             acc_features = account.get("features")
@@ -7251,6 +7398,8 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
         if isinstance(entitlement, dict):
             item_active = bool(entitlement.get("has_active_subscription"))
             has_active_subscription = has_active_subscription or item_active
+            if entitlement.get("is_active_subscription_gratis"):
+                is_gratis = True
             subscription_plan = first_text(
                 subscription_plan,
                 normal_plan_type(entitlement.get("subscription_plan")),
@@ -7270,7 +7419,6 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
                 is_delinquent = True
             if entitlement.get("has_had_subscription") or entitlement.get("has_previous_subscription"):
                 has_had_subscription = True
-            raw_promo_hints.extend(_collect_promo_offers_from_obj(entitlement, "accounts_check.entitlement"))
 
         if last_sub and (last_sub.get("subscription_id") or last_sub.get("will_renew") is not None or last_sub.get("purchase_origin_platform")):
             has_had_subscription = True
@@ -7280,11 +7428,6 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
             for feat in item_features:
                 if isinstance(feat, str) and feat.strip():
                     feature_set.add(feat.strip())
-                    lower_f = feat.lower()
-                    if any(kw in lower_f for kw in ("trial", "promo", "discount")):
-                        raw_promo_hints.append({"title": feat.strip(), "kind": "free_trial" if "trial" in lower_f else "discount", "origin": "accounts_check.features"})
-
-        raw_promo_hints.extend(_collect_promo_offers_from_obj(item, "accounts_check.item"))
 
         ws_plan = first_text(
             normal_plan_type(entitlement.get("subscription_plan") if isinstance(entitlement, dict) else ""),
@@ -7312,11 +7455,14 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
         key=lambda f: (0 if any(k in f.lower() for k in priority_keywords) else 1, f.lower()),
     )[:16]
 
+    accounts_check_parsed = parse_chatgpt_accounts_check(data, account_id=preferred_account_id or account_id)
+
     return {
         "status": plan if (has_active_subscription and plan != "free") else plan,
         "plan_type": plan,
         "subscription_plan": subscription_plan or plan,
         "has_active_subscription": has_active_subscription,
+        "is_gratis": is_gratis or bool(accounts_check_parsed.get("is_active_subscription_gratis")),
         "has_had_subscription": has_had_subscription or has_active_subscription,
         "billing_period": billing_period,
         "billing_currency": billing_currency,
@@ -7331,12 +7477,12 @@ def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
         "workspace_count": len(workspaces),
         "workspaces": workspaces,
         "features": sorted_features,
-        "raw_promo_hints": raw_promo_hints,
+        "accounts_check_parsed": accounts_check_parsed,
     }
 
 
-def account_check_status_from_payload(data: dict[str, Any]) -> dict[str, Any]:
-    entitlements = extract_account_entitlements(data)
+def account_check_status_from_payload(data: dict[str, Any], preferred_account_id: str = "") -> dict[str, Any]:
+    entitlements = extract_account_entitlements(data, preferred_account_id=preferred_account_id)
     return {
         "status": "plus" if entitlements["plan_type"] == "plus" and entitlements["has_active_subscription"] else entitlements["plan_type"],
         "plan_type": entitlements["plan_type"],
@@ -7346,115 +7492,231 @@ def account_check_status_from_payload(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def parse_chatgpt_coupon_check(coupon: str, status_code: int, payload: Any) -> dict[str, Any]:
+    doc = payload if isinstance(payload, dict) else {}
+    state = coerce_text(doc.get("state")).lower()
+    is_eligible_flag = doc.get("is_eligible") is True
+    redemption = doc.get("redemption") if isinstance(doc.get("redemption"), dict) else {}
+    redeemed = redemption.get("redeemed_by_user") is True or redemption.get("redeemed") is True
+    if not state and status_code == 200:
+        state = "eligible" if is_eligible_flag else "not_eligible"
+    if not state:
+        state = f"http_{status_code}" if status_code else "error"
+    if redeemed and state != "eligible":
+        state = "redeemed"
+
+    zero_price_path = _zero_price_offer(doc) if status_code == 200 else ""
+    discount_val = _discount_percentage(doc) if status_code == 200 else None
+    discount_pct = float(discount_val) if discount_val is not None else None
+    ineligible = state in {"ineligible", "not_eligible", "redeemed", "expired"} or redeemed
+
+    kind = "unknown"
+    detail = f"HTTP {status_code or 0}"
+    evidence = f"promo_campaign:{status_code}:{state}"
+    is_eligible = False
+
+    if status_code == 200 and zero_price_path and not ineligible:
+        kind = "zero_price"
+        is_eligible = True
+        detail = f"命中 0 元试用优惠（{coupon}）"
+        evidence = f"{evidence}:zero:{zero_price_path}"
+    elif status_code == 200 and (state == "eligible" or is_eligible_flag) and not redeemed:
+        is_eligible = True
+        if discount_val is not None and discount_val >= 100:
+            kind = "zero_price"
+            detail = f"命中 100% 折扣（{coupon}，按 0 元试用）"
+            evidence = f"{evidence}:zero_discount"
+        elif discount_val is not None and discount_val > 0:
+            kind = "discount"
+            detail = f"命中折扣优惠（{coupon}，{int(discount_val) if discount_val == int(discount_val) else discount_pct}% OFF）"
+            evidence = f"{evidence}:discount"
+        else:
+            kind = "eligible_unconfirmed"
+            detail = f"命中活动（{coupon}），未返回应付金额明细"
+            evidence = f"{evidence}:eligible"
+    elif status_code == 200 and ineligible:
+        kind = "ineligible"
+        detail = f"无资格 / 已兑换（{state}）"
+    elif status_code:
+        detail = f"接口受限（HTTP {status_code}）"
+
+    return {
+        "coupon": coupon,
+        "status_code": status_code,
+        "state": state,
+        "is_eligible": is_eligible,
+        "redeemed": redeemed,
+        "kind": kind,
+        "discount_percentage": discount_pct,
+        "evidence": evidence,
+        "detail": detail,
+    }
+
+
+def _format_duration_hint(num_periods: Any, period: Any) -> str:
+    if not num_periods or not period:
+        return ""
+    unit_map = {"month": "个月", "months": "个月", "day": "天", "days": "天", "week": "周", "year": "年"}
+    unit = unit_map.get(str(period).strip().lower(), str(period).strip())
+    return f"{num_periods}{unit}"
+
+
 def evaluate_plus_promo_eligibility(
     account_state: dict[str, Any],
-    subscription_data: dict[str, Any] | None = None,
-    promo_data: Any = None,
-    promo_http_statuses: list[int] | None = None,
+    *,
+    coupon_checks: list[dict[str, Any]] | None = None,
+    accounts_check_http_status: int = 200,
 ) -> dict[str, Any]:
     ent = account_state.get("entitlements") if isinstance(account_state.get("entitlements"), dict) else account_state
     plan = coerce_text(ent.get("plan_type") or account_state.get("plan_type")).lower()
     has_active = bool(ent.get("has_active_subscription") or account_state.get("has_active_subscription"))
-    has_had = bool(ent.get("has_had_subscription"))
+    parsed = ent.get("accounts_check_parsed") if isinstance(ent.get("accounts_check_parsed"), dict) else {}
+    coupons = list(coupon_checks or [])
 
     if has_active and plan in {"plus", "pro", "team", "business", "enterprise", "go"}:
         return {
             "promo_status": "already_subscribed",
             "promo_label": "已是付费套餐",
-            "promo_evidence": "verified_api",
+            "promo_evidence": f"accounts_check:plan:{plan}",
             "promo_offers": [],
-            "promo_summary": f"当前已订阅 {plan.upper()}，无需重复试用或首月折扣",
+            "promo_campaign_id": "",
+            "promo_discount_percentage": None,
+            "promo_duration": "",
+            "promo_summary": f"当前已订阅 {plan.upper()}",
+            "coupon_checks": coupons,
         }
 
-    offers: list[dict[str, Any]] = []
-    if isinstance(ent.get("raw_promo_hints"), list):
-        offers.extend(ent["raw_promo_hints"])
-    if isinstance(subscription_data, dict):
-        offers.extend(_collect_promo_offers_from_obj(subscription_data, "subscriptions_api"))
-        if subscription_data.get("is_eligible_for_free_trial") or subscription_data.get("free_trial_eligible"):
-            offers.append({"title": "Plus 0元免费试用资格", "kind": "free_trial", "trial_days": int(subscription_data.get("trial_days") or 30), "origin": "subscriptions_api"})
-        elif subscription_data.get("discount_eligible") or subscription_data.get("is_eligible_for_discount"):
-            offers.append({"title": "Plus 优惠折扣资格", "kind": "discount", "origin": "subscriptions_api"})
-        if subscription_data.get("has_had_subscription") or subscription_data.get("last_active_subscription"):
-            has_had = True
-    if promo_data:
-        offers.extend(_collect_promo_offers_from_obj(promo_data, "promotions_api"))
+    campaign_id = coerce_text(parsed.get("plus_trial_campaign_id"))
+    title = coerce_text(parsed.get("plus_trial_title"))
+    duration = _format_duration_hint(parsed.get("plus_trial_duration_num_periods"), parsed.get("plus_trial_duration_period"))
+    disc_val = _decimal_value(parsed.get("plus_trial_discount_percentage"))
+    disc_pct = float(disc_val) if disc_val is not None else None
 
-    # Deduplicate offers by title+kind
-    deduped_offers: list[dict[str, Any]] = []
-    seen_offer_keys: set[tuple[str, str]] = set()
-    for off in offers:
-        key = (coerce_text(off.get("kind")), coerce_text(off.get("title")).lower())
-        if key not in seen_offer_keys:
-            seen_offer_keys.add(key)
-            deduped_offers.append(off)
-
-    free_trials = [o for o in deduped_offers if o.get("kind") == "free_trial"]
-    discounts = [o for o in deduped_offers if o.get("kind") == "discount"]
-
-    if free_trials:
-        lead = free_trials[0]
-        days_hint = f"（{lead['trial_days']}天）" if lead.get("trial_days") else ""
+    if parsed.get("ok") and parsed.get("plus_trial_zero_price"):
+        dur_hint = f"（{duration}）" if duration else ""
         return {
             "promo_status": "free_trial_eligible",
-            "promo_label": f"0元试用可用{days_hint}",
-            "promo_evidence": "verified_api",
-            "promo_offers": deduped_offers,
-            "promo_summary": f"实测命中：{lead.get('title')}",
+            "promo_label": f"Plus 0元试用可用{dur_hint}",
+            "promo_evidence": "accounts_check:200:zero_price",
+            "promo_offers": [{"title": title or campaign_id or "Plus 0元试用", "kind": "free_trial", "campaign_id": campaign_id}],
+            "promo_campaign_id": campaign_id,
+            "promo_discount_percentage": disc_pct,
+            "promo_duration": duration,
+            "promo_summary": f"accounts/check 实测 0 元资格：{title or campaign_id or 'Plus'}",
+            "coupon_checks": coupons,
         }
-    if discounts:
-        lead = discounts[0]
-        pct_hint = f"（{int(lead['discount_percent'])}% OFF）" if lead.get("discount_percent") else ""
+
+    if parsed.get("ok") and parsed.get("plus_trial_has_campaign"):
+        if disc_val is not None and disc_val < 100:
+            pct_str = str(int(disc_val)) if disc_val == int(disc_val) else str(disc_pct)
+            return {
+                "promo_status": "discount_eligible",
+                "promo_label": f"Plus折扣可用（{pct_str}% OFF）",
+                "promo_evidence": "accounts_check:200:discount",
+                "promo_offers": [{"title": title or campaign_id or f"Plus {pct_str}% OFF", "kind": "discount", "campaign_id": campaign_id, "discount_percent": disc_pct}],
+                "promo_campaign_id": campaign_id,
+                "promo_discount_percentage": disc_pct,
+                "promo_duration": duration,
+                "promo_summary": f"accounts/check 实测折扣（非 0 元）：{pct_str}% OFF",
+                "coupon_checks": coupons,
+            }
+        return {
+            "promo_status": "price_unconfirmed",
+            "promo_label": "Plus活动待确认价格",
+            "promo_evidence": "accounts_check:200:price_unconfirmed",
+            "promo_offers": [{"title": title or campaign_id or "Plus Campaign", "kind": "promo", "campaign_id": campaign_id}],
+            "promo_campaign_id": campaign_id,
+            "promo_discount_percentage": disc_pct,
+            "promo_duration": duration,
+            "promo_summary": "命中 Plus 活动但未确认应付金额为 0",
+            "coupon_checks": coupons,
+        }
+
+    plus_coupon = next((c for c in coupons if "plus" in coerce_text(c.get("coupon")).lower()), None)
+    team_coupon = next((c for c in coupons if "team" in coerce_text(c.get("coupon")).lower()), None)
+
+    if plus_coupon and plus_coupon.get("kind") == "zero_price":
+        return {
+            "promo_status": "free_trial_eligible",
+            "promo_label": "Plus 0元试用可用",
+            "promo_evidence": plus_coupon.get("evidence") or "promo_campaign:200:zero_price",
+            "promo_offers": [{"title": plus_coupon["detail"], "kind": "free_trial", "campaign_id": plus_coupon["coupon"]}],
+            "promo_campaign_id": plus_coupon["coupon"],
+            "promo_discount_percentage": plus_coupon.get("discount_percentage"),
+            "promo_duration": "",
+            "promo_summary": plus_coupon["detail"],
+            "coupon_checks": coupons,
+        }
+    if plus_coupon and plus_coupon.get("kind") == "discount":
+        pct = plus_coupon.get("discount_percentage")
+        pct_str = str(int(pct)) if pct is not None and pct == int(pct) else str(pct or "")
         return {
             "promo_status": "discount_eligible",
-            "promo_label": f"Plus折扣可用{pct_hint}",
-            "promo_evidence": "verified_api",
-            "promo_offers": deduped_offers,
-            "promo_summary": f"实测命中：{lead.get('title')}",
+            "promo_label": f"Plus折扣可用（{pct_str}% OFF）" if pct_str else "Plus折扣可用",
+            "promo_evidence": plus_coupon.get("evidence") or "promo_campaign:200:discount",
+            "promo_offers": [{"title": plus_coupon["detail"], "kind": "discount", "campaign_id": plus_coupon["coupon"], "discount_percent": pct}],
+            "promo_campaign_id": plus_coupon["coupon"],
+            "promo_discount_percentage": pct,
+            "promo_duration": "",
+            "promo_summary": plus_coupon["detail"],
+            "coupon_checks": coupons,
         }
-
-    statuses = list(promo_http_statuses or [])
-    if 200 in statuses:
-        if has_had:
-            return {
-                "promo_status": "not_eligible",
-                "promo_label": "暂不符合",
-                "promo_evidence": "verified_api",
-                "promo_offers": [],
-                "promo_summary": "接口返回无可用活动，且检测到历史付费订阅记录",
-            }
-        if plan == "free":
-            return {
-                "promo_status": "candidate_new_account",
-                "promo_label": "疑似可试(未返活动)",
-                "promo_evidence": "inferred_history",
-                "promo_offers": [],
-                "promo_summary": "接口暂未下发定向活动，但无历史付费记录（INFERRED）",
-            }
-
-    if plan == "free" and not has_had:
+    if plus_coupon and plus_coupon.get("kind") == "eligible_unconfirmed":
         return {
-            "promo_status": "candidate_new_account",
-            "promo_label": "疑似可试(活动接口受限)",
-            "promo_evidence": "inferred_history",
-            "promo_offers": [],
-            "promo_summary": f"促销接口未返回 200（{statuses or '未启用'}），仅基于无付费历史推断",
+            "promo_status": "price_unconfirmed",
+            "promo_label": "Plus活动待确认价格",
+            "promo_evidence": plus_coupon.get("evidence") or "promo_campaign:200:eligible",
+            "promo_offers": [{"title": plus_coupon["detail"], "kind": "promo", "campaign_id": plus_coupon["coupon"]}],
+            "promo_campaign_id": plus_coupon["coupon"],
+            "promo_discount_percentage": None,
+            "promo_duration": "",
+            "promo_summary": plus_coupon["detail"],
+            "coupon_checks": coupons,
         }
-    if has_had:
+
+    if team_coupon and team_coupon.get("is_eligible"):
+        return {
+            "promo_status": "team_trial_eligible",
+            "promo_label": "Team 0元试用可用",
+            "promo_evidence": team_coupon.get("evidence") or "promo_campaign:200:team_eligible",
+            "promo_offers": [{"title": team_coupon["detail"], "kind": "free_trial", "campaign_id": team_coupon["coupon"]}],
+            "promo_campaign_id": team_coupon["coupon"],
+            "promo_discount_percentage": team_coupon.get("discount_percentage"),
+            "promo_duration": "",
+            "promo_summary": f"Plus 无活动；{team_coupon['detail']}",
+            "coupon_checks": coupons,
+        }
+
+    any_200 = accounts_check_http_status == 200 or any(c.get("status_code") == 200 for c in coupons)
+    if (parsed.get("ok") and not parsed.get("plus_trial_has_campaign")) or any(c.get("kind") == "ineligible" for c in coupons):
+        statuses_note = ", ".join(f"{c['coupon']}:{c['state']}" for c in coupons) if coupons else "accounts/check 无活动"
         return {
             "promo_status": "not_eligible",
-            "promo_label": "老号/暂无资格",
-            "promo_evidence": "inferred_history",
+            "promo_label": "无可用活动",
+            "promo_evidence": "accounts_check:200:no_plus_campaign" if parsed.get("ok") else (plus_coupon or {}).get("evidence", "promo_campaign:200:ineligible"),
             "promo_offers": [],
-            "promo_summary": "检测到历史订阅记录，通常不满足新户 0 元试用",
+            "promo_campaign_id": "",
+            "promo_discount_percentage": None,
+            "promo_duration": "",
+            "promo_summary": f"实测无可用促销资格（{statuses_note}）",
+            "coupon_checks": coupons,
         }
+
+    http_codes = [c.get("status_code") for c in coupons if c.get("status_code")] or ([accounts_check_http_status] if accounts_check_http_status else [])
     return {
         "promo_status": "unavailable",
-        "promo_label": "活动接口受限",
-        "promo_evidence": "unavailable",
+        "promo_label": "接口受限",
+        "promo_evidence": f"http:{http_codes[0]}" if http_codes else "unavailable",
         "promo_offers": [],
-        "promo_summary": "促销接口返回受限或未返回明确活动信息",
+        "promo_campaign_id": "",
+        "promo_discount_percentage": None,
+        "promo_duration": "",
+        "promo_summary": f"促销接口未返回 200（{http_codes or '网络失败'}；若遇 Cloudflare 403 可选装 curl_cffi 或更换代理）" if not any_200 else "促销接口未返回明确结果",
+        "coupon_checks": coupons,
     }
+
+
+_ORIGINAL_HTTP_GET_JSON_STATUS = http_get_json_status
 
 
 def _safe_chatgpt_probe_get(
@@ -7463,26 +7725,53 @@ def _safe_chatgpt_probe_get(
     access_token: str,
     proxy_url: str,
     user_agent: str,
+    route: str = "",
+    target_route: str = "",
     account_id: str = "",
-) -> tuple[int, Any]:
-    headers = {
-        "Authorization": f"Bearer {access_token}",
-        "Accept": "application/json",
-        "Referer": "https://chatgpt.com/",
-        "User-Agent": user_agent or DEFAULT_HTTP_HEADERS["User-Agent"],
-    }
-    if account_id:
-        headers["Chatgpt-Account-Id"] = account_id
+    identity: str = "",
+    timeout: int = 20,
+) -> tuple[int, Any, str]:
+    parsed_url = urllib.parse.urlparse(url)
+    effective_route = route or parsed_url.path or "/"
+    headers = _chatgpt_app_headers(
+        access_token,
+        user_agent=user_agent,
+        route=effective_route,
+        target_route=target_route or effective_route,
+        account_id=account_id,
+        identity=identity,
+    )
+    if http_get_json_status is _ORIGINAL_HTTP_GET_JSON_STATUS:
+        try:
+            from curl_cffi import requests as cffi_requests  # type: ignore
+
+            proxies = {"http": proxy_url, "https": proxy_url} if proxy_url else None
+            resp = cffi_requests.get(
+                url,
+                headers=headers,
+                proxies=proxies,
+                impersonate="chrome",
+                timeout=timeout,
+            )
+            raw_text = resp.text or ""
+            try:
+                data = resp.json() if raw_text else {}
+            except Exception:
+                data = {}
+            return int(resp.status_code), data, raw_text
+        except ImportError:
+            pass
+        except Exception:
+            pass
     try:
-        status, data, _ = http_get_json_status(
+        return http_get_json_status(
             url,
             headers=headers,
-            timeout=15,
+            timeout=timeout,
             proxy_url=proxy_url,
         )
-        return status, data
-    except Exception:
-        return 0, {}
+    except Exception as exc:
+        return 0, {}, str(exc)
 
 
 def openai_account_check_with_access_token(
@@ -7491,30 +7780,33 @@ def openai_account_check_with_access_token(
     proxy_url: str,
     user_agent: str,
     check_promo: bool = True,
+    email_hint: str = "",
 ) -> dict[str, Any]:
-    status, data, raw = http_get_json_status(
-        CHATGPT_CHECK_URL,
-        headers={
-            "Authorization": f"Bearer {access_token}",
-            "Accept": "application/json",
-            "Referer": "https://chatgpt.com/",
-            "User-Agent": user_agent,
-        },
-        timeout=35,
-        proxy_url=proxy_url,
-    )
     token_payload = jwt_payload(access_token)
     token_email = access_token_email(access_token)
     token_phone = first_text(token_payload.get("phone_number"), token_payload.get("phone"))
+    jwt_aid = _jwt_chatgpt_account_id(access_token)
+    status, data, raw = _safe_chatgpt_probe_get(
+        CHATGPT_CHECK_URL,
+        access_token=access_token,
+        proxy_url=proxy_url,
+        user_agent=user_agent,
+        route=CHATGPT_CHECK_ROUTE,
+        target_route="/backend-api/accounts/check/{version}",
+        account_id=jwt_aid,
+        identity=email_hint or token_email,
+        timeout=35,
+    )
     result = {
         "http_status": status,
         "status": "unknown",
         "status_label": "未知",
         "plan_type": "",
         "has_active_subscription": False,
+        "is_gratis": False,
         "email": token_email,
         "phone": token_phone,
-        "account_id": "",
+        "account_id": jwt_aid,
         "entitlements": {},
         "features": [],
         "workspace_count": 0,
@@ -7526,15 +7818,38 @@ def openai_account_check_with_access_token(
         "promo_label": "",
         "promo_evidence": "",
         "promo_offers": [],
+        "promo_campaign_id": "",
+        "promo_discount_percentage": None,
+        "promo_duration": "",
         "promo_summary": "",
+        "coupon_checks": [],
         "message": f"HTTP {status}",
         "status_source": "online_check",
         "raw_summary": "",
     }
     if status == 200:
-        account_state = account_check_status_from_payload(data)
+        account_state = account_check_status_from_payload(data, preferred_account_id=jwt_aid)
         ent = account_state.get("entitlements") or {}
         plan = account_state["plan_type"]
+        if plan in {"", "unknown"}:
+            wham_status, wham_data, _ = _safe_chatgpt_probe_get(
+                CHATGPT_WHAM_USAGE_URL,
+                access_token=access_token,
+                proxy_url=proxy_url,
+                user_agent=user_agent,
+                route=CHATGPT_WHAM_USAGE_ROUTE,
+                account_id=account_state.get("account_id") or jwt_aid,
+                identity=email_hint or token_email,
+                timeout=15,
+            )
+            if wham_status == 200 and isinstance(wham_data, dict):
+                wham_plan = normal_plan_type(wham_data.get("plan_type"))
+                if wham_plan:
+                    plan = wham_plan
+                    account_state["plan_type"] = wham_plan
+                    account_state["status"] = wham_plan
+                    if isinstance(ent, dict):
+                        ent["plan_type"] = wham_plan
         normalized_status = account_state["status"]
         if normalized_status not in {"free", "plus", "pro", "team", "go", "business", "enterprise"}:
             normalized_status = plan if plan in {"free", "plus", "pro", "team", "go", "business", "enterprise"} else "unknown"
@@ -7551,7 +7866,8 @@ def openai_account_check_with_access_token(
             }.get(normalized_status, "未知"),
             "plan_type": plan,
             "has_active_subscription": bool(account_state["has_active_subscription"]),
-            "account_id": account_state["account_id"],
+            "is_gratis": bool(ent.get("is_gratis")),
+            "account_id": account_state["account_id"] or jwt_aid,
             "entitlements": ent,
             "features": list(ent.get("features") or []),
             "workspace_count": int(ent.get("workspace_count") or 0),
@@ -7562,33 +7878,31 @@ def openai_account_check_with_access_token(
             "message": "在线核验完成",
         })
         if check_promo:
-            sub_status, sub_data = _safe_chatgpt_probe_get(
-                CHATGPT_SUBSCRIPTIONS_URL,
-                access_token=access_token,
-                proxy_url=proxy_url,
-                user_agent=user_agent,
-                account_id=account_state["account_id"],
-            )
-            promo_statuses = [sub_status] if sub_status else []
-            promo_payload: Any = None
-            for promo_url in CHATGPT_PROMOTIONS_URLS:
-                p_status, p_data = _safe_chatgpt_probe_get(
-                    promo_url,
-                    access_token=access_token,
-                    proxy_url=proxy_url,
-                    user_agent=user_agent,
-                    account_id=account_state["account_id"],
+            coupon_checks: list[dict[str, Any]] = []
+            parsed_ac = ent.get("accounts_check_parsed") if isinstance(ent.get("accounts_check_parsed"), dict) else {}
+            if not (account_state["has_active_subscription"] and normalized_status in {"plus", "pro", "team", "business", "enterprise", "go"}):
+                coupons_to_probe = (
+                    ("team-1-month-free",)
+                    if (parsed_ac.get("plus_trial_zero_price") or parsed_ac.get("plus_trial_has_campaign"))
+                    else CHATGPT_DEFAULT_PROMO_COUPONS
                 )
-                if p_status:
-                    promo_statuses.append(p_status)
-                if p_status == 200 and p_data:
-                    promo_payload = p_data
-                    break
+                for coupon_name in coupons_to_probe:
+                    c_url = f"{CHATGPT_COUPON_URL}?coupon={urllib.parse.quote(coupon_name)}&is_coupon_from_query_param=true"
+                    c_status, c_data, _ = _safe_chatgpt_probe_get(
+                        c_url,
+                        access_token=access_token,
+                        proxy_url=proxy_url,
+                        user_agent=user_agent,
+                        route=CHATGPT_COUPON_ROUTE,
+                        account_id=result["account_id"],
+                        identity=email_hint or token_email,
+                        timeout=15,
+                    )
+                    coupon_checks.append(parse_chatgpt_coupon_check(coupon_name, c_status, c_data))
             promo_eval = evaluate_plus_promo_eligibility(
                 account_state,
-                subscription_data=sub_data if sub_status == 200 and isinstance(sub_data, dict) else None,
-                promo_data=promo_payload,
-                promo_http_statuses=promo_statuses,
+                coupon_checks=coupon_checks,
+                accounts_check_http_status=status,
             )
             result.update(promo_eval)
     elif status == 401:
@@ -7704,6 +8018,7 @@ def check_account_subscriptions(payload: dict[str, Any], workspace_id: str = "")
                 proxy_url=proxy_url,
                 user_agent=user_agent,
                 check_promo=check_promo,
+                email_hint=email_addr,
             )
             row.update(checked)
             row["success"] = checked.get("status") in {"free", "plus", "pro", "team", "go", "business", "enterprise", "usage_limit_reached"}
@@ -7734,6 +8049,7 @@ def check_account_subscriptions(payload: dict[str, Any], workspace_id: str = "")
             "active_subscription": sum(1 for item in results if item.get("has_active_subscription")),
             "free_trial_eligible": sum(1 for item in results if item.get("promo_status") == "free_trial_eligible"),
             "discount_eligible": sum(1 for item in results if item.get("promo_status") == "discount_eligible"),
+            "team_trial_eligible": sum(1 for item in results if item.get("promo_status") == "team_trial_eligible"),
         },
     }
 

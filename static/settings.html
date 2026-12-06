@@ -34,7 +34,7 @@
         </span>
         <span class="brand-copy">
           <strong>GPT账号管理助手</strong>
-          <em>统一设置中心 · 外观 · 双引擎 · 邮箱接入 · 一键推池 · 加密备份</em>
+          <em>统一设置中心 · 外观 · 部署状态 · 邮箱接入 · 一键推池 · 加密备份</em>
         </span>
       </a>
       <div class="meta-row topnav" aria-label="顶部导航">
@@ -49,7 +49,7 @@
         <aside class="gam-settings-nav" aria-label="设置分组">
           <small style="color:var(--lg-muted);font-size:11px;padding:0 10px 6px;">设置分组 · SETTINGS</small>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="appearance" aria-current="page">✦ 外观与设计库</button>
-          <button type="button" class="gam-settings-nav-btn" data-settings-tab="engine">⚡ 双引擎与端口</button>
+          <button type="button" class="gam-settings-nav-btn" data-settings-tab="engine">🖥 部署状态与连接</button>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="mail">✉ 邮箱接入与一键建址</button>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="pool">⇄ 一键推池目标</button>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="backup">🔐 加密备份与安全</button>
@@ -60,7 +60,7 @@
           <header>
             <p class="eyebrow" style="margin:0 0 4px;">Preference &amp; Integrations</p>
             <h1 id="settingsCenterTitle" style="margin:0 0 6px;font-size:24px;">统一设置中心</h1>
-            <p style="margin:0;color:var(--lg-muted);font-size:13px;">在这里一次性配好视觉手感、云端/本机引擎、常用临时邮箱建址接口、一键推池目标及加密备份。</p>
+            <p style="margin:0;color:var(--lg-muted);font-size:13px;">统一配置界面外观、部署连接、邮箱建址接口、推池目标及加密备份。</p>
           </header>
 
           <!-- Tab 1: 外观 -->
@@ -110,30 +110,33 @@
                 <strong>实时质感预览卡片</strong>
                 <span class="ui-badge" data-tone="accent">AI-Design-System 1.1.0 × Glacier 2.2</span>
               </div>
-              <p style="margin:0;color:var(--lg-muted);font-size:13px;">移动鼠标划过本卡片边缘即可看到光学微光反射；切换到深色、紧凑密度或字号后，全部 8 个工具页面即刻同步。</p>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">切换深浅色、密度或字号后立即同步生效。</p>
             </article>
           </div>
 
-          <!-- Tab 2: 双引擎 -->
+          <!-- Tab 2: 部署状态 -->
           <div class="gam-settings-panel" data-settings-panel="engine" hidden>
             <article class="gam-settings-card">
-              <h3 style="margin:0;font-size:16px;">运行引擎模式</h3>
-              <p style="margin:0;color:var(--lg-muted);font-size:13px;">云端免费版零安装打开即用；需要 Gmail/QQ/163 IMAP、OpenAI 协议刷新或本地 127.0.0.1:8317 CPA 时，可下载 Windows 免安装便携版并切换连回本机。</p>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:16px;">部署状态与本地连接</h3>
+                <span id="settingDeployModeBadge" class="ui-badge" data-tone="accent">本地部署</span>
+              </div>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">支持「本地部署」（Windows 便携版 / 本机 Python）与「服务器部署」（Docker Compose / Linux 服务端）两种状态。</p>
               <div class="gam-settings-grid">
                 <label class="gam-settings-field">
-                  <span>当前优先引擎</span>
+                  <span>连接优先模式</span>
                   <select id="settingEngineMode">
-                    <option value="cloud">云端免费引擎（Cloudflare Workers / 浏览器存储）</option>
-                    <option value="local">本机便携引擎（Windows EXE / 本地 Python）</option>
+                    <option value="local">本地部署（127.0.0.1 本机服务）</option>
+                    <option value="server">服务器部署（当前服务端 / 远程）</option>
                   </select>
                 </label>
                 <label class="gam-settings-field">
-                  <span>本机便携引擎地址</span>
+                  <span>本地服务地址</span>
                   <input id="settingLocalEngineUrl" type="url" placeholder="http://127.0.0.1:8765">
                 </label>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <button type="button" id="settingProbeEngineBtn">检测本机引擎连接</button>
+                <button type="button" id="settingProbeEngineBtn">检测本地服务连接</button>
                 <a class="gam-pill-btn" id="settingPortableLink" href="https://github.com/margetrp-hub/gpt-account-manager/releases/latest" target="_blank" rel="noreferrer">⬇ 下载 Windows 免安装便携版</a>
                 <span id="settingEngineStatus" style="font-size:12px;color:var(--lg-muted);"></span>
               </div>
@@ -154,7 +157,7 @@
                 </label>
                 <label class="gam-settings-field">
                   <span>iCloud API Key</span>
-                  <input id="settingIcloudKey" type="password" autocomplete="off" placeholder="API Key（不会上传公共池）">
+                  <input id="settingIcloudKey" type="password" autocomplete="off" placeholder="输入 API Key">
                 </label>
                 <label class="gam-settings-field">
                   <span>分配类型</span>
@@ -193,12 +196,12 @@
             </article>
 
             <article class="gam-settings-card">
-              <h3 style="margin:0;font-size:16px;">常见个人邮箱接入指引（Gmail / QQ / 163）</h3>
+              <h3 style="margin:0;font-size:16px;">个人邮箱接入格式</h3>
               <div class="gam-preset-guide" style="margin:0;">
-                • <strong>Gmail</strong>：开启两步验证 → 生成「应用专用密码」(16 位) → 导入格式 <code>imap----you@gmail.com----16位应用密码</code>（需切换本机便携引擎走 IMAP）。<br>
-                • <strong>QQ 邮箱 / Foxmail</strong>：网页端「设置 → 账号 → POP3/IMAP 服务」开启 IMAP 获取授权码 → 导入格式 <code>imap----you@qq.com----授权码</code>。<br>
-                • <strong>163 / 126 邮箱</strong>：网页端开启 IMAP/SMTP 获取客户端授权密码 → 导入格式 <code>imap----you@163.com----授权密码</code>。<br>
-                • <strong>通用外部接码 API</strong>：无需写死厂商，支持占位符 <code>https://api.example.com/mail?email={email}&amp;token={token}</code>，自动识别返回 JSON 中的 <code>code</code>/<code>otp</code>。
+                • <strong>Gmail</strong>：<code>imap----you@gmail.com----16位应用专用密码</code>（需切换本机引擎）<br>
+                • <strong>QQ / Foxmail</strong>：<code>imap----you@qq.com----16位IMAP授权码</code><br>
+                • <strong>163 / 126</strong>：<code>imap----you@163.com----客户端授权密码</code><br>
+                • <strong>外部接码 API</strong>：支持 <code>{email}</code> 与 <code>{token}</code> 占位符
               </div>
             </article>
           </div>

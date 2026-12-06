@@ -152,6 +152,7 @@ class HttpHandlers:
                     "version": self.app_version,
                     "mode": "personal",
                     "engine": "local",
+                    "deploy_mode": "local",
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
@@ -169,6 +170,7 @@ class HttpHandlers:
                     "version": self.app_version,
                     "mode": "personal",
                     "engine": "local",
+                    "deploy_mode": "local",
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",

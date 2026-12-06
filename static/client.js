@@ -1518,26 +1518,26 @@ function renderQuickOtpAndOnboarding() {
       onboarding.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <p class="eyebrow" style="margin:0;">Quick Start · 3 步上手</p>
-            <h2 style="margin:2px 0 0;font-size:18px;">零存库个人邮箱查码与账号工作台</h2>
+            <p class="eyebrow" style="margin:0;">Quick Start</p>
+            <h2 style="margin:2px 0 0;font-size:18px;">快速开始</h2>
           </div>
-          <span class="ui-badge" data-tone="accent">数据只存在你当前浏览器 IndexedDB</span>
+          <span class="ui-badge" data-tone="accent">数据仅保存在本地浏览器</span>
         </div>
         <div class="gam-onboarding-grid">
           <article class="gam-onboarding-card">
             <div>
-              <strong>1. 导入或一键生成邮箱</strong>
-              <p>支持 Outlook 四段、CFMail、iCloud 分享链接/API、外部接码 API，以及 Gmail / QQ / 163 授权码。</p>
+              <strong>1. 导入或生成邮箱</strong>
+              <p>支持 Outlook、CFMail、iCloud、外部 API 及常见 IMAP 邮箱。</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="primary" id="onboardImportBtn">立即导入邮箱</button>
-              <a class="gam-pill-btn" href="/settings.html">去一键生成</a>
+              <a class="gam-pill-btn" href="/settings.html">去生成邮箱</a>
             </div>
           </article>
           <article class="gam-onboarding-card">
             <div>
-              <strong>2. 极速收信、一键测活与推池</strong>
-              <p>点击「收取邮件」自动提取 6 位与短横线验证码；在「邮箱管理」支持并发测活并一键推送到个人目标池。</p>
+              <strong>2. 收信、测活与推池</strong>
+              <p>自动提取验证码，支持并发测活并推送至目标池。</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <a class="gam-pill-btn" href="/mailboxes.html">前往邮箱管理</a>
@@ -1546,8 +1546,8 @@ function renderQuickOtpAndOnboarding() {
           </article>
           <article class="gam-onboarding-card">
             <div>
-              <strong>3. 按需切换本机满血便携版</strong>
-              <p>若遇到 Gmail / QQ IMAP、OpenAI 协议刷新或本地 127.0.0.1:8317 CPA，下载免安装便携版即可无缝接管。</p>
+              <strong>3. 本地部署 / 服务器部署</strong>
+              <p>支持 Windows 便携版、源码本机运行，或 Docker Compose 部署到自有服务器。</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <a class="gam-pill-btn" href="${escapeHtml(downloadUrl)}" target="_blank" rel="noreferrer">⬇ 下载便携版</a>

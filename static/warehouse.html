@@ -1734,7 +1734,7 @@
             return { text: "CPA 接口连接被拒绝，检查地址和端口", raw };
           }
           if (haystack.includes("network unreachable")) {
-            return { text: "网络不可达，检查 VPS 网络或代理", raw };
+            return { text: "网络不可达，检查网络或代理", raw };
           }
           if (haystack.includes("timed out") || haystack.includes("timeout")) {
             return { text: "CPA 请求超时", raw };

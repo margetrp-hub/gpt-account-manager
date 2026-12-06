@@ -1,3 +1,6 @@
+import base64
+import json
+import os
 import unittest
 from unittest.mock import patch
 
@@ -6,7 +9,25 @@ from cpa_client import CpaClient
 from refresh_lifecycle_service import RefreshLifecycleService
 
 
+def _fake_jwt(claims: dict) -> str:
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode("utf-8")).decode("ascii").rstrip("=")
+    return f"eyJhbGciOiJub25lIn0.{payload}.sig"
+
+
 class EntitlementsAndCfTests(unittest.TestCase):
+    def test_detect_deploy_mode_local_server_and_explicit(self):
+        with patch.object(server.sys, "frozen", False, create=True):
+            with patch.dict(os.environ, {"GPT_ACCOUNT_MANAGER_DEPLOY_MODE": "auto", "MAIL_PICKUP_HOST": "127.0.0.1"}, clear=False):
+                self.assertEqual(server.detect_deploy_mode(), "local")
+                self.assertEqual(server.healthz_payload()["deploy_mode"], "local")
+                self.assertEqual(server.public_config_payload()["deploy_mode"], "local")
+            with patch.dict(os.environ, {"GPT_ACCOUNT_MANAGER_DEPLOY_MODE": "auto", "MAIL_PICKUP_HOST": "0.0.0.0"}, clear=False):
+                self.assertEqual(server.detect_deploy_mode(), "server")
+            with patch.dict(os.environ, {"GPT_ACCOUNT_MANAGER_DEPLOY_MODE": "local", "MAIL_PICKUP_HOST": "0.0.0.0"}, clear=False):
+                self.assertEqual(server.detect_deploy_mode(), "local")
+            with patch.dict(os.environ, {"GPT_ACCOUNT_MANAGER_DEPLOY_MODE": "server", "MAIL_PICKUP_HOST": "127.0.0.1"}, clear=False):
+                self.assertEqual(server.detect_deploy_mode(), "server")
+
     def test_extract_account_entitlements_parses_workspaces_expiry_and_features(self):
         payload = {
             "accounts": {
@@ -21,6 +42,7 @@ class EntitlementsAndCfTests(unittest.TestCase):
                     "entitlement": {
                         "subscription_plan": "chatgptplusplan",
                         "has_active_subscription": True,
+                        "is_active_subscription_gratis": True,
                         "billing_period": "monthly",
                         "billing_currency": "USD",
                         "expires_at": "2026-12-31T00:00:00Z",
@@ -44,6 +66,7 @@ class EntitlementsAndCfTests(unittest.TestCase):
         ent = server.extract_account_entitlements(payload)
         self.assertEqual(ent["plan_type"], "plus")
         self.assertTrue(ent["has_active_subscription"])
+        self.assertTrue(ent["is_gratis"])
         self.assertEqual(ent["billing_period"], "monthly")
         self.assertEqual(ent["expires_at"], "2026-12-31T00:00:00Z")
         self.assertTrue(ent["will_renew"])
@@ -51,60 +74,107 @@ class EntitlementsAndCfTests(unittest.TestCase):
         self.assertIn("codex", ent["features"])
         self.assertIn("deep_research", ent["features"])
 
-    def test_evaluate_plus_promo_eligibility_covers_trial_discount_history_and_active(self):
-        free_state = {"plan_type": "free", "has_active_subscription": False, "has_had_subscription": False, "raw_promo_hints": []}
+    def test_reg_factory_zero_price_and_discount_rules(self):
+        # 1. accounts/check plus campaign 100% -> zero_price (free_trial_eligible)
+        payload_zero = {
+            "accounts": {
+                "default": {
+                    "account": {"id": "a1", "plan_type": "free"},
+                    "entitlement": {"subscription_plan": "chatgptfreeplan", "has_active_subscription": False},
+                    "eligible_promo_campaigns": {
+                        "plus": {
+                            "id": "plus-1-month-free",
+                            "metadata": {
+                                "title": "1 Month Free Plus",
+                                "discount": {"percentage": 100},
+                                "duration": {"num_periods": 1, "period": "month"},
+                            },
+                        }
+                    },
+                }
+            }
+        }
+        res_zero = server.evaluate_plus_promo_eligibility(server.account_check_status_from_payload(payload_zero))
+        self.assertEqual(res_zero["promo_status"], "free_trial_eligible")
+        self.assertEqual(res_zero["promo_evidence"], "accounts_check:200:zero_price")
+        self.assertEqual(res_zero["promo_duration"], "1个月")
 
-        # 1. Explicit 0-yuan free trial from promotions API
-        trial_res = server.evaluate_plus_promo_eligibility(
-            free_state,
-            promo_data={"promotions": [{"id": "trial30", "name": "30-day Free Trial", "free_trial": True, "trial_days": 30}]},
-            promo_http_statuses=[200],
+        # 2. accounts/check plus campaign 50% -> discount_eligible (NEVER zero price!)
+        payload_half = {
+            "accounts": {
+                "default": {
+                    "account": {"id": "a2", "plan_type": "free"},
+                    "entitlement": {"subscription_plan": "chatgptfreeplan", "has_active_subscription": False},
+                    "eligible_promo_campaigns": {
+                        "plus": {
+                            "id": "plus-half-off",
+                            "metadata": {
+                                "title": "50% Off Plus",
+                                "discount": {"percentage": 50},
+                                "credit": {"amount_due": 0},
+                            },
+                        }
+                    },
+                }
+            }
+        }
+        res_half = server.evaluate_plus_promo_eligibility(server.account_check_status_from_payload(payload_half))
+        self.assertEqual(res_half["promo_status"], "discount_eligible")
+        self.assertIn("50%", res_half["promo_label"])
+        self.assertEqual(res_half["promo_evidence"], "accounts_check:200:discount")
+
+        # 3. credit.amount_due == 0 or discount.price == 0 must NOT count as zero-price
+        self.assertEqual(server._zero_price_offer({"credit": {"amount_due": 0}, "discount": {"price": "$0"}}), "")
+        self.assertEqual(server._zero_price_offer({"offer": {"amount_due": 0}}), "offer.amount_due")
+
+        # 4. Ineligible when no campaign & check_coupon ineligible (NEVER "疑似可试")
+        payload_none = {
+            "accounts": {
+                "default": {
+                    "account": {"id": "a3", "plan_type": "free"},
+                    "entitlement": {"subscription_plan": "chatgptfreeplan", "has_active_subscription": False},
+                }
+            }
+        }
+        res_none = server.evaluate_plus_promo_eligibility(
+            server.account_check_status_from_payload(payload_none),
+            coupon_checks=[
+                server.parse_chatgpt_coupon_check("plus-1-month-free", 200, {"state": "ineligible"}),
+                server.parse_chatgpt_coupon_check("team-1-month-free", 200, {"state": "ineligible"}),
+            ],
         )
-        self.assertEqual(trial_res["promo_status"], "free_trial_eligible")
-        self.assertIn("0元试用可用", trial_res["promo_label"])
-        self.assertEqual(trial_res["promo_evidence"], "verified_api")
+        self.assertEqual(res_none["promo_status"], "not_eligible")
 
-        # 2. Explicit Plus discount from promotions API
-        disc_res = server.evaluate_plus_promo_eligibility(
-            free_state,
-            promo_data={"offers": [{"title": "Plus 50% Off", "percent_off": 50}]},
-            promo_http_statuses=[200],
-        )
-        self.assertEqual(disc_res["promo_status"], "discount_eligible")
-        self.assertIn("50%", disc_res["promo_label"])
+        # 5. Active Plus subscription -> already_subscribed
+        res_active = server.evaluate_plus_promo_eligibility({"plan_type": "plus", "has_active_subscription": True})
+        self.assertEqual(res_active["promo_status"], "already_subscribed")
 
-        # 3. Free account with no history and empty 200 -> candidate_new_account (inferred)
-        new_acct = server.evaluate_plus_promo_eligibility(free_state, promo_data={"promotions": []}, promo_http_statuses=[200])
-        self.assertEqual(new_acct["promo_status"], "candidate_new_account")
-        self.assertEqual(new_acct["promo_evidence"], "inferred_history")
+    def test_check_account_subscriptions_uses_real_endpoints_and_headers(self):
+        seen_calls = []
 
-        # 4. Old account with subscription history -> not_eligible
-        old_acct = server.evaluate_plus_promo_eligibility(
-            {**free_state, "has_had_subscription": True},
-            promo_data={"promotions": []},
-            promo_http_statuses=[200],
-        )
-        self.assertEqual(old_acct["promo_status"], "not_eligible")
-
-        # 5. Active Plus account -> already_subscribed
-        active_res = server.evaluate_plus_promo_eligibility({"plan_type": "plus", "has_active_subscription": True})
-        self.assertEqual(active_res["promo_status"], "already_subscribed")
-
-    def test_check_account_subscriptions_with_promo_and_entitlements(self):
-        def fake_http_get(url, **kwargs):
+        def fake_http_get(url, headers=None, **kwargs):
+            seen_calls.append((url, dict(headers or {})))
             if "accounts/check" in url:
                 return 200, {
                     "accounts": {
-                        "default": {
-                            "account": {"id": "acct-free-1", "plan_type": "free", "features": ["gpt5", "search"]},
-                            "entitlement": {"subscription_plan": "free", "has_active_subscription": False},
+                        "acct-free-1": {
+                            "account": {"id": "acct-free-1", "account_id": "acct-free-1", "plan_type": "", "features": ["gpt5", "search"]},
+                            "entitlement": {"subscription_plan": "", "has_active_subscription": False},
                         }
                     }
                 }, ""
-            if "subscriptions" in url:
-                return 200, {"is_eligible_for_free_trial": True, "trial_days": 30}, ""
-            return 200, {}, ""
+            if "wham/usage" in url:
+                return 200, {"plan_type": "free"}, ""
+            if "coupon=plus-1-month-free" in url:
+                return 200, {"state": "ineligible", "is_eligible": False}, ""
+            if "coupon=team-1-month-free" in url:
+                return 200, {"state": "eligible", "is_eligible": True, "price": "$0"}, ""
+            return 404, {}, ""
 
+        jwt_tok = _fake_jwt({
+            "email": "trial@example.com",
+            "https://api.openai.com/auth": {"chatgpt_account_id": "acct-free-1"},
+        })
         with (
             patch.object(server, "require_login_proxy_url", return_value="http://127.0.0.1:9999"),
             patch.object(server, "http_get_json_status", side_effect=fake_http_get),
@@ -114,15 +184,22 @@ class EntitlementsAndCfTests(unittest.TestCase):
                 "fingerprint": "Mozilla/5.0",
                 "risk_confirmed": True,
                 "check_promo": True,
-                "items": [{"id": "1", "email": "trial@example.com", "access_token": "hdr.e30.sig"}],
+                "items": [{"id": "1", "email": "trial@example.com", "access_token": jwt_tok}],
             })
 
         self.assertTrue(res["success"])
-        self.assertEqual(res["summary"]["free_trial_eligible"], 1)
+        self.assertEqual(res["summary"]["team_trial_eligible"], 1)
         row = res["results"][0]
         self.assertEqual(row["status"], "free")
-        self.assertEqual(row["promo_status"], "free_trial_eligible")
+        self.assertEqual(row["promo_status"], "team_trial_eligible")
+        self.assertEqual(len(row["coupon_checks"]), 2)
         self.assertIn("gpt5", row["features"])
+        # Confirm authentic ChatGPT app headers from reg-factory
+        first_url, first_headers = seen_calls[0]
+        self.assertIn("/backend-api/accounts/check/v4-2023-04-27", first_url)
+        self.assertTrue(first_headers.get("oai-device-id"))
+        self.assertEqual(first_headers.get("x-openai-target-path"), "/backend-api/accounts/check/v4-2023-04-27")
+        self.assertEqual(first_headers.get("Chatgpt-Account-Id"), "acct-free-1")
 
     def test_post_refresh_probe_in_lifecycle_service_and_cpa_repair_401(self):
         service = RefreshLifecycleService(

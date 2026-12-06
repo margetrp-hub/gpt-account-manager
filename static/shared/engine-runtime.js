@@ -26,9 +26,10 @@
 
   let publicConfig = {
     title: "GPT账号管理助手",
-    version: "2.1.0",
+    version: "2.4.0",
     mode: "personal",
     engine: "local",
+    deploy_mode: "local",
     capabilities: [],
     announcement: "",
     top_links: [],
@@ -36,6 +37,21 @@
   };
   let hostEngine = "local";
   let localHealthOk = null;
+
+  function resolveDeployMode() {
+    if (hostEngine === "cloudflare") return "cloudflare";
+    const cfgMode = String(publicConfig?.deploy_mode || "").trim().toLowerCase();
+    if (cfgMode === "local" || cfgMode === "server") return cfgMode;
+    try {
+      const host = String(window.location?.hostname || "").toLowerCase();
+      if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") {
+        return "local";
+      }
+    } catch {
+      // ignore
+    }
+    return "server";
+  }
 
   function getWorkspaceId(headersOrUrl) {
     try {
@@ -522,19 +538,21 @@
     const btn = document.querySelector("#gamEngineToggleBtn");
     if (!btn) return;
     const mode = getEngineMode();
+    const deployMode = resolveDeployMode();
     const dot = btn.querySelector(".gam-engine-dot");
     const label = btn.querySelector(".gam-engine-label");
-    if (mode === "local") {
-      if (label) label.textContent = hostEngine === "local" ? "本机引擎" : "本机引擎(已连)";
+    if (deployMode === "cloudflare") {
+      if (label) label.textContent = mode === "local" ? "已连本地" : "边缘静态模式";
       if (dot) {
-        dot.classList.toggle("is-local", localHealthOk !== false);
-        dot.classList.toggle("is-error", localHealthOk === false);
+        dot.classList.toggle("is-local", mode === "local" && localHealthOk !== false);
+        dot.classList.toggle("is-error", mode === "local" && localHealthOk === false);
       }
-    } else {
-      if (label) label.textContent = "云端免费版";
-      if (dot) {
-        dot.classList.remove("is-local", "is-error");
-      }
+      return;
+    }
+    if (label) label.textContent = deployMode === "server" ? "服务器部署" : "本地部署";
+    if (dot) {
+      dot.classList.toggle("is-local", true);
+      dot.classList.toggle("is-error", false);
     }
   }
 
@@ -574,25 +592,25 @@
       <section class="gam-engine-modal" role="dialog" aria-modal="true" aria-labelledby="gamEngineModalTitle">
         <div class="modal-head" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
           <div>
-            <p class="eyebrow" style="margin:0;">Dual-Engine Runtime</p>
-            <h3 id="gamEngineModalTitle">运行引擎与本地备份</h3>
+            <p class="eyebrow" style="margin:0;">Deployment Status</p>
+            <h3 id="gamEngineModalTitle">部署状态与本地备份</h3>
           </div>
           <button type="button" id="gamCloseEngineModal" class="icon" aria-label="关闭">×</button>
         </div>
-        <p>所有账号与邮件仅保留在你自己的浏览器中。默认使用云端免费引擎；需要 Gmail / QQ IMAP、OpenAI OAuth 代理刷新或本机 CPA 时，可下载便携版并一键切换。</p>
+        <p>支持「本地部署」与「服务器部署」两种运行状态。账号与配置保存在浏览器工作区与服务端本地存储中。</p>
         <div class="gam-engine-grid">
-          <button type="button" class="gam-engine-card" data-engine-choice="cloud">
-            <strong>☁ 云端免费引擎（默认）</strong>
-            <span>零安装打开即用 · 支持 Outlook Graph、CF 临时邮箱、iCloud / 外部接码 API、公网 CPA 与 Session 转换</span>
-          </button>
           <button type="button" class="gam-engine-card" data-engine-choice="local">
-            <strong>⚡ 本机便携引擎（满血）</strong>
-            <span>支持 Gmail / QQ / 163 / Outlook IMAP 兜底、OAuth 代理刷新与本地 127.0.0.1:8317 CPA</span>
+            <strong>🖥 本地部署</strong>
+            <span>Windows 便携版或本机 Python/Docker · 支持 127.0.0.1 代理与本机 CPA</span>
+          </button>
+          <button type="button" class="gam-engine-card" data-engine-choice="server">
+            <strong>🌐 服务器部署</strong>
+            <span>Docker Compose / Linux 服务端 · 多端浏览器访问，支持服务器出口代理</span>
           </button>
         </div>
         <div class="gam-engine-field">
           <input id="gamLocalEngineUrlInput" type="url" placeholder="http://127.0.0.1:8765">
-          <button type="button" id="gamProbeLocalBtn">检测连接</button>
+          <button type="button" id="gamProbeLocalBtn">检测本地连接</button>
         </div>
         <div class="gam-engine-field">
           <input id="gamBackupPassphraseInput" type="password" autocomplete="off" placeholder="可选：备份加密口令（导出 AES-GCM / 导入加密备份用）">
@@ -603,7 +621,7 @@
             <a class="gam-pill-btn" href="${downloadUrl}" target="_blank" rel="noreferrer">⬇ 下载 Windows 便携版</a>
             <button type="button" id="gamExportFullBackupBtn">导出全量备份</button>
             <label class="gam-pill-btn" style="cursor:pointer;">导入全量备份<input id="gamImportFullBackupInput" type="file" accept=".json,application/json" hidden></label>
-            <a class="gam-pill-btn" href="/settings.html">⚙ 外观与推池设置</a>
+            <a class="gam-pill-btn" href="/settings.html">⚙ 部署与设置</a>
           </div>
           <button type="button" id="gamSaveEngineModalBtn" class="primary">确定</button>
         </div>
@@ -615,20 +633,27 @@
     const statusEl = backdrop.querySelector("#gamEngineProbeStatus");
     const cards = backdrop.querySelectorAll("[data-engine-choice]");
 
-    function syncCards(selected) {
+    function syncCards() {
+      const deployMode = resolveDeployMode();
+      const activeChoice = deployMode === "cloudflare"
+        ? (getEngineMode() === "local" ? "local" : "server")
+        : deployMode;
       cards.forEach((card) => {
-        card.classList.toggle("is-active", card.dataset.engineChoice === selected);
+        card.classList.toggle("is-active", card.dataset.engineChoice === activeChoice);
       });
     }
 
     cards.forEach((card) => {
       card.addEventListener("click", () => {
-        if (hostEngine === "local" && card.dataset.engineChoice === "cloud") {
-          statusEl.textContent = "当前页面运行在本机便携服务端上，已处于满血本机引擎。";
+        const choice = card.dataset.engineChoice;
+        if (hostEngine === "cloudflare") {
+          setEngineMode(choice === "local" ? "local" : "cloud");
+          syncCards();
           return;
         }
-        setEngineMode(card.dataset.engineChoice);
-        syncCards(getEngineMode());
+        statusEl.textContent = choice === "server"
+          ? "服务器部署可通过 docker compose up -d 或设置 MAIL_PICKUP_HOST=0.0.0.0 启动。"
+          : "本地部署可运行 Windows 便携版或 python server.py（默认 127.0.0.1:8765）。";
       });
     });
 
@@ -692,8 +717,13 @@
 
     backdrop._syncOpen = () => {
       urlInput.value = getLocalEngineUrl();
-      syncCards(getEngineMode());
-      statusEl.textContent = "";
+      syncCards();
+      const deployMode = resolveDeployMode();
+      statusEl.textContent = deployMode === "server"
+        ? "当前运行状态：服务器部署。"
+        : deployMode === "local"
+          ? "当前运行状态：本地部署。"
+          : "当前运行状态：边缘静态模式（可在下方连接本地服务）。";
       backdrop.hidden = false;
     };
     return backdrop;
@@ -763,6 +793,7 @@
   window.GAM.engineRuntime = {
     getEngineMode,
     setEngineMode,
+    getDeployMode: resolveDeployMode,
     getLocalEngineUrl,
     setLocalEngineUrl,
     probeLocalEngine,

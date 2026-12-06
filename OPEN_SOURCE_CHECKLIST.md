@@ -6,7 +6,7 @@
 
 - `server.py`、`http_handlers.py` 及后端 Python 模块
 - `openai_sentinel_token.cjs`
-- `static/`（7 个个人向页面与共享静态资源）
+- `static/`（9 个前端页面与共享静态资源）
 - `scripts/build_pages.py`、`scripts/ci-container-smoke.sh`
 - `start.bat`、`start.sh`、`Dockerfile`、`docker-compose.yml`
 - `.env.example`、`.gitignore`、`README.md`、`DEPLOY.md`、`SECURITY.md`、`CHANGELOG.md`

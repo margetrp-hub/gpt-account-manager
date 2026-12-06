@@ -46,11 +46,11 @@
           <div>
             <p class="eyebrow">Account Management</p>
             <h1>订阅管理</h1>
-            <p>统一整理多个订阅账号，区分 FREE、PLUS、PRO、封禁，以及通过邮件线索推断的订阅状态。</p>
+            <p>管理账号套餐状态、权益详情与邮件订阅线索。</p>
           </div>
           <div class="account-risk-note">
-            <strong>风险提示</strong>
-            <span>在线核验需要用户自己提供代理和指纹配置，且必须手动确认后执行。</span>
+            <strong>在线核验</strong>
+            <span>需配置代理并确认后执行。</span>
           </div>
         </div>
 
@@ -66,7 +66,7 @@
         <div class="account-manager-grid">
           <section class="account-import-panel" aria-labelledby="accountImportTitle">
             <h2 id="accountImportTitle">导入账号</h2>
-            <p>支持粘贴邮箱、AT、RT、账号状态、订阅邮件线索。邮件推断和在线核验会分开标注，不混在一起。</p>
+            <p>支持粘贴邮箱、AT、RT、状态或订阅邮件文本，邮件推断与在线核验分开标注。</p>
             <label>
               <span>导入内容</span>
               <textarea id="accountImportText" spellcheck="false" placeholder="user@example.com----AT 或 RT----PLUS&#10;也可以粘贴订阅邮件主题/正文，例如 New plan / 新套餐 / プラン / abonnement"></textarea>
@@ -78,8 +78,8 @@
           </section>
 
           <section class="account-online-panel" aria-labelledby="accountOnlineTitle">
-            <h2 id="accountOnlineTitle">在线权益 & 折扣核验设置</h2>
-            <p>支持探测账户套餐权益（周期/到期/多工作区/核心功能）与 Plus 折扣、0 元试用资格。需要代理与 UA 配置并手动确认。</p>
+            <h2 id="accountOnlineTitle">在线权益 &amp; 折扣核验设置</h2>
+            <p>检测套餐权益与 Plus 折扣、0 元试用资格（需配置代理与 UA）。</p>
             <label>
               <span>代理 URL</span>
               <input id="accountProxyUrl" placeholder="http://user:pass@host:port 或 socks5://host:port">
@@ -93,7 +93,7 @@
             </label>
             <label class="account-risk-check">
               <input id="accountCheckPromo" type="checkbox" checked>
-              <span>同时检测权益详情与 Plus 折扣 / 0 元试用资格。</span>
+              <span>同时检测权益详情与 Plus / Team 0 元试用、折扣资格（accounts/check + check_coupon）。</span>
             </label>
             <label class="account-risk-check">
               <input id="accountRiskConfirm" type="checkbox">
@@ -113,9 +113,9 @@
             <option value="pro">PRO</option>
             <option value="team">TEAM</option>
             <option value="go">GO</option>
-            <option value="promo:free_trial_eligible">0元试用可用</option>
+            <option value="promo:free_trial_eligible">Plus 0元试用可用</option>
             <option value="promo:discount_eligible">Plus折扣可用</option>
-            <option value="promo:candidate_new_account">疑似可试(新号)</option>
+            <option value="promo:team_trial_eligible">Team 0元试用可用</option>
             <option value="banned">封禁</option>
             <option value="unregistered">未注册</option>
             <option value="unknown">未知</option>

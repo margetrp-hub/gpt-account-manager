@@ -22,12 +22,13 @@
     unknown: "未知",
   };
   const PROMO_LABELS = {
-    free_trial_eligible: "0元试用可用",
+    free_trial_eligible: "Plus 0元试用",
     discount_eligible: "Plus折扣可用",
-    candidate_new_account: "疑似可试(无付费史)",
-    already_subscribed: "已订阅",
-    not_eligible: "暂不符合",
-    unavailable: "活动接口受限",
+    team_trial_eligible: "Team 0元试用",
+    price_unconfirmed: "活动待确认价格",
+    already_subscribed: "已是付费套餐",
+    not_eligible: "无可用活动",
+    unavailable: "接口受限",
     unchecked: "未检测",
   };
   const PREMIUM_KEYWORDS = [
@@ -270,7 +271,7 @@
       summary.total += 1;
       if (record.status === "free") summary.free += 1;
       if (["plus", "pro", "team", "go", "business", "enterprise", "usage_limit_reached"].includes(record.status)) summary.premium += 1;
-      if (["free_trial_eligible", "discount_eligible"].includes(record.promo_status)) summary.promo += 1;
+      if (["free_trial_eligible", "discount_eligible", "team_trial_eligible"].includes(record.promo_status)) summary.promo += 1;
       if (record.status === "banned") summary.banned += 1;
       if (record.status === "unregistered") summary.unregistered += 1;
       return summary;
@@ -393,6 +394,7 @@
     } else if (record.subscription_start) {
       parts.push(`起订 ${record.subscription_start}`);
     }
+    if (record.is_gratis) parts.push("免单/赠送");
     if (record.billing_period) parts.push(record.billing_period);
     if (typeof record.will_renew === "boolean") parts.push(record.will_renew ? "自动续费" : "不续费");
     if (record.workspace_count > 1) parts.push(`${record.workspace_count} 个工作区`);
@@ -406,13 +408,14 @@
   function renderPromoCell(record) {
     const st = record.promo_status || "unchecked";
     const label = record.promo_label || PROMO_LABELS[st] || "未检测";
-    const evidenceHint = record.promo_evidence === "inferred_history"
-      ? "历史推断"
-      : (record.promo_evidence === "verified_api" ? "实测接口" : "");
-    const summaryText = [evidenceHint, record.promo_summary || ""].filter(Boolean).join(" · ");
+    const coupons = Array.isArray(record.coupon_checks) ? record.coupon_checks : [];
+    const couponLine = coupons.length
+      ? coupons.map((c) => `${c.coupon}:${c.state || c.kind}`).join(" · ")
+      : "";
+    const detail = [record.promo_summary || "", couponLine, record.promo_evidence || ""].filter(Boolean).join(" | ");
     return `
       <span class="account-promo-badge promo-${escapeHtml(st)}">${escapeHtml(label)}</span>
-      ${summaryText ? `<em>${escapeHtml(summaryText)}</em>` : ""}
+      ${detail ? `<em>${escapeHtml(detail)}</em>` : ""}
     `;
   }
 
@@ -538,6 +541,7 @@
         status: item.status || "unknown",
         plan_type: item.plan_type || "",
         has_active_subscription: Boolean(item.has_active_subscription),
+        is_gratis: Boolean(item.is_gratis),
         expires_at: item.expires_at || "",
         billing_period: item.billing_period || "",
         will_renew: typeof item.will_renew === "boolean" ? item.will_renew : null,
@@ -547,7 +551,11 @@
         promo_label: item.promo_label || "",
         promo_evidence: item.promo_evidence || "",
         promo_offers: Array.isArray(item.promo_offers) ? item.promo_offers : [],
+        promo_campaign_id: item.promo_campaign_id || "",
+        promo_discount_percentage: item.promo_discount_percentage ?? null,
+        promo_duration: item.promo_duration || "",
         promo_summary: item.promo_summary || "",
+        coupon_checks: Array.isArray(item.coupon_checks) ? item.coupon_checks : [],
         status_source: "在线核验",
         source: "AT/RT 导入",
         note: item.message || "",
@@ -556,7 +564,7 @@
       }));
       upsertRecords(updates);
       const summary = data.summary || {};
-      const promoCount = (summary.free_trial_eligible || 0) + (summary.discount_eligible || 0);
+      const promoCount = (summary.free_trial_eligible || 0) + (summary.discount_eligible || 0) + (summary.team_trial_eligible || 0);
       els.onlineCheckStatus.textContent = `核验完成：成功 ${summary.checked || 0}，失败 ${summary.failed || 0}，命中 0元试用/折扣 ${promoCount} 个。`;
       toast(`在线核验完成：${results.length} 个账号`);
       render();

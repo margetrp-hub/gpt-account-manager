@@ -252,7 +252,7 @@
         <div class="section-head">
           <div>
             <h2 id="cfSidebarTitle">Cloudflare 账号</h2>
-            <p>Scoped API Token 仅保存在本地浏览器，可通过设置中心口令加密备份。</p>
+            <p>API Token 仅保存在本地浏览器。</p>
           </div>
         </div>
         <div class="cf-row-actions">
@@ -270,7 +270,7 @@
             <input id="cfEditId" type="hidden">
             <label>
               <span>账号别名</span>
-              <input id="cfNameInput" placeholder="例如：主力号 / 群友引流号 A" required>
+              <input id="cfNameInput" placeholder="例如：主账号 / 备用账号" required>
             </label>
             <label>
               <span>Scoped API Token</span>
@@ -296,7 +296,7 @@
         <div class="section-head">
           <div>
             <h1 id="cfDetailTitle">CF 多账号总控台</h1>
-            <p id="cfCurrentAccountSummary">请在左侧选择或添加一个 Cloudflare 账号，点击「刷新舰队详情」读取 Workers 与域名列表。</p>
+            <p id="cfCurrentAccountSummary">选择左侧 Cloudflare 账号后点击「刷新舰队详情」。</p>
           </div>
           <div class="cf-row-actions">
             <button id="cfVerifyCurrentBtn" type="button">验证当前 Token</button>
@@ -365,10 +365,10 @@
         <section id="cfTabGuide" data-cf-panel="guide" class="cf-form-grid" hidden>
           <h3 style="margin:0;font-size:15px;">推荐 Scoped API Token 最小权限</h3>
           <ul class="cf-guide-list">
-            <li><strong>Account · Workers Scripts · Edit</strong>：读取与编辑 Worker 环境变量（如顶部公告 / 群号 / 引流位）。</li>
+            <li><strong>Account · Workers Scripts · Edit</strong>：读取与编辑 Worker 环境变量。</li>
             <li><strong>Account · Account Settings · Read</strong>：读取 Account ID 与账号列表。</li>
             <li><strong>Zone · Zone · Read</strong> + <strong>Zone · DNS · Edit</strong>：查看旗下域名并管理 DNS 解析记录。</li>
-            <li>安全原则：不要使用 Global API Key；所有 Token 仅存在本地浏览器，可去 <a href="/settings.html">设置中心</a> 做口令加密导出。</li>
+            <li>不要使用 Global API Key；可在 <a href="/settings.html">设置中心</a> 加密导出备份。</li>
           </ul>
           <div class="cf-row-actions">
             <button id="cfCopyDeployUrlBtn" type="button">复制 GPT账号管理助手 Deploy 链接</button>
@@ -392,7 +392,7 @@
       <p class="modal-hint">每行一条，支持四段格式：<code>别名----API_TOKEN----Account_ID(可选)----备注(可选)</code>。</p>
       <label class="modal-field">
         <span>账号列表</span>
-        <textarea id="cfImportTextarea" rows="7" spellcheck="false" placeholder="CF主力----cfut_xxxx----0123abcd...----引流站&#10;CF备用----cfut_yyyy"></textarea>
+        <textarea id="cfImportTextarea" rows="7" spellcheck="false" placeholder="主账号----cfut_xxxx----0123abcd...----常用Workers&#10;备用账号----cfut_yyyy"></textarea>
       </label>
       <div class="modal-actions">
         <button id="cfCancelImportBtn" class="ghost" type="button">取消</button>
@@ -415,7 +415,6 @@
       <div id="cfVarsList" class="cf-vars-list"></div>
       <div class="cf-row-actions">
         <button id="cfAddVarRowBtn" type="button">新增变量行</button>
-        <button id="cfFillGamAnnouncementBtn" type="button">填入迁移公告模板</button>
       </div>
       <div class="modal-actions">
         <button id="cfCancelVarsBtn" class="ghost" type="button">取消</button>

@@ -52,7 +52,6 @@
     varsSub: document.querySelector("#cfVarsSub"),
     varsList: document.querySelector("#cfVarsList"),
     addVarRowBtn: document.querySelector("#cfAddVarRowBtn"),
-    fillGamAnnouncementBtn: document.querySelector("#cfFillGamAnnouncementBtn"),
     closeVarsBtn: document.querySelector("#cfCloseVarsBtn"),
     cancelVarsBtn: document.querySelector("#cfCancelVarsBtn"),
     saveVarsBtn: document.querySelector("#cfSaveVarsBtn"),
@@ -390,7 +389,7 @@
     const secretsHtml = masked.length
       ? `<p class="modal-hint" style="margin:6px 0 0;">保留中的 Secret / 绑定：${escapeHtml(masked.map((m) => `${m.name}(${m.type})`).join("、"))}</p>`
       : "";
-    els.varsList.innerHTML = (rowsHtml || `<p class="modal-hint">暂无明文环境变量，点击下方新增或填入模板。</p>`) + secretsHtml;
+    els.varsList.innerHTML = (rowsHtml || `<p class="modal-hint">暂无明文环境变量，点击下方新增。</p>`) + secretsHtml;
   }
 
   async function openWorkerVarsModal(scriptName) {
@@ -612,10 +611,6 @@
     if (btn) btn.closest("[data-var-row]")?.remove();
   });
   els.addVarRowBtn.addEventListener("click", () => appendVarRow());
-  els.fillGamAnnouncementBtn.addEventListener("click", () => {
-    appendVarRow("ANNOUNCEMENT", "新版个人轻量版已上线，欢迎使用本机便携版或部署您自己的 Workers");
-    appendVarRow("GROUP_URL", "https://github.com/margetrp-hub/gpt-account-manager");
-  });
   els.saveVarsBtn.addEventListener("click", saveWorkerVars);
 
   els.loadDnsBtn.addEventListener("click", loadDnsRecords);

@@ -890,18 +890,18 @@
           <div class="panel-head">
             <div>
               <h2 id="input-title">Session JSON / 文本批量输入</h2>
-              <p>支持 ChatGPT Web session、Codex / AxonHub / Codex-Manager / 9router / OpenCode / sub2api JSON，或 email----access_token----... 批量行，也可拖入文件。</p>
+              <p>支持 ChatGPT Web session、多种工具 JSON 或批量行，也可拖入文件。</p>
             </div>
           </div>
           <div class="panel-body">
             <div class="session-guide">
-              <strong>Session 数据从这里获取</strong>
+              <strong>获取 Session JSON</strong>
               <p>
-                先在浏览器登录 ChatGPT，然后打开
+                登录 ChatGPT 后访问
                 <a href="https://chatgpt.com/api/auth/session" target="_blank" rel="noreferrer">https://chatgpt.com/api/auth/session</a>
-                ，复制页面显示的整段 JSON，粘贴到下方输入框。
+                并粘贴返回的 JSON。
               </p>
-              <p class="session-warning">这段 JSON 包含 accessToken 和 sessionToken，等同敏感登录凭证，不要发给别人。</p>
+              <p class="session-warning">请勿泄露包含 accessToken 和 sessionToken 的原始数据。</p>
             </div>
             <input class="hidden" id="file-input" type="file" accept=".json,.txt,application/json,text/plain" multiple />
             <div class="input-actions">
@@ -927,7 +927,7 @@
           </div>
           <div class="panel-body">
             <p class="notice" id="cpa-notice">
-              ChatGPT Web session 一般没有 `refresh_token`；缺少真实 `id_token` 时 CPA、Cockpit 和 AxonHub 会构造 Codex 可解析的占位 JWT claims。AxonHub 缺少真实 `refresh_token` 时会写入占位值；Codex-Manager 会保留空 `refresh_token`，避免误触发后台刷新。
+              缺少真实 <code>id_token</code> 时，CPA / Cockpit / AxonHub 会生成可解析的占位 claims；Codex-Manager 无 <code>refresh_token</code> 时保持为空。
             </p>
             <div class="summary" aria-label="转换统计">
               <div class="stat">

@@ -17,46 +17,18 @@ def load_version() -> str:
     return str(pkg.get("version") or "2.4.0").strip()
 
 
-def build_converter_html(version: str) -> str:
-    raw = (STATIC_DIR / "converter.html").read_text(encoding="utf-8")
-    html_text = raw.replace("{{APP_VERSION}}", version)
-    html_text = html_text.replace('href="/favicon.svg"', 'href="./favicon.svg"')
-    html_text = html_text.replace('href="/vendor/ai-design-system/', 'href="./vendor/ai-design-system/')
-    html_text = html_text.replace(f'href="/forge-theme.css?v={version}"', f'href="./forge-theme.css?v={version}"')
-    html_text = html_text.replace(f'src="/i18n.js?v={version}"', f'src="./i18n.js?v={version}"')
-    html_text = re.sub(
-        r'\s*<script src="/shared/(?:local-store|user-settings|engine-runtime|ux-enhancements|app-shell)\.js\?v=[^"]*" defer></script>\s*',
-        "\n",
-        html_text,
-    )
-    html_text = html_text.replace('<a class="brand" href="/"', '<a class="brand" href="./index.html"')
-    offline_banner = (
-        '<nav class="module-tabs" aria-label="Pages 离线模式">\n'
-        '        <a class="module-tab active" href="./converter.html" aria-current="page">'
-        '<span>⇄</span><strong>Session 转换（纯浏览器离线运行）</strong></a>\n'
-        '        <a class="module-tab" href="./index.html">'
-        '<span>⌂</span><strong>返回个人版主页 / 本机完整版下载</strong></a>\n'
-        '      </nav>'
-    )
-    html_text = html_text.replace(
-        '<nav class="module-tabs" aria-label="功能导航" data-app-nav></nav>',
-        offline_banner,
-    )
-    return html_text
-
-
 def build_index_html(version: str, screenshots: list[str]) -> str:
     deploy_cf_url = f"https://deploy.workers.cloudflare.com/?url={REPO_URL}"
     portable_url = f"{REPO_URL}/releases/latest"
     cards = [
-        ("收件箱 & 极速查码", "顶部极速查码卡一键复制验证码/打开验证链接，支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163。"),
-        ("一键测活 & 邮箱管理", "4 并发一键测活与 4 格诊断分桶（存活可用/需切本机/授权异常/待测活），内置 8 枚常用邮箱预设芯片。"),
-        ("一键推池 & 导出", "支持从邮箱管理或凭证刷新一键推池至个人 CPA、Sub2API、reg-factory 邮箱池或自定义 Webhook，并可零配置一键复制。"),
-        ("设置中心 & 加密备份", "基于 AI-Design-System 1.1.0 统一设计系统，集中配置外观密度字号、iCloud/CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
-        ("订阅权益 & 折扣试用检测", "支持检测 FREE / PLUS / PRO / TEAM / GO 权益详情（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格。"),
+        ("收件箱 & 验证码提取", "支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163，自动提取验证码并标记封禁邮件。"),
+        ("邮箱管理 & 并发测活", "支持 4 并发测活与诊断分桶筛选（存活可用 / 需切本机 / 授权异常 / 待测活），内置常用邮箱导入预设。"),
+        ("一键推池 & 导出", "支持将邮箱与刷新结果推送至 CPA、Sub2API、reg-factory 邮箱池或自定义 Webhook，支持本地备份与导出。"),
+        ("设置中心 & 加密备份", "支持深浅色主题、界面密度、iCloud / CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
+        ("订阅权益 & 折扣试用检测", "识别 FREE / PLUS / PRO / TEAM / GO 套餐权益（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格。"),
         ("CPA 仓管 & 刷新后测活", "直连公网或本机 CPA 管理端点，扫描 401/失效凭证并支持刷新/上传后自动 200/401 测活。"),
-        ("CF 多账号舰队总控台", "本地加密保存多个 Cloudflare Scoped API Token，集中管理 Workers、环境变量与域名 DNS 解析。"),
-        ("Session 转换器 & 仪表盘", "纯前端离线互转 12 种格式：sub2api、CPA、Cockpit、9router、Codex auth.json、AxonHub、Codex-Manager、OpenCode、New API、TXT 批量、CSV、.env，并聚合风险仪表盘。"),
+        ("CF 多账号总控台", "本地保存多个 Cloudflare Scoped API Token，集中管理 Workers、环境变量与域名 DNS 解析。"),
+        ("Session 转换 & 仪表盘", "完整工作台内置 12 种 Session 格式互转与风险仪表盘统计。"),
     ]
     cards_html = "\n".join(
         f'<article class="glass-card"><h3>{title}</h3><p>{desc}</p></article>'
@@ -71,7 +43,7 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GPT账号管理助手 v{version} · 双引擎个人轻量版</title>
+  <title>GPT账号管理助手 v{version}</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./forge-theme.css?v={version}">
   <style>
@@ -230,43 +202,41 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
   <main class="wrap">
     <section class="glass-panel">
       <div class="hero-head">
-        <span class="badge">Glacier Liquid Glass 2.2 · v{version} · Cloudflare 云端 + 本机双引擎</span>
+        <span class="badge">v{version} · 本地部署 / 服务器部署</span>
         <button class="theme-btn" id="toggleTheme" type="button">切换深色 / 浅色</button>
       </div>
       <h1>GPT 账号管理助手</h1>
-      <p>零服务端存库的双引擎个人工作台：群友可通过 <strong>Cloudflare Workers</strong> 免费在线使用浏览器本地收信、查码与管理（数据保存在 IndexedDB + localStorage）；需要 IMAP、协议 OAuth 刷新或连接本机 <code>127.0.0.1:8317</code> CPA 时，可随时解压运行 Windows 免安装便携版并无感切换。</p>
+      <p>面向个人使用的 GPT 账号与邮箱工作台，支持 <strong>本地部署</strong>（Windows 免安装便携版 / 源码）与 <strong>服务器部署</strong>（Docker Compose）。</p>
       <div class="cta-row">
-        <a class="btn primary" href="{deploy_cf_url}" target="_blank" rel="noreferrer">Deploy to Cloudflare（一键免费部署）</a>
-        <a class="btn" href="{portable_url}" target="_blank" rel="noreferrer">下载 Windows 免安装便携版（Releases）</a>
-        <a class="btn" href="./converter.html">在线使用 Session 转换器（纯浏览器离线）</a>
+        <a class="btn primary" href="{portable_url}" target="_blank" rel="noreferrer">下载 Windows 便携版</a>
         <a class="btn" href="{REPO_URL}" target="_blank" rel="noreferrer">GitHub 源码</a>
       </div>
     </section>
 
     <section class="glass-panel">
-      <h2>L1 云端免费引擎 + L2 本机便携引擎</h2>
+      <h2>两种部署状态</h2>
       <div class="engine-grid">
         <article class="glass-card">
-          <h3>L1 · Cloudflare Workers 云端引擎</h3>
-          <p>一键部署至个人 Cloudflare Workers，零数据库与零 VPS 费用；支持 Outlook Graph、CFMail、iCloud 外部 API、通用外部接码 API、CloudMail、公网 CPA 与长效手机接码，且可按需配置顶部群聊/教程/引流位与公告条。</p>
+          <h3>本地部署</h3>
+          <p>下载 <code>gpt-account-manager-win-x64.zip</code> 解压即用，免装 Python；支持直连本机 <code>127.0.0.1</code> 代理、Outlook Graph/IMAP、Gmail/QQ/163 IMAP、OpenAI OAuth 刷新与本机 CPA。</p>
         </article>
         <article class="glass-card">
-          <h3>L2 · Windows 免安装便携版</h3>
-          <p>下载 <code>gpt-account-manager-win-x64.zip</code> 解压双击即开浏览器，免装 Python；支持端口自动顺延、Gmail / QQ / 163 / Outlook IMAP、OpenAI OAuth 刷新与本地 CPA，云端页也可通过右上角「运行引擎」直接连回本机。</p>
+          <h3>服务器部署</h3>
+          <p>通过 <code>docker compose up -d --build</code> 或源码运行部署到个人服务器，数据持久化在 <code>./data</code> 与 <code>./.cache</code>，支持多端浏览器访问与服务器出口代理。</p>
         </article>
       </div>
-      <pre># Windows / macOS / Linux 源码一键运行
+      <pre># 本地源码运行
 git clone {REPO_URL}.git
 cd gpt-account-manager
 start.bat   # Windows
 ./start.sh  # macOS / Linux
 
-# 或者使用 Docker（零必填环境变量）
-docker compose up -d</pre>
+# 服务器 Docker Compose 部署
+docker compose up -d --build</pre>
     </section>
 
     <section class="glass-panel">
-      <h2>8 大个人核心能力</h2>
+      <h2>核心功能</h2>
       <div class="grid">
         {cards_html}
       </div>
@@ -311,15 +281,10 @@ def main() -> None:
         shutil.rmtree(DIST_DIR)
     DIST_DIR.mkdir(parents=True, exist_ok=True)
 
-    for filename in ("favicon.svg", "forge-theme.css", "i18n.js"):
+    for filename in ("favicon.svg", "forge-theme.css"):
         src = STATIC_DIR / filename
         if src.exists():
             shutil.copy2(src, DIST_DIR / filename)
-
-    vendor_src = STATIC_DIR / "vendor" / "ai-design-system"
-    vendor_dst = DIST_DIR / "vendor" / "ai-design-system"
-    if vendor_src.exists():
-        shutil.copytree(vendor_src, vendor_dst, dirs_exist_ok=True)
 
     screenshots_src = DOCS_DIR / "screenshots"
     screenshots_dst = DIST_DIR / "screenshots"
@@ -336,12 +301,10 @@ def main() -> None:
         images_dst.mkdir(parents=True, exist_ok=True)
         shutil.copy2(qr_src, images_dst / qr_src.name)
 
-    converter_html = build_converter_html(version)
     index_html = build_index_html(version, copied_shots)
-    for name, content in (("converter.html", converter_html), ("index.html", index_html)):
-        if "{{APP_VERSION}}" in content:
-            raise RuntimeError(f"Unreplaced template placeholder in {name}")
-        (DIST_DIR / name).write_text(content, encoding="utf-8")
+    if "{{APP_VERSION}}" in index_html:
+        raise RuntimeError("Unreplaced template placeholder in index.html")
+    (DIST_DIR / "index.html").write_text(index_html, encoding="utf-8")
 
     print(f"Built GitHub Pages bundle v{version} at {DIST_DIR}")
 

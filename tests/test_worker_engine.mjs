@@ -7,7 +7,7 @@ function makeEnv(extra = {}) {
   return {
     APP_VERSION: "2.2.0",
     APP_TITLE: "GPT账号管理助手",
-    ANNOUNCEMENT: "免费双引擎公测中",
+    ANNOUNCEMENT: "示例公告",
     GROUP_LABEL: "交流群",
     GROUP_URL: "https://example.com/group",
     DOCS_LABEL: "教程",
@@ -56,7 +56,7 @@ test("worker serves healthz, public-config, HTML version injection, /settings ro
   const cfgRes = await worker.fetch(new Request("https://demo.workers.dev/public-config"), env);
   assert.equal(cfgRes.status, 200);
   const cfg = await cfgRes.json();
-  assert.equal(cfg.announcement, "免费双引擎公测中");
+  assert.equal(cfg.announcement, "示例公告");
   assert.equal(cfg.top_links.length, 2);
   assert.equal(cfg.top_links[0].url, "https://example.com/group");
 

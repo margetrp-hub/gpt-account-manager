@@ -30,6 +30,7 @@
     fontScale: document.querySelector("#settingFontScale"),
     spotlight: document.querySelector("#settingSpotlight"),
     engineMode: document.querySelector("#settingEngineMode"),
+    deployModeBadge: document.querySelector("#settingDeployModeBadge"),
     localEngineUrl: document.querySelector("#settingLocalEngineUrl"),
     probeEngineBtn: document.querySelector("#settingProbeEngineBtn"),
     engineStatus: document.querySelector("#settingEngineStatus"),
@@ -81,7 +82,17 @@
     els.fontScale.value = String(draft.appearance.fontScale || 1);
     els.spotlight.checked = draft.appearance.spotlight !== false;
 
-    if (els.engineMode) els.engineMode.value = runtime?.getEngineMode?.() || "cloud";
+    const deployMode = runtime?.getDeployMode?.() || "local";
+    if (els.deployModeBadge) {
+      els.deployModeBadge.textContent = deployMode === "server"
+        ? "服务器部署"
+        : deployMode === "cloudflare"
+          ? "边缘静态模式"
+          : "本地部署";
+    }
+    if (els.engineMode) {
+      els.engineMode.value = deployMode === "server" ? "server" : "local";
+    }
     if (els.localEngineUrl) els.localEngineUrl.value = runtime?.getLocalEngineUrl?.() || "http://127.0.0.1:8765";
 
     els.icloudBase.value = draft.mailProviders.icloudApiBase || "";
@@ -159,7 +170,9 @@
     settingsApi.syncLegacyScopedSettings(workspaceId(), draft);
     if (runtime) {
       runtime.setLocalEngineUrl?.(els.localEngineUrl?.value);
-      runtime.setEngineMode?.(els.engineMode?.value);
+      if (runtime.getDeployMode?.() === "cloudflare") {
+        runtime.setEngineMode?.(els.engineMode?.value === "local" ? "local" : "cloud");
+      }
     }
     if (els.dirtyNote) els.dirtyNote.textContent = "✓ 所有设置已保存到当前浏览器。";
     showToast("设置已保存");
