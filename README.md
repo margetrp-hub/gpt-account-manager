@@ -1,4 +1,4 @@
-# GPT账号管理助手（v2.3.0 双引擎个人轻量版）
+# GPT账号管理助手（v2.4.0 双引擎个人轻量版）
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/margetrp-hub/gpt-account-manager)
 
@@ -12,7 +12,7 @@ Windows 免安装便携版下载（GitHub Releases）：<https://github.com/marg
 
 ![AI 分享群 QQ 群二维码](docs/images/qq-group-qrcode.jpg)
 
-> `2.3.0` 同步上游 `GPTSession2CPAandSub2API` 的 **Codex CLI (`auth.json`) 导出**与 **可刷新账号 `sub2api` 过期字段优化**，并将 Session 转换器扩充至 **12 种输出格式 + 双向互转**（新增 `Codex`、`OpenCode`、`New API`、`TXT 批量`、`CSV 表格`、`.env 变量` 及在线「一键推池」联动）；同步升级至 `AI-Design-System` 1.1.0 × **Glacier Liquid Glass 2.2** 双主题工作台；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
+> `2.4.0` 新增 **CF 多账号舰队总控台（`/cf.html`）**、**账号权益深度检测（套餐/续费/工作区/features）与 Plus 折扣/0 元试用资格检测**、以及 **401 刷新/上传后自动 200 测活闭环**；延续 `AI-Design-System` 1.1.0 × **Glacier Liquid Glass 2.2** 双主题工作台与 `12` 种 Session 格式互转；原有完整多租户运营版归档在 Git tag [`legacy/v1.3.6`](https://github.com/margetrp-hub/gpt-account-manager/tree/legacy/v1.3.6)。
 
 ## 双引擎设计：0 成本免费开放，同时保留满血本机能力
 
@@ -36,15 +36,16 @@ Windows 免安装便携版下载（GitHub Releases）：<https://github.com/marg
 | Gmail / QQ / 163 / Yahoo IMAP/POP3 | 引导切换本机 | 支持 | 内置对应应用专用密码/授权码开启指引 |
 | 验证码提取 | 支持 | 支持 | 内置防 CSS 颜色/尺寸伪码过滤，支持 `6` 位数字与 `ABCD-1234` 短横线格式 |
 
-## 8 个个人核心模块
+## 9 个个人核心模块
 
 - `/`：**收件箱** — 顶部「极速查码 & 风险提醒条」、3 步极速上手卡、多来源收信、验证码提取、搜索与本地删除。
 - `/mailboxes.html`：**邮箱管理** — 一键 4 并发测活与 4 格诊断分桶条、一键推池到 reg 邮箱池/Webhook、8 枚预设导入芯片、TXT/JSON 导出。
-- `/accounts.html`：**订阅管理** — 整理 FREE / PLUS / PRO / 封禁 / 未注册状态，接通本机引擎后支持在线核验。
-- `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file。
-- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、一键推池到个人 CPA / Sub2API。
+- `/accounts.html`：**订阅与权益管理** — 识别 FREE / PLUS / PRO / TEAM / GO 权益详情（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格，区分实测接口与历史推断。
+- `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，诊断并处理失效 auth file，支持修复上传后自动 200 测活。
+- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、刷新后自动测活与一键复测、一键推池到个人 CPA / Sub2API。
 - `/converter.html`：**Session 转换** — 本地离线互转 `12` 种格式：`sub2api`、`CPA`、`Cockpit`、`9router`、`Codex auth.json`、`AxonHub`、`Codex-Manager`、`OpenCode auth.json`、`New API` 渠道 JSON、`TXT 批量`（`email----access_token----...`）、`CSV 表格` 与 `.env 变量`，在线模式支持直接「一键推池」（同步发布到 GitHub Pages）。
 - `/dashboard.html`：**风险仪表盘** — 统计封禁邮件、验证码、邮箱资产与刷新结果。
+- `/cf.html`：**CF 多账号舰队** — 本地保存多个 Cloudflare Scoped API Token（随设置中心 AES-256-GCM 加密备份），集中管理 Workers、环境变量（如公告/引流位）与域名 DNS。
 - `/settings.html`：**设置中心** — 统一管理外观（浅/深色、色板、密度、字号、光学微光）、双引擎切换、iCloud/CFMail 一键建址、推池目标预设与加密备份。
 
 ## 快速开始
@@ -111,6 +112,10 @@ chmod +x start.sh
 ### 风险仪表盘
 
 ![风险仪表盘](docs/screenshots/dashboard-overview-masked.png)
+
+### CF 多账号舰队
+
+![CF 多账号舰队](docs/screenshots/cf-fleet-masked.png)
 
 ### 统一设置中心
 

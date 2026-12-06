@@ -4072,7 +4072,7 @@ body.modal-open {
 
 .account-stats-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -4100,6 +4100,11 @@ body.modal-open {
 .account-stat.premium {
   border-color: rgba(47, 117, 255, 0.22);
   background: rgba(237, 245, 255, 0.84);
+}
+
+.account-stat.promo {
+  border-color: rgba(16, 185, 129, 0.26);
+  background: rgba(236, 253, 245, 0.86);
 }
 
 .account-stat.danger {
@@ -4292,6 +4297,59 @@ body.modal-open {
 .account-status.status-unknown {
   background: rgba(236, 176, 60, 0.14);
   color: #8a5a14;
+}
+
+.account-status.status-go,
+.account-status.status-business,
+.account-status.status-enterprise {
+  background: rgba(47, 117, 255, 0.12);
+  color: #0b62d8;
+}
+
+.account-feature-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.account-feature-chip {
+  display: inline-flex !important;
+  margin-top: 0 !important;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(101, 138, 191, 0.12);
+  color: #3f5879 !important;
+  font-size: 10px !important;
+  font-weight: 700;
+}
+
+.account-promo-badge {
+  display: inline-flex !important;
+  margin-top: 0 !important;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569 !important;
+}
+
+.account-promo-badge.promo-free_trial_eligible,
+.account-promo-badge.promo-discount_eligible {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857 !important;
+}
+
+.account-promo-badge.promo-candidate_new_account {
+  background: rgba(59, 130, 246, 0.14);
+  color: #1d4ed8 !important;
+}
+
+.account-promo-badge.promo-not_eligible,
+.account-promo-badge.promo-unavailable {
+  background: rgba(236, 176, 60, 0.16);
+  color: #8a5a14 !important;
 }
 
 .mailbox-manager-nav,

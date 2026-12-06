@@ -395,6 +395,14 @@
     "GPT账号管理助手 - 管理员提取器": "GPT Account Manager - Admin Extractor",
     "GPT账号管理助手 - Session 转换": "GPT Account Manager - Session Converter",
     "GPT账号管理助手 - Session 转换 (12 种格式)": "GPT Account Manager - Session Converter (12 Formats)",
+    "GPT账号管理助手 - CF 舰队": "GPT Account Manager - CF Fleet",
+    "CF 舰队": "CF Fleet",
+    "刷新后测活": "Probe Refreshed",
+    "刷新成功后自动测活": "Auto-probe after refresh",
+    "同时检测权益详情与 Plus 折扣 / 0 元试用资格。": "Also check entitlements and Plus discount / free trial eligibility.",
+    "权益详情": "Entitlements",
+    "Plus 折扣 / 0元试用": "Plus Promo / Trial",
+    "0元试用 / 折扣": "Trial / Promo",
     "GPT账号管理助手 - CPA 仓管": "GPT Account Manager - CPA Warehouse",
     "GPT账号管理助手 - CPA 错误账号仓管": "GPT Account Manager - CPA Warehouse"
   };

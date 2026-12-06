@@ -15,6 +15,7 @@ test("userSettings normalizes settings, syncs legacy keys, and formats pool payl
     appearance: { theme: "dark", palette: "iris", density: "compact", fontScale: 1.1, spotlight: false },
     mailProviders: { cfmailBaseUrl: "https://temp.example.com/" },
     poolTargets: [{ name: "CPA", type: "cpa", endpoint: "http://127.0.0.1:8317/", token: "k1" }],
+    cfAccounts: [{ name: "主力CF", accountId: "0123456789abcdef0123456789abcdef", apiToken: "cf_tok_1", workersCount: 3, zonesCount: 2 }],
   }, mockStorage);
 
   assert.equal(saved.appearance.theme, "dark");
@@ -24,9 +25,13 @@ test("userSettings normalizes settings, syncs legacy keys, and formats pool payl
   assert.equal(saved.appearance.spotlight, false);
   assert.equal(saved.mailProviders.cfmailBaseUrl, "https://temp.example.com");
   assert.equal(saved.poolTargets[0].endpoint, "http://127.0.0.1:8317");
+  assert.equal(saved.cfAccounts.length, 1);
+  assert.equal(saved.cfAccounts[0].name, "主力CF");
+  assert.equal(saved.cfAccounts[0].workersCount, 3);
 
   const reloaded = userSettings.loadSettings(mockStorage);
   assert.equal(reloaded.appearance.palette, "iris");
+  assert.equal(reloaded.cfAccounts[0].accountId, "0123456789abcdef0123456789abcdef");
 
   userSettings.syncLegacyScopedSettings("ws_1", reloaded, mockStorage);
   assert.equal(JSON.parse(storeMap.get("ctgptm.tempSettings:ws_1")).base_url, "https://temp.example.com");

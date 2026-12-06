@@ -74,6 +74,8 @@ class HttpHandlers:
     healthz_payload: Callable[[], dict[str, Any]] | None = None
     push_items_to_pool: PayloadHandler | None = None
     provision_mailbox_address: PayloadHandler | None = None
+    cf_fleet_action: PayloadHandler | None = None
+    probe_account_tokens: PayloadHandler | None = None
 
     def handle_get(self, handler: Any) -> bool:
         parsed_request = urllib.parse.urlparse(handler.path)
@@ -153,7 +155,8 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
-                        "pool-push", "mail-provision",
+                        "pool-push", "mail-provision", "cf-fleet", "entitlements",
+                        "promo-check", "post-refresh-probe", "token-probe",
                     ],
                 })
             return True
@@ -169,7 +172,8 @@ class HttpHandlers:
                     "capabilities": [
                         "graph", "imap", "pop3", "temp", "icloud-api", "external-api",
                         "cloudmail", "cpa", "refresh", "phone", "subscription", "converter",
-                        "pool-push", "mail-provision",
+                        "pool-push", "mail-provision", "cf-fleet", "entitlements",
+                        "promo-check", "post-refresh-probe", "token-probe",
                     ],
                     "announcement": "",
                     "top_links": [],
@@ -181,6 +185,7 @@ class HttpHandlers:
             "/accounts": "accounts.html",
             "/converter": "converter.html",
             "/dashboard": "dashboard.html",
+            "/cf": "cf.html",
             "/refresh": "refresh.html",
             "/mailboxes": "mailboxes.html",
             "/warehouse": "warehouse.html",
@@ -375,5 +380,22 @@ class HttpHandlers:
                 handler.send_json(self.provision_mailbox_address(handler.read_json()))
             except Exception as exc:
                 return self._bad_request(handler, exc, code=getattr(exc, "error_code", "mail_provision_failed"))
+            return True
+        if handler.path == "/client-api/cf/action" and self.cf_fleet_action is not None:
+            try:
+                handler.send_json(self.cf_fleet_action(handler.read_json()))
+            except Exception as exc:
+                return self._bad_request(handler, exc, code=getattr(exc, "error_code", "cf_fleet_failed"))
+            return True
+        if handler.path == "/client-api/accounts/probe-tokens" and self.probe_account_tokens is not None:
+            try:
+                handler.send_json(self.probe_account_tokens(handler.read_json()))
+            except Exception as exc:
+                return self._classified_bad_request(
+                    handler,
+                    exc,
+                    default_code="account_token_probe_failed",
+                    include_retryable=True,
+                )
             return True
         return False

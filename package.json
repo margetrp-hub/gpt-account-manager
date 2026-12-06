@@ -1,7 +1,7 @@
 {
   "name": "gpt-account-manager",
   "private": true,
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "双引擎（Cloudflare Workers 免费引流 + 本机便携引擎）GPT 账号与邮箱工作台，支持多通道取码、OAuth 刷新、CPA 仓管和 Session 转换。",
   "repository": {
     "type": "git",

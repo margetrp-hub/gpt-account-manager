@@ -9,6 +9,9 @@
     plus: "PLUS",
     pro: "PRO",
     team: "TEAM",
+    go: "GO",
+    business: "BUSINESS",
+    enterprise: "ENTERPRISE",
     banned: "封禁",
     unregistered: "未注册",
     usage_limit_reached: "额度耗尽",
@@ -17,6 +20,15 @@
     needs_token: "缺少凭证",
     check_failed: "核验失败",
     unknown: "未知",
+  };
+  const PROMO_LABELS = {
+    free_trial_eligible: "0元试用可用",
+    discount_eligible: "Plus折扣可用",
+    candidate_new_account: "疑似可试(无付费史)",
+    already_subscribed: "已订阅",
+    not_eligible: "暂不符合",
+    unavailable: "活动接口受限",
+    unchecked: "未检测",
   };
   const PREMIUM_KEYWORDS = [
     "plus", "pro", "premium", "subscription", "subscribed", "plan", "upgrade", "renewal",
@@ -47,6 +59,8 @@
     clearBtn: document.querySelector("#clearAccountsBtn"),
     proxyUrl: document.querySelector("#accountProxyUrl"),
     fingerprint: document.querySelector("#accountFingerprint"),
+    fillDefaultUaBtn: document.querySelector("#fillDefaultUaBtn"),
+    checkPromo: document.querySelector("#accountCheckPromo"),
     riskConfirm: document.querySelector("#accountRiskConfirm"),
     onlineCheckBtn: document.querySelector("#onlineCheckBtn"),
     onlineCheckStatus: document.querySelector("#onlineCheckStatus"),
@@ -61,6 +75,7 @@
     total: document.querySelector("#accountTotal"),
     free: document.querySelector("#accountFree"),
     premium: document.querySelector("#accountPremium"),
+    promoEligible: document.querySelector("#accountPromoEligible"),
     banned: document.querySelector("#accountBanned"),
     unregistered: document.querySelector("#accountUnregistered"),
   };
@@ -254,7 +269,8 @@
     return records.reduce((summary, record) => {
       summary.total += 1;
       if (record.status === "free") summary.free += 1;
-      if (["plus", "pro", "team", "usage_limit_reached"].includes(record.status)) summary.premium += 1;
+      if (["plus", "pro", "team", "go", "business", "enterprise", "usage_limit_reached"].includes(record.status)) summary.premium += 1;
+      if (["free_trial_eligible", "discount_eligible"].includes(record.promo_status)) summary.promo += 1;
       if (record.status === "banned") summary.banned += 1;
       if (record.status === "unregistered") summary.unregistered += 1;
       return summary;
@@ -262,6 +278,7 @@
       total: 0,
       free: 0,
       premium: 0,
+      promo: 0,
       banned: 0,
       unregistered: 0,
     });
@@ -319,9 +336,24 @@
     const query = els.search.value.trim().toLowerCase();
     const status = els.statusFilter.value;
     const rows = state.records.filter((record) => {
-      if (status !== "all" && record.status !== status) return false;
+      if (status.startsWith("promo:")) {
+        if ((record.promo_status || "") !== status.slice(6)) return false;
+      } else if (status !== "all" && record.status !== status) {
+        return false;
+      }
       if (!query) return true;
-      return [record.email, record.phone, record.status, record.plan_type, record.status_source, record.source, record.note]
+      return [
+        record.email,
+        record.phone,
+        record.status,
+        record.plan_type,
+        record.status_source,
+        record.source,
+        record.note,
+        record.promo_label,
+        record.promo_summary,
+        ...(Array.isArray(record.features) ? record.features : []),
+      ]
         .some((value) => String(value || "").toLowerCase().includes(query));
     });
     const groupBy = els.groupBy?.value || "status";
@@ -353,6 +385,37 @@
     }));
   }
 
+  function renderEntitlementCell(record) {
+    const parts = [];
+    if (record.expires_at || record.subscription_expire) {
+      const exp = String(record.expires_at || record.subscription_expire).slice(0, 10);
+      parts.push(`到期 ${exp}`);
+    } else if (record.subscription_start) {
+      parts.push(`起订 ${record.subscription_start}`);
+    }
+    if (record.billing_period) parts.push(record.billing_period);
+    if (typeof record.will_renew === "boolean") parts.push(record.will_renew ? "自动续费" : "不续费");
+    if (record.workspace_count > 1) parts.push(`${record.workspace_count} 个工作区`);
+    const feats = Array.isArray(record.features) ? record.features.slice(0, 4) : [];
+    const featHtml = feats.length
+      ? `<div class="account-feature-list">${feats.map((f) => `<span class="account-feature-chip">${escapeHtml(f)}</span>`).join("")}</div>`
+      : "";
+    return `${parts.length ? `<span>${escapeHtml(parts.join(" · "))}</span>` : "<span>未在线核验权益</span>"}${featHtml}`;
+  }
+
+  function renderPromoCell(record) {
+    const st = record.promo_status || "unchecked";
+    const label = record.promo_label || PROMO_LABELS[st] || "未检测";
+    const evidenceHint = record.promo_evidence === "inferred_history"
+      ? "历史推断"
+      : (record.promo_evidence === "verified_api" ? "实测接口" : "");
+    const summaryText = [evidenceHint, record.promo_summary || ""].filter(Boolean).join(" · ");
+    return `
+      <span class="account-promo-badge promo-${escapeHtml(st)}">${escapeHtml(label)}</span>
+      ${summaryText ? `<em>${escapeHtml(summaryText)}</em>` : ""}
+    `;
+  }
+
   function render() {
     sanitizeSelected();
     const rows = filteredRecords();
@@ -362,6 +425,7 @@
     els.total.textContent = String(summary.total);
     els.free.textContent = String(summary.free);
     els.premium.textContent = String(summary.premium);
+    if (els.promoEligible) els.promoEligible.textContent = String(summary.promo);
     els.banned.textContent = String(summary.banned);
     els.unregistered.textContent = String(summary.unregistered);
     els.selectAllBtn.textContent = allSelected ? "取消全选" : "全选当前";
@@ -369,18 +433,19 @@
     els.onlineCheckBtn.disabled = state.checking;
     els.onlineCheckBtn.textContent = state.checking ? "在线核验中..." : "在线核验选中账号";
     if (!rows.length) {
-      els.tableBody.innerHTML = `<tr><td colspan="6">暂无账号，先导入。</td></tr>`;
+      els.tableBody.innerHTML = `<tr><td colspan="7">暂无账号，先导入。</td></tr>`;
       return;
     }
     els.tableBody.innerHTML = groupRows(rows).map(({ label, rows: group }) => `
-      ${label ? `<tr class="account-group-row"><td colspan="6">${escapeHtml(label)}</td></tr>` : ""}
+      ${label ? `<tr class="account-group-row"><td colspan="7">${escapeHtml(label)}</td></tr>` : ""}
       ${group.map((record) => `
         <tr data-id="${escapeHtml(record.id)}">
           <td><input class="account-check" type="checkbox" ${state.selected.has(record.id) ? "checked" : ""}></td>
           <td><strong>${escapeHtml(record.email)}</strong><em>${escapeHtml(record.phone || record.token_hint || "-")}</em></td>
           <td><span class="account-status status-${escapeHtml(record.status)}">${escapeHtml(STATUS_LABELS[record.status] || "未知")}</span></td>
+          <td>${renderEntitlementCell(record)}</td>
+          <td>${renderPromoCell(record)}</td>
           <td>${escapeHtml(record.status_source || record.source || "-")}</td>
-          <td><span>${escapeHtml(record.subscription_start || "-")}</span><em>${record.subscription_expire ? `预计到期 ${escapeHtml(record.subscription_expire)}` : "未推断"}</em></td>
           <td>${escapeHtml(record.note || "-")}</td>
         </tr>
       `).join("")}
@@ -414,6 +479,7 @@
     saveJson(STORAGE_KEYS.settings, {
       proxy_url: els.proxyUrl.value.trim(),
       fingerprint: els.fingerprint.value.trim(),
+      check_promo: els.checkPromo ? els.checkPromo.checked : true,
       risk_confirmed: els.riskConfirm.checked,
     });
   }
@@ -422,6 +488,7 @@
     const settings = loadJson(STORAGE_KEYS.settings, {});
     els.proxyUrl.value = settings.proxy_url || "";
     els.fingerprint.value = settings.fingerprint || "";
+    if (els.checkPromo) els.checkPromo.checked = settings.check_promo !== false;
     els.riskConfirm.checked = Boolean(settings.risk_confirmed);
   }
 
@@ -443,7 +510,7 @@
       return;
     }
     state.checking = true;
-    els.onlineCheckStatus.textContent = `正在核验 ${selected.length} 个账号...`;
+    els.onlineCheckStatus.textContent = `正在核验 ${selected.length} 个账号（含权益与折扣资格）...`;
     render();
     try {
       const response = await fetch(ONLINE_CHECK_ENDPOINT, {
@@ -452,6 +519,7 @@
         body: JSON.stringify({
           proxy_url: els.proxyUrl.value.trim(),
           fingerprint: els.fingerprint.value.trim(),
+          check_promo: els.checkPromo ? els.checkPromo.checked : true,
           risk_confirmed: els.riskConfirm.checked,
           items: selected.map((row) => ({
             id: row.id,
@@ -469,15 +537,27 @@
         phone: item.phone || "",
         status: item.status || "unknown",
         plan_type: item.plan_type || "",
+        has_active_subscription: Boolean(item.has_active_subscription),
+        expires_at: item.expires_at || "",
+        billing_period: item.billing_period || "",
+        will_renew: typeof item.will_renew === "boolean" ? item.will_renew : null,
+        features: Array.isArray(item.features) ? item.features : [],
+        workspace_count: Number(item.workspace_count || 0),
+        promo_status: item.promo_status || "unchecked",
+        promo_label: item.promo_label || "",
+        promo_evidence: item.promo_evidence || "",
+        promo_offers: Array.isArray(item.promo_offers) ? item.promo_offers : [],
+        promo_summary: item.promo_summary || "",
         status_source: "在线核验",
         source: "AT/RT 导入",
         note: item.message || "",
-        subscription_expire: "",
+        subscription_expire: item.expires_at ? String(item.expires_at).slice(0, 10) : "",
         updated_at: new Date().toISOString(),
       }));
       upsertRecords(updates);
       const summary = data.summary || {};
-      els.onlineCheckStatus.textContent = `在线核验完成：成功 ${summary.checked || 0}，失败 ${summary.failed || 0}。`;
+      const promoCount = (summary.free_trial_eligible || 0) + (summary.discount_eligible || 0);
+      els.onlineCheckStatus.textContent = `核验完成：成功 ${summary.checked || 0}，失败 ${summary.failed || 0}，命中 0元试用/折扣 ${promoCount} 个。`;
       toast(`在线核验完成：${results.length} 个账号`);
       render();
     } catch (error) {
@@ -529,7 +609,16 @@
     render();
   });
   els.exportBtn.addEventListener("click", exportAccounts);
-  [els.proxyUrl, els.fingerprint, els.riskConfirm].forEach((el) => el.addEventListener("change", saveSettings));
+  if (els.fillDefaultUaBtn) {
+    els.fillDefaultUaBtn.addEventListener("click", () => {
+      els.fingerprint.value = navigator.userAgent || "Mozilla/5.0";
+      saveSettings();
+      toast("已填入当前浏览器 UA");
+    });
+  }
+  [els.proxyUrl, els.fingerprint, els.checkPromo, els.riskConfirm]
+    .filter(Boolean)
+    .forEach((el) => el.addEventListener("change", saveSettings));
   els.onlineCheckBtn.addEventListener("click", runOnlineCheck);
 
   loadSettings();

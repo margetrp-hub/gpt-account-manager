@@ -46,6 +46,232 @@ function inferEmail(item = {}) {
   return firstText(item.email, item.account, item.label, item.name, item.id);
 }
 
+function extractAccessTokenFromItem(item = {}) {
+  const authFile = item?.auth_file && typeof item.auth_file === "object"
+    ? item.auth_file
+    : (item?.authFile && typeof item.authFile === "object" ? item.authFile : {});
+  return firstText(
+    item.access_token,
+    item.accessToken,
+    item.at,
+    item.AT,
+    authFile.access_token,
+    authFile.accessToken,
+    authFile?.tokens?.access_token,
+    authFile?.tokens?.accessToken,
+    item?.tokens?.access_token,
+    item?.tokens?.accessToken,
+    item?.credentials?.access_token,
+  );
+}
+
+function normalizePlan(rawPlan) {
+  const val = coerceText(rawPlan).toLowerCase();
+  if (!val) return "";
+  if (val.includes("enterprise")) return "enterprise";
+  if (val.includes("business")) return "business";
+  if (val.includes("team")) return "team";
+  if (val.includes("pro") && !val.includes("plus")) return "pro";
+  if (val.includes("plus")) return "plus";
+  if (val.includes("go") && val.length <= 12) return "go";
+  if (val.includes("free")) return "free";
+  return val.slice(0, 40);
+}
+
+function extractEntitlementsFromPayload(data = {}) {
+  const accountsRaw = data?.accounts;
+  const list = Array.isArray(accountsRaw)
+    ? accountsRaw
+    : (accountsRaw && typeof accountsRaw === "object" ? Object.values(accountsRaw) : []);
+  let plan = "";
+  let hasActive = false;
+  let expiresAt = "";
+  let billingPeriod = "";
+  let willRenew = null;
+  let hasHadSubscription = false;
+  const featureSet = new Set();
+  const workspaces = [];
+
+  for (const entry of list) {
+    if (!entry || typeof entry !== "object") continue;
+    const account = entry.account && typeof entry.account === "object" ? entry.account : entry;
+    const entitlement = entry.entitlement && typeof entry.entitlement === "object" ? entry.entitlement : {};
+    const entActive = Boolean(entitlement.has_active_subscription);
+    if (entActive) hasActive = true;
+    const entryPlan = firstText(
+      normalizePlan(entitlement.subscription_plan),
+      normalizePlan(entitlement.plan_type),
+      normalizePlan(account.plan_type),
+      normalizePlan(account.planType),
+    );
+    if (!plan && entryPlan) plan = entryPlan;
+    if (!expiresAt) expiresAt = firstText(entitlement.expires_at, entitlement.renews_at);
+    if (!billingPeriod) billingPeriod = coerceText(entitlement.billing_period);
+    if (willRenew === null && typeof entitlement.will_renew === "boolean") willRenew = entitlement.will_renew;
+    if (entitlement.has_had_subscription || entitlement.last_active_subscription) hasHadSubscription = true;
+    if (Array.isArray(entry.features)) entry.features.forEach((f) => coerceText(f) && featureSet.add(coerceText(f)));
+    if (Array.isArray(account.features)) account.features.forEach((f) => coerceText(f) && featureSet.add(coerceText(f)));
+    const wsId = firstText(account.account_id, account.id);
+    if (wsId || entryPlan) {
+      workspaces.push({
+        id: wsId,
+        name: firstText(account.name, account.structure),
+        plan_type: entryPlan || "free",
+        has_active_subscription: entActive,
+      });
+    }
+  }
+  if (hasActive && (!plan || plan === "free")) plan = "plus";
+  return {
+    plan_type: plan || "unknown",
+    has_active_subscription: hasActive,
+    expires_at: expiresAt,
+    billing_period: billingPeriod,
+    will_renew: willRenew,
+    has_had_subscription: hasHadSubscription,
+    workspace_count: workspaces.length,
+    workspaces,
+    features: [...featureSet].slice(0, 12),
+  };
+}
+
+export async function handleProbeTokens(payload = {}) {
+  const items = Array.isArray(payload.items) ? payload.items.slice(0, 40) : [];
+  if (!items.length) {
+    return {
+      success: true,
+      results: [],
+      summary: { total: 0, alive: 0, unauthorized_401: 0, banned: 0, limited: 0, failed: 0 },
+    };
+  }
+  const results = await Promise.all(items.map(async (item) => {
+    const email = inferEmail(item);
+    const id = firstText(item.id, item.name, email);
+    const token = extractAccessTokenFromItem(item);
+    if (!token) {
+      return {
+        id,
+        email,
+        alive: false,
+        http_status: null,
+        status: "needs_login",
+        status_label: "缺少凭证",
+        plan_type: "",
+        message: "缺少 access_token，无法测活",
+      };
+    }
+    const started = Date.now();
+    try {
+      const res = await safeFetchText("https://chatgpt.com/backend-api/accounts/check/v4-2023-04-27?timezone_offset_min=-480", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          Referer: "https://chatgpt.com/",
+        },
+        timeoutMs: 20000,
+        maxBytes: 524288,
+      });
+      const latencyMs = Date.now() - started;
+      let data = {};
+      try { data = res.text ? JSON.parse(res.text) : {}; } catch { data = {}; }
+      if (res.status === 200) {
+        const ent = extractEntitlementsFromPayload(data);
+        return {
+          id,
+          email,
+          alive: true,
+          http_status: 200,
+          status: "active",
+          status_label: "测活存活",
+          plan_type: ent.plan_type,
+          has_active_subscription: ent.has_active_subscription,
+          entitlements: ent,
+          latency_ms: latencyMs,
+          message: `200 存活（${ent.plan_type.toUpperCase()}）`,
+        };
+      }
+      if (res.status === 401) {
+        return {
+          id,
+          email,
+          alive: false,
+          http_status: 401,
+          status: "session_expired",
+          status_label: "401 失效",
+          plan_type: "",
+          latency_ms: latencyMs,
+          message: "测活返回 401，access_token 已失效",
+        };
+      }
+      if (res.status === 403) {
+        const lower = (res.text || "").toLowerCase();
+        const banned = lower.includes("deactivated") || lower.includes("banned") || lower.includes("suspended");
+        return {
+          id,
+          email,
+          alive: false,
+          http_status: 403,
+          status: banned ? "banned" : "risk_blocked",
+          status_label: banned ? "封禁/停用" : "风控受限",
+          plan_type: "",
+          latency_ms: latencyMs,
+          message: banned ? "账号已停用或封禁 (403)" : "触发风控或 Cloudflare 拦截 (403)",
+        };
+      }
+      if (res.status === 429) {
+        return {
+          id,
+          email,
+          alive: true,
+          http_status: 429,
+          status: "usage_limit_reached",
+          status_label: "额度耗尽",
+          plan_type: "",
+          latency_ms: latencyMs,
+          message: "凭证有效，但触发 429 限额",
+        };
+      }
+      return {
+        id,
+        email,
+        alive: false,
+        http_status: res.status,
+        status: "probe_failed",
+        status_label: "探测异常",
+        plan_type: "",
+        latency_ms: latencyMs,
+        message: `HTTP ${res.status}`,
+      };
+    } catch (err) {
+      return {
+        id,
+        email,
+        alive: false,
+        http_status: null,
+        status: "probe_failed",
+        status_label: "请求失败",
+        plan_type: "",
+        latency_ms: Date.now() - started,
+        message: err?.message || "测活请求异常",
+      };
+    }
+  }));
+
+  return {
+    success: true,
+    results,
+    summary: {
+      total: results.length,
+      alive: results.filter((r) => r.alive).length,
+      unauthorized_401: results.filter((r) => r.http_status === 401 || r.status === "session_expired").length,
+      banned: results.filter((r) => r.status === "banned").length,
+      limited: results.filter((r) => r.status === "usage_limit_reached").length,
+      failed: results.filter((r) => !r.alive).length,
+    },
+  };
+}
+
 export async function handleCpaRoute(path, payload = {}) {
   if (path === "/client-api/cpa/scan-401") {
     const { baseUrl, headers } = cpaConfig(payload);
@@ -135,7 +361,52 @@ export async function handleCpaRoute(path, payload = {}) {
       headers,
       jsonData: authFile,
     });
-    return { success: true, uploaded: true, name, result };
+    let probe = null;
+    if (payload.verify_after_upload !== false) {
+      try {
+        const listData = await cpaJson(`${baseUrl}/v0/management/auth-files`, { headers });
+        const files = Array.isArray(listData?.files) ? listData.files : (Array.isArray(listData) ? listData : []);
+        const matched = files.find((item) => coerceText(item?.name || item?.id).toLowerCase() === name.toLowerCase())
+          || (authFile?.email ? files.find((item) => inferEmail(item).toLowerCase() === coerceText(authFile.email).toLowerCase()) : null);
+        if (matched?.auth_index) {
+          const callRes = await cpaJson(`${baseUrl}/v0/management/api-call`, {
+            method: "POST",
+            headers,
+            jsonData: {
+              authIndex: matched.auth_index,
+              method: "GET",
+              url: "https://chatgpt.com/backend-api/wham/usage",
+              header: {
+                Authorization: "Bearer $TOKEN$",
+                "Content-Type": "application/json",
+              },
+            },
+          });
+          const statusCode = Number(callRes?.status_code || 0) || null;
+          probe = {
+            status_code: statusCode,
+            ok: statusCode === 200,
+            action: statusCode === 200 ? "ready" : (statusCode === 401 ? "401" : "probe_failed"),
+            message: statusCode === 200 ? "上传后测活 200 存活" : `上传后测活 HTTP ${statusCode || "未知"}`,
+          };
+        }
+      } catch (err) {
+        probe = { status_code: null, ok: false, action: "probe_failed", message: err?.message || "测活异常" };
+      }
+    }
+    return {
+      success: true,
+      uploaded: true,
+      name,
+      result: {
+        name,
+        email: coerceText(authFile?.email),
+        action: probe ? (probe.ok ? "replaced_verified" : "replaced_probe_failed") : "replaced",
+        ok: probe ? probe.ok : true,
+        probe: probe || {},
+        upload_raw: result,
+      },
+    };
   }
 
   if (path === "/client-api/cpa/direct-oauth-start") {

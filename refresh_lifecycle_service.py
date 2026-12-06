@@ -32,6 +32,7 @@ class RefreshLifecycleService:
             "banned": "封禁/停用",
             "risk_blocked": "风控/受限",
             "usage_limit_reached": "额度耗尽",
+            "post_refresh_401": "刷新后仍 401",
             "needs_login": "需要重新授权",
             "probe_failed": "探测失败",
             "not_openai_auth": "非 OpenAI 凭证",
@@ -240,12 +241,32 @@ class RefreshLifecycleService:
                     auth_file = {**normalized["original_auth"], **auth_file}
                 probe = self.probe_openai_access_token(self.coerce_text(auth_file.get("access_token")))
                 result["probe"] = probe
-                if probe.get("status") in {"active", "risk_blocked", "banned", "session_expired", "usage_limit_reached"}:
+                result["post_refresh_probe"] = probe
+                probe_status = self.coerce_text(probe.get("status"))
+                if probe_status in {"active", "risk_blocked", "banned", "session_expired", "usage_limit_reached"}:
                     result["plan_type"] = probe.get("plan_type") or auth_file.get("plan_type") or result.get("plan_type") or ""
-                    if probe["status"] == "banned":
-                        result.update({"status": probe["status"], "message": probe["message"], "ok": False})
-                    elif probe["status"] == "usage_limit_reached":
-                        result.update({"status": probe["status"], "message": probe["message"], "ok": True})
+                if probe_status == "active":
+                    result["verified_alive"] = True
+                elif probe_status == "banned":
+                    result["verified_alive"] = False
+                    result.update({"status": "banned", "message": probe["message"], "ok": False})
+                elif probe_status == "session_expired":
+                    result["verified_alive"] = False
+                    result.update({
+                        "status": "post_refresh_401",
+                        "message": f"凭证已刷新但测活仍返回 401：{probe.get('message', '')}",
+                        "ok": False,
+                    })
+                elif probe_status == "risk_blocked":
+                    result["verified_alive"] = False
+                    result.update({
+                        "status": "risk_blocked",
+                        "message": f"刷新后测活触发风控 (403)：{probe.get('message', '')}",
+                        "ok": False,
+                    })
+                elif probe_status == "usage_limit_reached":
+                    result["verified_alive"] = True
+                    result.update({"status": "usage_limit_reached", "message": probe["message"], "ok": True})
                 result["auth_file"] = auth_file
                 result["email"] = auth_file.get("email") or result["email"]
                 result["name"] = auth_file.get("name") or result["name"]
@@ -264,8 +285,10 @@ class RefreshLifecycleService:
         return {
             "total": len(results),
             "active": sum(1 for item in results if item.get("ok")),
+            "verified_alive": sum(1 for item in results if item.get("verified_alive") is True),
+            "verified_dead": sum(1 for item in results if item.get("verified_alive") is False),
             "refreshed": sum(1 for item in results if item.get("status") in {"refreshed", "rt_rotated", "active"}),
-            "invalid": sum(1 for item in results if item.get("status") in {"rt_invalid", "session_expired"}),
+            "invalid": sum(1 for item in results if item.get("status") in {"rt_invalid", "session_expired", "post_refresh_401"}),
             "banned": sum(1 for item in results if item.get("status") == "banned"),
             "risk": sum(1 for item in results if item.get("status") == "risk_blocked"),
             "needs_login": sum(1 for item in results if item.get("status") == "needs_login"),

@@ -611,13 +611,53 @@ class CpaClient:
                 if not upload.get("uploaded"):
                     raise RuntimeError(upload.get("error") or "上传失败")
                 uploaded += 1
+                verify_after = bool(payload.get("verify_after_refresh", True))
+                post_probe: dict[str, Any] = {}
+                verified_alive: bool | None = None
+                action = "uploaded"
+                msg = "重登成功，已上传新 CPA 凭证"
+                ok_flag = True
+                if verify_after:
+                    try:
+                        uploaded_name = self.coerce_text(upload.get("name") or name or row["email"])
+                        files = self.list_auth_files(base_url, management_key)
+                        matched = next((
+                            f for f in files
+                            if self.coerce_text(f.get("name") or f.get("id")).lower() == uploaded_name.lower()
+                        ), None)
+                        if matched is None and row.get("email"):
+                            matched = next((
+                                f for f in files
+                                if self.coerce_text(f.get("email") or f.get("account")).lower() == row["email"].lower()
+                            ), None)
+                        if matched:
+                            post_probe = self.probe_status(base_url, management_key, matched)
+                            sc = post_probe.get("status_code")
+                            if sc == 200 or post_probe.get("ok"):
+                                verified_alive = True
+                                action = "uploaded_verified"
+                                msg = "重登上传成功，测活 200 存活"
+                            elif sc in {401, 403}:
+                                verified_alive = False
+                                ok_flag = False
+                                failed += 1
+                                action = "uploaded_probe_failed"
+                                msg = f"已上传 CPA，但测活异常 (HTTP {sc})：{post_probe.get('message', '')}"
+                            elif sc == 429:
+                                verified_alive = True
+                                action = "uploaded_verified"
+                                msg = "重登上传成功，凭证有效 (429 限额中)"
+                    except Exception as probe_exc:
+                        post_probe = {"ok": None, "action": "probe_skipped", "message": str(probe_exc)[:180]}
                 results.append({
                     **row,
-                    "ok": True,
-                    "action": "uploaded",
-                    "message": "重登成功，已上传新 CPA 凭证",
+                    "ok": ok_flag,
+                    "action": action,
+                    "message": msg,
                     "auth_file": new_auth,
                     "upload": upload,
+                    "post_refresh_probe": post_probe,
+                    "verified_alive": verified_alive,
                 })
             except Exception as exc:
                 failed += 1
@@ -642,6 +682,8 @@ class CpaClient:
                 "total": scanned.get("summary", {}).get("total", 0),
                 "candidates": len(scanned.get("candidates", [])),
                 "uploaded": uploaded,
+                "verified_alive": sum(1 for item in results if item.get("verified_alive") is True),
+                "verified_dead": sum(1 for item in results if item.get("verified_alive") is False),
                 "deleted": deleted,
                 "failed": failed,
                 "skipped": 0,
@@ -834,6 +876,29 @@ class CpaClient:
                     uploaded += 1
                     result["action"] = "uploaded"
                     result["message"] = f"{result.get('message', '刷新成功')}，已推送 CPA"
+                    if bool(payload.get("verify_after_refresh", True)):
+                        try:
+                            uploaded_name = self.coerce_text(upload.get("name") or name or result.get("name"))
+                            files = self.list_auth_files(base_url, management_key)
+                            matched = next((
+                                f for f in files
+                                if self.coerce_text(f.get("name") or f.get("id")).lower() == uploaded_name.lower()
+                            ), None)
+                            if matched:
+                                cpa_probe = self.probe_status(base_url, management_key, matched)
+                                result["post_refresh_probe"] = cpa_probe
+                                sc = cpa_probe.get("status_code")
+                                if sc == 200 or cpa_probe.get("ok"):
+                                    result["verified_alive"] = True
+                                    result["action"] = "uploaded_verified"
+                                    result["message"] = f"{result.get('message', '已推送 CPA')}（测活 200 存活）"
+                                elif sc in {401, 403}:
+                                    result["verified_alive"] = False
+                                    result["ok"] = False
+                                    result["action"] = "uploaded_probe_failed"
+                                    result["message"] = f"已推送 CPA，但测活异常 (HTTP {sc})"
+                        except Exception as probe_exc:
+                            result["post_refresh_probe"] = {"ok": None, "action": "probe_skipped", "message": str(probe_exc)[:180]}
                 else:
                     result["ok"] = False
                     result["status"] = "probe_failed"

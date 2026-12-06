@@ -1,5 +1,18 @@
 # 更新记录
 
+## 2.4.0
+
+- **新增 CF 多账号舰队总控台（`/cf.html` + 双引擎 `/client-api/cf/action`）**：
+  - 支持在本地安全保存、批量导入与验证多个 Cloudflare Scoped API Token（随设置中心 PBKDF2 + AES-256-GCM 加密备份）。
+  - 集中查看每个账号下的 Workers 脚本、`workers.dev` / 自定义域与 Zone 域名列表；支持在线查看与编辑 Worker 纯文本环境变量（保留既有 Secrets）及增删改域名 DNS 记录。
+  - 双引擎新增 `worker/cf.mjs` 与 `server.py` `cf_fleet_action`（仅允许调用 `https://api.cloudflare.com/client/v4`，严格防路径注入）。
+- **新增账号权益深度检测 + Plus 折扣 / 0 元试用资格检测**：
+  - `server.py` 新增 `extract_account_entitlements` 与 `evaluate_plus_promo_eligibility`，支持解析 FREE / PLUS / PRO / TEAM / GO / BUSINESS / ENTERPRISE 套餐、到期/续费状态、多工作区数量及核心功能标签 `features`。
+  - 结合 `accounts/check`、`subscriptions` 与 `promotions` 实测数据与历史订阅状态，分层识别 `0元试用可用`、`Plus折扣可用`、`疑似可试(无付费史)`、`已是付费套餐` 与 `暂不符合`，同步升级 `/accounts.html` 统计卡、筛选器与列表展示。
+- **完善 401 刷新/上传后测活闭环**：
+  - `cpa_client.repair_401`、`refresh_lifecycle` 与 `worker/cpa.mjs` `/client-api/cpa/replace-auth` 上传后自动回查并探测真实可用性（200 存活 / 401 仍失效 / 403 风控）；`refresh_lifecycle_service.py` 明确标出 `post_refresh_401` 与 `verified_alive` 汇总。
+  - 双引擎新增 `POST /client-api/accounts/probe-tokens`，`/refresh.html` 新增「刷新成功后自动测活」勾选框与「刷新后测活」一键批量复测按钮，`/warehouse.html` 同步展示测活存活徽章。
+
 ## 2.3.0
 
 - **同步上游 `gtxx3600/GPTSession2CPAandSub2API` 最新转换逻辑**：

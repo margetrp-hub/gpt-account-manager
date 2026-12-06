@@ -39,6 +39,22 @@
       appearance: { ...DEFAULT_APPEARANCE },
       mailProviders: deepClone(DEFAULT_MAIL_PROVIDERS),
       poolTargets: [],
+      cfAccounts: [],
+    };
+  }
+
+  function normalizeCfAccount(raw = {}, index = 0) {
+    const apiToken = coerceText(raw.apiToken || raw.api_token || raw.token);
+    return {
+      id: coerceText(raw.id) || `cf_${Date.now()}_${index}`,
+      name: coerceText(raw.name || raw.alias || raw.label) || `CF 账号 ${index + 1}`,
+      accountId: coerceText(raw.accountId || raw.account_id),
+      apiToken,
+      note: coerceText(raw.note || raw.remark),
+      status: coerceText(raw.status) || "idle",
+      lastVerifiedAt: coerceText(raw.lastVerifiedAt || raw.last_verified_at),
+      workersCount: Number.isFinite(Number(raw.workersCount)) ? Number(raw.workersCount) : 0,
+      zonesCount: Number.isFinite(Number(raw.zonesCount)) ? Number(raw.zonesCount) : 0,
     };
   }
 
@@ -90,6 +106,10 @@
 
     base.poolTargets = Array.isArray(raw.poolTargets)
       ? raw.poolTargets.map((item, idx) => normalizeTarget(item, idx)).filter((t) => t.endpoint || t.name)
+      : [];
+
+    base.cfAccounts = Array.isArray(raw.cfAccounts)
+      ? raw.cfAccounts.map((item, idx) => normalizeCfAccount(item, idx)).filter((a) => a.apiToken || a.name)
       : [];
 
     return base;
@@ -263,6 +283,7 @@
     createDefaultSettings,
     normalizeSettings,
     normalizeTarget,
+    normalizeCfAccount,
     loadSettings,
     saveSettings,
     applyAppearanceToDocument,

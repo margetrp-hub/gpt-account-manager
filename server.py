@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import concurrent.futures
 import hashlib
 import http.cookiejar
 import email as email_lib
@@ -188,6 +189,11 @@ LOCAL_ENGINE_CAPABILITIES = [
     "converter",
     "pool-push",
     "mail-provision",
+    "cf-fleet",
+    "entitlements",
+    "promo-check",
+    "post-refresh-probe",
+    "token-probe",
 ]
 DEFAULT_TEMP_WORKER_URL = ""
 TEMP_WORKER_DNS_FALLBACK_IPS = [
@@ -255,6 +261,11 @@ OPENAI_OAUTH_REDIRECT_URI = os.environ.get(
     "http://localhost:1455/auth/callback",
 ).strip() or "http://localhost:1455/auth/callback"
 CHATGPT_CHECK_URL = "https://chatgpt.com/backend-api/accounts/check/v4-2023-04-27?timezone_offset_min=-480"
+CHATGPT_SUBSCRIPTIONS_URL = "https://chatgpt.com/backend-api/subscriptions"
+CHATGPT_PROMOTIONS_URLS = (
+    "https://chatgpt.com/backend-api/promotions",
+    "https://chatgpt.com/backend-api/payments/promotions",
+)
 CHATGPT_SESSION_URL = "https://chatgpt.com/api/auth/session"
 CHATGPT_LOGIN_URL = os.environ.get("MAIL_PICKUP_CHATGPT_LOGIN_URL", "https://chatgpt.com/auth/login").strip() or "https://chatgpt.com/auth/login"
 
@@ -3054,6 +3065,365 @@ def provision_mailbox_address(payload: dict[str, Any]) -> dict[str, Any]:
         }
 
     raise RuntimeError(f"暂不支持的一键建址服务：{provider}")
+
+
+CF_API_BASE = "https://api.cloudflare.com/client/v4"
+CF_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+CF_SCRIPT_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+def _cf_assert_id(value: Any, label: str = "ID") -> str:
+    clean = coerce_text(value)
+    if not CF_ID_RE.fullmatch(clean):
+        raise RuntimeError(f"{label} 格式无效")
+    return clean
+
+
+def _cf_assert_script_name(value: Any) -> str:
+    clean = coerce_text(value)
+    if not CF_SCRIPT_RE.fullmatch(clean) or ".." in clean:
+        raise RuntimeError("Worker 脚本名称格式无效")
+    return clean
+
+
+def _cf_api_error_message(data: Any, fallback: str = "Cloudflare API 请求失败") -> str:
+    if isinstance(data, dict):
+        errors = data.get("errors")
+        if isinstance(errors, list) and errors:
+            msgs = [
+                first_text(err.get("message") if isinstance(err, dict) else "", f"Error {err.get('code')}" if isinstance(err, dict) and err.get("code") else "")
+                for err in errors
+            ]
+            joined = "；".join(m for m in msgs if m)
+            if joined:
+                return joined
+        return first_text(data.get("error"), data.get("message"), fallback)
+    return fallback
+
+
+def _cf_multipart_form_settings(settings_json: str) -> tuple[bytes, str]:
+    boundary = f"----GamCfBoundary{uuid.uuid4().hex}"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="settings"\r\n'
+        f"Content-Type: application/json\r\n\r\n"
+        f"{settings_json}\r\n"
+        f"--{boundary}--\r\n"
+    ).encode("utf-8")
+    return body, f"multipart/form-data; boundary={boundary}"
+
+
+def _cf_api_request(
+    api_token: str,
+    path: str,
+    *,
+    method: str = "GET",
+    json_body: Any = None,
+    raw_body: bytes | None = None,
+    content_type: str = "",
+    allow_statuses: set[int] | None = None,
+) -> tuple[bool, int, dict[str, Any]]:
+    clean_path = str(path or "")
+    if not clean_path.startswith("/") or ".." in clean_path:
+        raise RuntimeError("非法 Cloudflare API 路径")
+    url = f"{CF_API_BASE}{clean_path}"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Accept": "application/json",
+    }
+    data_bytes = None
+    if raw_body is not None:
+        data_bytes = raw_body
+        if content_type:
+            headers["Content-Type"] = content_type
+    elif json_body is not None:
+        data_bytes = json.dumps(json_body, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
+    status = 0
+    raw_text = ""
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            status = int(resp.status)
+            raw_text = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        status = int(exc.code)
+        raw_text = exc.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"连接 Cloudflare API 失败：{exc.reason}") from exc
+    try:
+        parsed = json.loads(raw_text) if raw_text.strip() else {}
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Cloudflare 返回非 JSON（HTTP {status}）") from exc
+    if not isinstance(parsed, dict):
+        parsed = {"result": parsed}
+    ok = 200 <= status < 300 and parsed.get("success") is not False
+    if not ok:
+        if allow_statuses and status in allow_statuses:
+            return False, status, parsed
+        raise RuntimeError(_cf_api_error_message(parsed, f"Cloudflare API HTTP {status}"))
+    return True, status, parsed
+
+
+def _cf_summarize_bindings(bindings: Any) -> list[dict[str, Any]]:
+    if not isinstance(bindings, list):
+        return []
+    summarized: list[dict[str, Any]] = []
+    for item in bindings:
+        if not isinstance(item, dict):
+            continue
+        b_type = coerce_text(item.get("type"))
+        name = coerce_text(item.get("name"))
+        if b_type == "plain_text":
+            summarized.append({"name": name, "type": b_type, "text": str(item.get("text") or ""), "masked": False})
+        elif b_type == "json":
+            summarized.append({"name": name, "type": b_type, "text": json.dumps(item.get("json")), "masked": False})
+        else:
+            summarized.append({"name": name, "type": b_type, "text": "", "masked": True})
+    return summarized
+
+
+def _cf_resolve_account_id(api_token: str, raw_account_id: Any) -> tuple[str, list[dict[str, str]]]:
+    provided = coerce_text(raw_account_id)
+    if provided:
+        return _cf_assert_id(provided, "Account ID"), []
+    _, _, data = _cf_api_request(api_token, "/accounts?per_page=20")
+    raw_accounts = data.get("result") if isinstance(data.get("result"), list) else []
+    accounts = [
+        {
+            "id": coerce_text(item.get("id")),
+            "name": coerce_text(item.get("name")),
+            "type": coerce_text(item.get("type")),
+        }
+        for item in raw_accounts
+        if isinstance(item, dict) and coerce_text(item.get("id"))
+    ]
+    if not accounts:
+        raise RuntimeError("该 API Token 下未查到 Cloudflare Account ID，请检查权限或手动填写 Account ID")
+    return _cf_assert_id(accounts[0]["id"], "Account ID"), accounts
+
+
+def cf_fleet_action(payload: dict[str, Any]) -> dict[str, Any]:
+    action = coerce_text(payload.get("action")).lower()
+    api_token = coerce_text(payload.get("api_token") or payload.get("apiToken"))
+    if not api_token:
+        raise RuntimeError("缺少 Cloudflare API Token")
+
+    if action == "verify":
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f_verify = pool.submit(_cf_api_request, api_token, "/user/tokens/verify", allow_statuses={400, 401, 403})
+            f_accounts = pool.submit(_cf_api_request, api_token, "/accounts?per_page=20", allow_statuses={401, 403})
+            v_ok, _, v_data = f_verify.result()
+            _, _, a_data = f_accounts.result()
+        raw_accounts = a_data.get("result") if isinstance(a_data.get("result"), list) else []
+        accounts = [
+            {
+                "id": coerce_text(item.get("id")),
+                "name": coerce_text(item.get("name")),
+                "type": coerce_text(item.get("type")),
+            }
+            for item in raw_accounts
+            if isinstance(item, dict) and coerce_text(item.get("id"))
+        ]
+        v_res = v_data.get("result") if isinstance(v_data.get("result"), dict) else {}
+        token_status = coerce_text(v_res.get("status")) or ("active" if (accounts or v_ok) else "invalid")
+        if not v_ok and not accounts:
+            raise RuntimeError(_cf_api_error_message(v_data, "API Token 无效或缺少权限"))
+        return {
+            "success": True,
+            "action": action,
+            "token_status": token_status,
+            "expires_on": coerce_text(v_res.get("expires_on")),
+            "accounts": accounts,
+            "default_account_id": accounts[0]["id"] if accounts else coerce_text(payload.get("account_id") or payload.get("accountId")),
+        }
+
+    if action == "overview":
+        account_id, accounts = _cf_resolve_account_id(api_token, payload.get("account_id") or payload.get("accountId"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            f_scripts = pool.submit(_cf_api_request, api_token, f"/accounts/{account_id}/workers/scripts", allow_statuses={403, 404})
+            f_sub = pool.submit(_cf_api_request, api_token, f"/accounts/{account_id}/workers/subdomain", allow_statuses={403, 404})
+            f_dom = pool.submit(_cf_api_request, api_token, f"/accounts/{account_id}/workers/domains", allow_statuses={403, 404})
+            f_zones = pool.submit(_cf_api_request, api_token, f"/zones?account.id={urllib.parse.quote(account_id)}&per_page=50", allow_statuses={403, 404})
+            s_ok, _, s_data = f_scripts.result()
+            _, _, sub_data = f_sub.result()
+            _, _, dom_data = f_dom.result()
+            z_ok, _, z_data = f_zones.result()
+        if not s_ok and not z_ok:
+            raise RuntimeError(_cf_api_error_message(s_data if isinstance(s_data, dict) else z_data, "读取账号 Workers 与域名失败，请确认 Token 权限"))
+        sub_res = sub_data.get("result") if isinstance(sub_data.get("result"), dict) else {}
+        subdomain = coerce_text(sub_res.get("subdomain"))
+        workers_raw = s_data.get("result") if isinstance(s_data.get("result"), list) else []
+        domains_raw = dom_data.get("result") if isinstance(dom_data.get("result"), list) else []
+        zones_raw = z_data.get("result") if isinstance(z_data.get("result"), list) else []
+        workers = []
+        for item in workers_raw:
+            if not isinstance(item, dict):
+                continue
+            wid = coerce_text(item.get("id") or item.get("script"))
+            workers.append({
+                "id": wid,
+                "created_on": coerce_text(item.get("created_on")),
+                "modified_on": coerce_text(item.get("modified_on")),
+                "usage_model": coerce_text(item.get("usage_model") or "bundled"),
+                "etag": coerce_text(item.get("etag")),
+                "workers_dev_url": f"https://{wid}.{subdomain}.workers.dev" if (subdomain and wid) else "",
+            })
+        domains = [
+            {
+                "id": coerce_text(item.get("id")),
+                "hostname": coerce_text(item.get("hostname")),
+                "service": coerce_text(item.get("service")),
+                "environment": coerce_text(item.get("environment") or "production"),
+                "zone_id": coerce_text(item.get("zone_id")),
+                "zone_name": coerce_text(item.get("zone_name")),
+            }
+            for item in domains_raw
+            if isinstance(item, dict)
+        ]
+        zones = [
+            {
+                "id": coerce_text(item.get("id")),
+                "name": coerce_text(item.get("name")),
+                "status": coerce_text(item.get("status")),
+                "paused": bool(item.get("paused")),
+                "plan": coerce_text(item.get("plan", {}).get("name") if isinstance(item.get("plan"), dict) else ""),
+                "name_servers": item.get("name_servers") if isinstance(item.get("name_servers"), list) else [],
+            }
+            for item in zones_raw
+            if isinstance(item, dict)
+        ]
+        return {
+            "success": True,
+            "action": action,
+            "account_id": account_id,
+            "accounts": accounts,
+            "subdomain": subdomain,
+            "workers": workers,
+            "domains": domains,
+            "zones": zones,
+            "summary": {
+                "workers_count": len(workers),
+                "domains_count": len(domains),
+                "zones_count": len(zones),
+            },
+        }
+
+    if action == "list-dns":
+        zone_id = _cf_assert_id(payload.get("zone_id") or payload.get("zoneId"), "Zone ID")
+        _, _, data = _cf_api_request(api_token, f"/zones/{zone_id}/dns_records?per_page=100")
+        raw_records = data.get("result") if isinstance(data.get("result"), list) else []
+        records = [
+            {
+                "id": coerce_text(rec.get("id")),
+                "type": coerce_text(rec.get("type")),
+                "name": coerce_text(rec.get("name")),
+                "content": coerce_text(rec.get("content")),
+                "proxied": bool(rec.get("proxied")),
+                "proxiable": bool(rec.get("proxiable")),
+                "ttl": int(rec.get("ttl") or 1),
+                "comment": coerce_text(rec.get("comment")),
+                "modified_on": coerce_text(rec.get("modified_on")),
+            }
+            for rec in raw_records
+            if isinstance(rec, dict)
+        ]
+        return {"success": True, "action": action, "zone_id": zone_id, "records": records}
+
+    if action == "upsert-dns":
+        zone_id = _cf_assert_id(payload.get("zone_id") or payload.get("zoneId"), "Zone ID")
+        rec = payload.get("record") if isinstance(payload.get("record"), dict) else payload
+        record_id = coerce_text(rec.get("id") or rec.get("record_id") or rec.get("recordId"))
+        r_type = coerce_text(rec.get("type") or "A").upper()
+        name = coerce_text(rec.get("name"))
+        content = coerce_text(rec.get("content"))
+        if not name or not content:
+            raise RuntimeError("DNS 记录名称与内容不能为空")
+        body: dict[str, Any] = {
+            "type": r_type,
+            "name": name,
+            "content": content,
+            "ttl": int(rec.get("ttl") or 1) or 1,
+            "proxied": bool(rec.get("proxied")),
+        }
+        if coerce_text(rec.get("comment")):
+            body["comment"] = coerce_text(rec.get("comment"))
+        path = (
+            f"/zones/{zone_id}/dns_records/{_cf_assert_id(record_id, 'Record ID')}"
+            if record_id
+            else f"/zones/{zone_id}/dns_records"
+        )
+        _, _, res_data = _cf_api_request(api_token, path, method="PUT" if record_id else "POST", json_body=body)
+        return {"success": True, "action": action, "zone_id": zone_id, "record": res_data.get("result") or body}
+
+    if action == "delete-dns":
+        zone_id = _cf_assert_id(payload.get("zone_id") or payload.get("zoneId"), "Zone ID")
+        record_id = _cf_assert_id(payload.get("record_id") or payload.get("recordId"), "Record ID")
+        _cf_api_request(api_token, f"/zones/{zone_id}/dns_records/{record_id}", method="DELETE")
+        return {"success": True, "action": action, "zone_id": zone_id, "record_id": record_id, "deleted": True}
+
+    if action == "worker-settings":
+        account_id, _ = _cf_resolve_account_id(api_token, payload.get("account_id") or payload.get("accountId"))
+        script_name = _cf_assert_script_name(payload.get("script_name") or payload.get("scriptName"))
+        _, _, res_data = _cf_api_request(
+            api_token,
+            f"/accounts/{account_id}/workers/scripts/{urllib.parse.quote(script_name, safe='')}/settings",
+        )
+        result_obj = res_data.get("result") if isinstance(res_data.get("result"), dict) else {}
+        return {
+            "success": True,
+            "action": action,
+            "account_id": account_id,
+            "script_name": script_name,
+            "bindings": _cf_summarize_bindings(result_obj.get("bindings")),
+            "compatibility_date": coerce_text(result_obj.get("compatibility_date")),
+        }
+
+    if action == "update-worker-vars":
+        account_id, _ = _cf_resolve_account_id(api_token, payload.get("account_id") or payload.get("accountId"))
+        script_name = _cf_assert_script_name(payload.get("script_name") or payload.get("scriptName"))
+        _, _, cur_data = _cf_api_request(
+            api_token,
+            f"/accounts/{account_id}/workers/scripts/{urllib.parse.quote(script_name, safe='')}/settings",
+            allow_statuses={404},
+        )
+        cur_result = cur_data.get("result") if isinstance(cur_data.get("result"), dict) else {}
+        existing_bindings = cur_result.get("bindings") if isinstance(cur_result.get("bindings"), list) else []
+        preserved = [b for b in existing_bindings if isinstance(b, dict) and coerce_text(b.get("type")) != "plain_text"]
+
+        raw_vars = payload.get("vars")
+        next_plain: list[dict[str, str]] = []
+        if isinstance(raw_vars, list):
+            for item in raw_vars:
+                if isinstance(item, dict) and coerce_text(item.get("name")):
+                    next_plain.append({"name": coerce_text(item.get("name")), "type": "plain_text", "text": str(item.get("text") or "")})
+        elif isinstance(raw_vars, dict):
+            for k, v in raw_vars.items():
+                key_name = coerce_text(k)
+                if key_name:
+                    next_plain.append({"name": key_name, "type": "plain_text", "text": "" if v is None else str(v)})
+        else:
+            raise RuntimeError("缺少 vars 环境变量对象")
+
+        next_settings = {**cur_result, "bindings": [*preserved, *next_plain]}
+        raw_body, content_type = _cf_multipart_form_settings(json.dumps(next_settings, ensure_ascii=False))
+        _, _, patch_data = _cf_api_request(
+            api_token,
+            f"/accounts/{account_id}/workers/scripts/{urllib.parse.quote(script_name, safe='')}/settings",
+            method="PATCH",
+            raw_body=raw_body,
+            content_type=content_type,
+        )
+        patch_res = patch_data.get("result") if isinstance(patch_data.get("result"), dict) else {}
+        return {
+            "success": True,
+            "action": action,
+            "account_id": account_id,
+            "script_name": script_name,
+            "bindings": _cf_summarize_bindings(patch_res.get("bindings") or next_settings["bindings"]),
+        }
+
+    raise RuntimeError(f"不支持的 Cloudflare 操作：{action or '(空)'}")
 
 
 def extract_codes_from_structured_payload(raw_or_obj: Any) -> tuple[list[str], list[str]]:
@@ -6613,6 +6983,8 @@ def http_handlers() -> HttpHandlers:
             healthz_payload=healthz_payload,
             push_items_to_pool=push_items_to_pool,
             provision_mailbox_address=provision_mailbox_address,
+            cf_fleet_action=cf_fleet_action,
+            probe_account_tokens=probe_account_tokens,
         )
         HTTP_HANDLERS = handlers
     return handlers
@@ -6661,12 +7033,18 @@ def normal_plan_type(value: str) -> str:
     raw = coerce_text(value).lower()
     if not raw:
         return ""
+    if "enterprise" in raw:
+        return "enterprise"
+    if "business" in raw:
+        return "business"
     if "team" in raw:
         return "team"
     if "pro" in raw and "plus" not in raw:
         return "pro"
     if "plus" in raw:
         return "plus"
+    if "go" in raw and len(raw) <= 12:
+        return "go"
     if "free" in raw:
         return "free"
     return raw[:40]
@@ -6751,42 +7129,369 @@ def refresh_openai_with_rt(refresh_token: str, proxy_url: str = "") -> tuple[int
     )
 
 
-def account_check_status_from_payload(data: dict[str, Any]) -> dict[str, Any]:
+def _collect_promo_offers_from_obj(source: Any, origin: str) -> list[dict[str, Any]]:
+    offers: list[dict[str, Any]] = []
+    if not source:
+        return offers
+    candidates: list[Any] = []
+    if isinstance(source, list):
+        candidates.extend(source)
+    elif isinstance(source, dict):
+        for key in ("promo_campaigns", "eligible_promo_campaigns", "promotions", "campaigns", "offers", "eligible_offers", "items", "data"):
+            val = source.get(key)
+            if isinstance(val, list):
+                candidates.extend(val)
+            elif isinstance(val, dict):
+                candidates.append(val)
+        if any(k in source for k in ("campaign_id", "promo_code", "discount_percent", "percent_off", "trial_days", "free_trial", "eligible", "is_eligible")):
+            candidates.append(source)
+    for item in candidates:
+        if isinstance(item, str) and item.strip():
+            offers.append({"title": item.strip()[:80], "origin": origin, "kind": "promo"})
+            continue
+        if not isinstance(item, dict):
+            continue
+        if item.get("eligible") is False or item.get("is_eligible") is False:
+            continue
+        trial_days = 0
+        for tk in ("trial_days", "free_trial_days", "trial_period_days"):
+            try:
+                trial_days = max(trial_days, int(item.get(tk) or 0))
+            except (TypeError, ValueError):
+                pass
+        discount_pct = 0.0
+        for dk in ("discount_percent", "percent_off", "discount_pct"):
+            try:
+                discount_pct = max(discount_pct, float(item.get(dk) or 0))
+            except (TypeError, ValueError):
+                pass
+        amount_off = item.get("amount_off")
+        unit_amount = item.get("unit_amount") or item.get("price")
+        title = first_text(
+            item.get("name"),
+            item.get("title"),
+            item.get("campaign_name"),
+            item.get("campaign_id"),
+            item.get("promo_code"),
+            item.get("code"),
+            item.get("id"),
+            item.get("description"),
+        )
+        blob = f"{title} {json.dumps(item, ensure_ascii=False)}".lower()
+        is_free_trial = (
+            bool(item.get("free_trial") or item.get("is_free_trial"))
+            or trial_days > 0
+            or discount_pct >= 99.9
+            or (amount_off is not None and unit_amount is not None and amount_off == unit_amount)
+            or any(kw in blob for kw in ("free_trial", "free-trial", "free trial", "0元", "zero_cost", "100% off"))
+        )
+        is_discount = (
+            discount_pct > 0
+            or bool(item.get("discount") or item.get("discount_amount") or item.get("promo_code"))
+            or any(kw in blob for kw in ("discount", "percent_off", "winback", "promo", "offer", "half_price", "coupon"))
+        )
+        if not (is_free_trial or is_discount or title):
+            continue
+        offers.append({
+            "title": title or ("0元试用活动" if is_free_trial else "Plus 折扣活动"),
+            "kind": "free_trial" if is_free_trial else "discount",
+            "trial_days": trial_days,
+            "discount_percent": discount_pct,
+            "promo_code": coerce_text(item.get("promo_code") or item.get("code")),
+            "expires_at": coerce_text(item.get("expires_at") or item.get("valid_until") or item.get("end_date")),
+            "origin": origin,
+        })
+    return offers
+
+
+def extract_account_entitlements(data: dict[str, Any]) -> dict[str, Any]:
     accounts = data.get("accounts") if isinstance(data, dict) else {}
     account_items: list[dict[str, Any]] = []
     if isinstance(accounts, dict):
         account_items = [item for item in accounts.values() if isinstance(item, dict)]
     elif isinstance(accounts, list):
         account_items = [item for item in accounts if isinstance(item, dict)]
+
     plan = ""
     has_active_subscription = False
+    subscription_plan = ""
+    billing_period = ""
+    billing_currency = ""
+    active_start = ""
+    expires_at = ""
+    renews_at = ""
+    will_renew: bool | None = None
+    cancel_at_period_end: bool | None = None
+    is_delinquent = False
+    has_had_subscription = False
     account_id = ""
+    structure = ""
+    feature_set: set[str] = set()
+    workspaces: list[dict[str, Any]] = []
+    raw_promo_hints: list[dict[str, Any]] = []
+
     for item in account_items:
         account = item.get("account") if isinstance(item.get("account"), dict) else item
         entitlement = item.get("entitlement") if isinstance(item.get("entitlement"), dict) else {}
+        last_sub = item.get("last_active_subscription") if isinstance(item.get("last_active_subscription"), dict) else {}
+
+        item_active = False
         if isinstance(account, dict):
             account_id = first_text(account_id, account.get("id"), account.get("account_id"))
+            structure = first_text(structure, account.get("structure"))
             plan = first_text(plan, normal_plan_type(account.get("plan_type")), normal_plan_type(account.get("planType")))
+            acc_features = account.get("features")
+            if isinstance(acc_features, list):
+                for feat in acc_features:
+                    if isinstance(feat, str) and feat.strip():
+                        feature_set.add(feat.strip())
+            if account.get("has_had_subscription"):
+                has_had_subscription = True
+
         if isinstance(entitlement, dict):
-            has_active_subscription = has_active_subscription or bool(entitlement.get("has_active_subscription"))
-            plan = first_text(
-                plan,
+            item_active = bool(entitlement.get("has_active_subscription"))
+            has_active_subscription = has_active_subscription or item_active
+            subscription_plan = first_text(
+                subscription_plan,
                 normal_plan_type(entitlement.get("subscription_plan")),
                 normal_plan_type(entitlement.get("plan_type")),
             )
+            plan = first_text(plan, subscription_plan)
+            billing_period = first_text(billing_period, entitlement.get("billing_period"))
+            billing_currency = first_text(billing_currency, entitlement.get("billing_currency"))
+            active_start = first_text(active_start, entitlement.get("active_start"))
+            expires_at = first_text(expires_at, entitlement.get("expires_at"))
+            renews_at = first_text(renews_at, entitlement.get("renews_at"))
+            if will_renew is None and isinstance(entitlement.get("will_renew"), bool):
+                will_renew = entitlement.get("will_renew")
+            if cancel_at_period_end is None and isinstance(entitlement.get("cancel_at_period_end"), bool):
+                cancel_at_period_end = entitlement.get("cancel_at_period_end")
+            if entitlement.get("is_delinquent"):
+                is_delinquent = True
+            if entitlement.get("has_had_subscription") or entitlement.get("has_previous_subscription"):
+                has_had_subscription = True
+            raw_promo_hints.extend(_collect_promo_offers_from_obj(entitlement, "accounts_check.entitlement"))
+
+        if last_sub and (last_sub.get("subscription_id") or last_sub.get("will_renew") is not None or last_sub.get("purchase_origin_platform")):
+            has_had_subscription = True
+
+        item_features = item.get("features")
+        if isinstance(item_features, list):
+            for feat in item_features:
+                if isinstance(feat, str) and feat.strip():
+                    feature_set.add(feat.strip())
+                    lower_f = feat.lower()
+                    if any(kw in lower_f for kw in ("trial", "promo", "discount")):
+                        raw_promo_hints.append({"title": feat.strip(), "kind": "free_trial" if "trial" in lower_f else "discount", "origin": "accounts_check.features"})
+
+        raw_promo_hints.extend(_collect_promo_offers_from_obj(item, "accounts_check.item"))
+
+        ws_plan = first_text(
+            normal_plan_type(entitlement.get("subscription_plan") if isinstance(entitlement, dict) else ""),
+            normal_plan_type(account.get("plan_type") if isinstance(account, dict) else ""),
+            "free",
+        )
+        ws_id = first_text(account.get("account_id") if isinstance(account, dict) else "", account.get("id") if isinstance(account, dict) else "")
+        if ws_id or ws_plan:
+            workspaces.append({
+                "id": ws_id,
+                "name": first_text(account.get("name") if isinstance(account, dict) else "", account.get("structure") if isinstance(account, dict) else ""),
+                "structure": coerce_text(account.get("structure") if isinstance(account, dict) else ""),
+                "plan_type": ws_plan,
+                "has_active_subscription": item_active,
+            })
+
     if has_active_subscription and plan in {"", "free"}:
         plan = "plus"
     if not plan:
         plan = "unknown"
+
+    priority_keywords = ("codex", "sora", "deep_research", "o3", "o4", "gpt_5", "gpt5", "voice", "canvas", "memory", "agent", "search", "image", "operator")
+    sorted_features = sorted(
+        feature_set,
+        key=lambda f: (0 if any(k in f.lower() for k in priority_keywords) else 1, f.lower()),
+    )[:16]
+
     return {
-        "status": "plus" if plan == "plus" and has_active_subscription else plan,
+        "status": plan if (has_active_subscription and plan != "free") else plan,
         "plan_type": plan,
+        "subscription_plan": subscription_plan or plan,
         "has_active_subscription": has_active_subscription,
+        "has_had_subscription": has_had_subscription or has_active_subscription,
+        "billing_period": billing_period,
+        "billing_currency": billing_currency,
+        "active_start": active_start,
+        "expires_at": expires_at,
+        "renews_at": renews_at,
+        "will_renew": will_renew,
+        "cancel_at_period_end": cancel_at_period_end,
+        "is_delinquent": is_delinquent,
         "account_id": account_id,
+        "structure": structure,
+        "workspace_count": len(workspaces),
+        "workspaces": workspaces,
+        "features": sorted_features,
+        "raw_promo_hints": raw_promo_hints,
     }
 
 
-def openai_account_check_with_access_token(access_token: str, *, proxy_url: str, user_agent: str) -> dict[str, Any]:
+def account_check_status_from_payload(data: dict[str, Any]) -> dict[str, Any]:
+    entitlements = extract_account_entitlements(data)
+    return {
+        "status": "plus" if entitlements["plan_type"] == "plus" and entitlements["has_active_subscription"] else entitlements["plan_type"],
+        "plan_type": entitlements["plan_type"],
+        "has_active_subscription": entitlements["has_active_subscription"],
+        "account_id": entitlements["account_id"],
+        "entitlements": entitlements,
+    }
+
+
+def evaluate_plus_promo_eligibility(
+    account_state: dict[str, Any],
+    subscription_data: dict[str, Any] | None = None,
+    promo_data: Any = None,
+    promo_http_statuses: list[int] | None = None,
+) -> dict[str, Any]:
+    ent = account_state.get("entitlements") if isinstance(account_state.get("entitlements"), dict) else account_state
+    plan = coerce_text(ent.get("plan_type") or account_state.get("plan_type")).lower()
+    has_active = bool(ent.get("has_active_subscription") or account_state.get("has_active_subscription"))
+    has_had = bool(ent.get("has_had_subscription"))
+
+    if has_active and plan in {"plus", "pro", "team", "business", "enterprise", "go"}:
+        return {
+            "promo_status": "already_subscribed",
+            "promo_label": "已是付费套餐",
+            "promo_evidence": "verified_api",
+            "promo_offers": [],
+            "promo_summary": f"当前已订阅 {plan.upper()}，无需重复试用或首月折扣",
+        }
+
+    offers: list[dict[str, Any]] = []
+    if isinstance(ent.get("raw_promo_hints"), list):
+        offers.extend(ent["raw_promo_hints"])
+    if isinstance(subscription_data, dict):
+        offers.extend(_collect_promo_offers_from_obj(subscription_data, "subscriptions_api"))
+        if subscription_data.get("is_eligible_for_free_trial") or subscription_data.get("free_trial_eligible"):
+            offers.append({"title": "Plus 0元免费试用资格", "kind": "free_trial", "trial_days": int(subscription_data.get("trial_days") or 30), "origin": "subscriptions_api"})
+        elif subscription_data.get("discount_eligible") or subscription_data.get("is_eligible_for_discount"):
+            offers.append({"title": "Plus 优惠折扣资格", "kind": "discount", "origin": "subscriptions_api"})
+        if subscription_data.get("has_had_subscription") or subscription_data.get("last_active_subscription"):
+            has_had = True
+    if promo_data:
+        offers.extend(_collect_promo_offers_from_obj(promo_data, "promotions_api"))
+
+    # Deduplicate offers by title+kind
+    deduped_offers: list[dict[str, Any]] = []
+    seen_offer_keys: set[tuple[str, str]] = set()
+    for off in offers:
+        key = (coerce_text(off.get("kind")), coerce_text(off.get("title")).lower())
+        if key not in seen_offer_keys:
+            seen_offer_keys.add(key)
+            deduped_offers.append(off)
+
+    free_trials = [o for o in deduped_offers if o.get("kind") == "free_trial"]
+    discounts = [o for o in deduped_offers if o.get("kind") == "discount"]
+
+    if free_trials:
+        lead = free_trials[0]
+        days_hint = f"（{lead['trial_days']}天）" if lead.get("trial_days") else ""
+        return {
+            "promo_status": "free_trial_eligible",
+            "promo_label": f"0元试用可用{days_hint}",
+            "promo_evidence": "verified_api",
+            "promo_offers": deduped_offers,
+            "promo_summary": f"实测命中：{lead.get('title')}",
+        }
+    if discounts:
+        lead = discounts[0]
+        pct_hint = f"（{int(lead['discount_percent'])}% OFF）" if lead.get("discount_percent") else ""
+        return {
+            "promo_status": "discount_eligible",
+            "promo_label": f"Plus折扣可用{pct_hint}",
+            "promo_evidence": "verified_api",
+            "promo_offers": deduped_offers,
+            "promo_summary": f"实测命中：{lead.get('title')}",
+        }
+
+    statuses = list(promo_http_statuses or [])
+    if 200 in statuses:
+        if has_had:
+            return {
+                "promo_status": "not_eligible",
+                "promo_label": "暂不符合",
+                "promo_evidence": "verified_api",
+                "promo_offers": [],
+                "promo_summary": "接口返回无可用活动，且检测到历史付费订阅记录",
+            }
+        if plan == "free":
+            return {
+                "promo_status": "candidate_new_account",
+                "promo_label": "疑似可试(未返活动)",
+                "promo_evidence": "inferred_history",
+                "promo_offers": [],
+                "promo_summary": "接口暂未下发定向活动，但无历史付费记录（INFERRED）",
+            }
+
+    if plan == "free" and not has_had:
+        return {
+            "promo_status": "candidate_new_account",
+            "promo_label": "疑似可试(活动接口受限)",
+            "promo_evidence": "inferred_history",
+            "promo_offers": [],
+            "promo_summary": f"促销接口未返回 200（{statuses or '未启用'}），仅基于无付费历史推断",
+        }
+    if has_had:
+        return {
+            "promo_status": "not_eligible",
+            "promo_label": "老号/暂无资格",
+            "promo_evidence": "inferred_history",
+            "promo_offers": [],
+            "promo_summary": "检测到历史订阅记录，通常不满足新户 0 元试用",
+        }
+    return {
+        "promo_status": "unavailable",
+        "promo_label": "活动接口受限",
+        "promo_evidence": "unavailable",
+        "promo_offers": [],
+        "promo_summary": "促销接口返回受限或未返回明确活动信息",
+    }
+
+
+def _safe_chatgpt_probe_get(
+    url: str,
+    *,
+    access_token: str,
+    proxy_url: str,
+    user_agent: str,
+    account_id: str = "",
+) -> tuple[int, Any]:
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/json",
+        "Referer": "https://chatgpt.com/",
+        "User-Agent": user_agent or DEFAULT_HTTP_HEADERS["User-Agent"],
+    }
+    if account_id:
+        headers["Chatgpt-Account-Id"] = account_id
+    try:
+        status, data, _ = http_get_json_status(
+            url,
+            headers=headers,
+            timeout=15,
+            proxy_url=proxy_url,
+        )
+        return status, data
+    except Exception:
+        return 0, {}
+
+
+def openai_account_check_with_access_token(
+    access_token: str,
+    *,
+    proxy_url: str,
+    user_agent: str,
+    check_promo: bool = True,
+) -> dict[str, Any]:
     status, data, raw = http_get_json_status(
         CHATGPT_CHECK_URL,
         headers={
@@ -6810,24 +7515,82 @@ def openai_account_check_with_access_token(access_token: str, *, proxy_url: str,
         "email": token_email,
         "phone": token_phone,
         "account_id": "",
+        "entitlements": {},
+        "features": [],
+        "workspace_count": 0,
+        "workspaces": [],
+        "expires_at": "",
+        "billing_period": "",
+        "will_renew": None,
+        "promo_status": "unchecked",
+        "promo_label": "",
+        "promo_evidence": "",
+        "promo_offers": [],
+        "promo_summary": "",
         "message": f"HTTP {status}",
         "status_source": "online_check",
         "raw_summary": "",
     }
     if status == 200:
         account_state = account_check_status_from_payload(data)
+        ent = account_state.get("entitlements") or {}
         plan = account_state["plan_type"]
         normalized_status = account_state["status"]
-        if normalized_status not in {"free", "plus", "pro", "team"}:
-            normalized_status = plan if plan in {"free", "plus", "pro", "team"} else "unknown"
+        if normalized_status not in {"free", "plus", "pro", "team", "go", "business", "enterprise"}:
+            normalized_status = plan if plan in {"free", "plus", "pro", "team", "go", "business", "enterprise"} else "unknown"
         result.update({
             "status": normalized_status,
-            "status_label": {"free": "FREE", "plus": "PLUS", "pro": "PRO", "team": "TEAM"}.get(normalized_status, "未知"),
+            "status_label": {
+                "free": "FREE",
+                "plus": "PLUS",
+                "pro": "PRO",
+                "team": "TEAM",
+                "go": "GO",
+                "business": "BUSINESS",
+                "enterprise": "ENTERPRISE",
+            }.get(normalized_status, "未知"),
             "plan_type": plan,
             "has_active_subscription": bool(account_state["has_active_subscription"]),
             "account_id": account_state["account_id"],
+            "entitlements": ent,
+            "features": list(ent.get("features") or []),
+            "workspace_count": int(ent.get("workspace_count") or 0),
+            "workspaces": list(ent.get("workspaces") or []),
+            "expires_at": coerce_text(ent.get("expires_at") or ent.get("renews_at")),
+            "billing_period": coerce_text(ent.get("billing_period")),
+            "will_renew": ent.get("will_renew"),
             "message": "在线核验完成",
         })
+        if check_promo:
+            sub_status, sub_data = _safe_chatgpt_probe_get(
+                CHATGPT_SUBSCRIPTIONS_URL,
+                access_token=access_token,
+                proxy_url=proxy_url,
+                user_agent=user_agent,
+                account_id=account_state["account_id"],
+            )
+            promo_statuses = [sub_status] if sub_status else []
+            promo_payload: Any = None
+            for promo_url in CHATGPT_PROMOTIONS_URLS:
+                p_status, p_data = _safe_chatgpt_probe_get(
+                    promo_url,
+                    access_token=access_token,
+                    proxy_url=proxy_url,
+                    user_agent=user_agent,
+                    account_id=account_state["account_id"],
+                )
+                if p_status:
+                    promo_statuses.append(p_status)
+                if p_status == 200 and p_data:
+                    promo_payload = p_data
+                    break
+            promo_eval = evaluate_plus_promo_eligibility(
+                account_state,
+                subscription_data=sub_data if sub_status == 200 and isinstance(sub_data, dict) else None,
+                promo_data=promo_payload,
+                promo_http_statuses=promo_statuses,
+            )
+            result.update(promo_eval)
     elif status == 401:
         result.update({"status": "token_invalid", "status_label": "凭证失效", "message": "AT/RT 已失效或无权限"})
     elif status == 403:
@@ -6858,12 +7621,17 @@ def openai_account_check_with_access_token(access_token: str, *, proxy_url: str,
 
 
 def extract_account_check_token(item: dict[str, Any]) -> tuple[str, str]:
+    auth_file = item.get("auth_file") if isinstance(item.get("auth_file"), dict) else {}
+    tokens = item.get("tokens") if isinstance(item.get("tokens"), dict) else {}
     token = first_text(
         item.get("access_token"),
         item.get("accessToken"),
         item.get("at"),
         item.get("AT"),
         item.get("token"),
+        auth_file.get("access_token"),
+        auth_file.get("accessToken"),
+        tokens.get("access_token"),
     )
     if token:
         return "access_token", token
@@ -6872,6 +7640,8 @@ def extract_account_check_token(item: dict[str, Any]) -> tuple[str, str]:
         item.get("refreshToken"),
         item.get("rt"),
         item.get("RT"),
+        auth_file.get("refresh_token"),
+        tokens.get("refresh_token"),
     )
     if refresh_token:
         return "refresh_token", refresh_token
@@ -6885,6 +7655,10 @@ def check_account_subscriptions(payload: dict[str, Any], workspace_id: str = "")
         raise RuntimeError("请先填写 User-Agent / 指纹配置")
     if not bool(payload.get("risk_confirmed") or payload.get("riskConfirmed")):
         raise RuntimeError("请先勾选风险确认，再执行在线账号核验")
+    check_promo = payload.get("check_promo")
+    if check_promo is None:
+        check_promo = payload.get("checkPromo", True)
+    check_promo = bool(check_promo)
     items = payload.get("items")
     if not isinstance(items, list):
         items = []
@@ -6925,9 +7699,14 @@ def check_account_subscriptions(payload: dict[str, Any], workspace_id: str = "")
                     continue
                 access_token = coerce_text(data.get("access_token"))
                 row["refresh_token_rotated"] = bool(coerce_text(data.get("refresh_token")) and coerce_text(data.get("refresh_token")) != token)
-            checked = openai_account_check_with_access_token(access_token, proxy_url=proxy_url, user_agent=user_agent)
+            checked = openai_account_check_with_access_token(
+                access_token,
+                proxy_url=proxy_url,
+                user_agent=user_agent,
+                check_promo=check_promo,
+            )
             row.update(checked)
-            row["success"] = checked.get("status") in {"free", "plus", "pro", "team", "usage_limit_reached"}
+            row["success"] = checked.get("status") in {"free", "plus", "pro", "team", "go", "business", "enterprise", "usage_limit_reached"}
             row["email"] = first_text(row.get("email"), checked.get("email"), email_addr)
             row["access_token_expires_at"] = access_token_expires_at(access_token)
             results.append(row)
@@ -6952,6 +7731,102 @@ def check_account_subscriptions(payload: dict[str, Any], workspace_id: str = "")
             "pro": sum(1 for item in results if item.get("status") == "pro"),
             "free": sum(1 for item in results if item.get("status") == "free"),
             "banned": sum(1 for item in results if item.get("status") == "banned"),
+            "active_subscription": sum(1 for item in results if item.get("has_active_subscription")),
+            "free_trial_eligible": sum(1 for item in results if item.get("promo_status") == "free_trial_eligible"),
+            "discount_eligible": sum(1 for item in results if item.get("promo_status") == "discount_eligible"),
+        },
+    }
+
+
+def probe_account_tokens(payload: dict[str, Any]) -> dict[str, Any]:
+    items = payload.get("items") if isinstance(payload.get("items"), list) else []
+    proxy_url = coerce_text(payload.get("proxy_url") or payload.get("proxyUrl"))
+    user_agent = first_text(payload.get("fingerprint"), payload.get("user_agent"), DEFAULT_HTTP_HEADERS["User-Agent"])
+    targets = [item for item in items if isinstance(item, dict)][:50]
+    if not targets:
+        return {
+            "success": True,
+            "results": [],
+            "summary": {"total": 0, "alive": 0, "unauthorized_401": 0, "banned": 0, "limited": 0, "failed": 0},
+        }
+
+    def probe_one(item: dict[str, Any]) -> dict[str, Any]:
+        email_addr = first_text(item.get("email"), item.get("account"), item.get("name"))
+        row_id = first_text(item.get("id"), item.get("name"), email_addr)
+        token_type, token = extract_account_check_token(item)
+        if token_type != "access_token" or not token:
+            return {
+                "id": row_id,
+                "email": email_addr,
+                "alive": False,
+                "http_status": None,
+                "status": "needs_login",
+                "status_label": "缺少凭证",
+                "plan_type": "",
+                "message": "缺少 access_token，无法测活",
+            }
+        started = time.monotonic()
+        try:
+            checked = (
+                openai_account_check_with_access_token(
+                    token,
+                    proxy_url=proxy_url,
+                    user_agent=user_agent,
+                    check_promo=False,
+                )
+                if proxy_url
+                else probe_openai_access_token(token)
+            )
+            latency_ms = int((time.monotonic() - started) * 1000)
+            http_status = checked.get("http_status")
+            st = coerce_text(checked.get("status"))
+            if proxy_url:
+                alive = st in {"free", "plus", "pro", "team", "go", "business", "enterprise", "usage_limit_reached"} or http_status == 200
+            else:
+                alive = st in {"active", "usage_limit_reached"} or http_status == 200
+            status_label = checked.get("status_label") or (
+                "测活存活" if st in {"active", "free", "plus", "pro", "team", "go", "business", "enterprise"}
+                else ("401 失效" if st in {"session_expired", "token_invalid"} else lifecycle_status_label(st))
+            )
+            return {
+                "id": row_id,
+                "email": first_text(checked.get("email"), email_addr),
+                "alive": alive,
+                "http_status": http_status,
+                "status": "active" if (alive and st != "usage_limit_reached") else st,
+                "status_label": status_label,
+                "plan_type": checked.get("plan_type") or "",
+                "has_active_subscription": bool(checked.get("has_active_subscription")),
+                "entitlements": checked.get("entitlements") or {},
+                "latency_ms": latency_ms,
+                "message": checked.get("message") or "",
+            }
+        except Exception as exc:
+            return {
+                "id": row_id,
+                "email": email_addr,
+                "alive": False,
+                "http_status": None,
+                "status": "probe_failed",
+                "status_label": "探测失败",
+                "plan_type": "",
+                "latency_ms": int((time.monotonic() - started) * 1000),
+                "message": str(exc)[:220],
+            }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(targets))) as pool:
+        results = list(pool.map(probe_one, targets))
+
+    return {
+        "success": True,
+        "results": results,
+        "summary": {
+            "total": len(results),
+            "alive": sum(1 for r in results if r.get("alive")),
+            "unauthorized_401": sum(1 for r in results if r.get("http_status") == 401 or r.get("status") in {"session_expired", "token_invalid"}),
+            "banned": sum(1 for r in results if r.get("status") == "banned"),
+            "limited": sum(1 for r in results if r.get("status") == "usage_limit_reached"),
+            "failed": sum(1 for r in results if not r.get("alive")),
         },
     }
 

@@ -58,6 +58,7 @@
           <div class="account-stat"><span>全部</span><strong id="accountTotal">0</strong></div>
           <div class="account-stat"><span>FREE</span><strong id="accountFree">0</strong></div>
           <div class="account-stat premium"><span>PLUS / PRO</span><strong id="accountPremium">0</strong></div>
+          <div class="account-stat promo"><span>0元试用 / 折扣</span><strong id="accountPromoEligible">0</strong></div>
           <div class="account-stat danger"><span>封禁</span><strong id="accountBanned">0</strong></div>
           <div class="account-stat warning"><span>未注册</span><strong id="accountUnregistered">0</strong></div>
         </div>
@@ -77,32 +78,44 @@
           </section>
 
           <section class="account-online-panel" aria-labelledby="accountOnlineTitle">
-            <h2 id="accountOnlineTitle">在线核验设置</h2>
-            <p>用于之后调用 ChatGPT accounts/check 判断 Plus/free。需要用户主动选择代理和指纹，避免误用服务器默认出口。</p>
+            <h2 id="accountOnlineTitle">在线权益 & 折扣核验设置</h2>
+            <p>支持探测账户套餐权益（周期/到期/多工作区/核心功能）与 Plus 折扣、0 元试用资格。需要代理与 UA 配置并手动确认。</p>
             <label>
               <span>代理 URL</span>
               <input id="accountProxyUrl" placeholder="http://user:pass@host:port 或 socks5://host:port">
             </label>
             <label>
               <span>User-Agent / 指纹备注</span>
-              <input id="accountFingerprint" placeholder="Mozilla/5.0 ...">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input id="accountFingerprint" placeholder="Mozilla/5.0 ...">
+                <button id="fillDefaultUaBtn" type="button" style="flex:0 0 auto;">用当前 UA</button>
+              </div>
+            </label>
+            <label class="account-risk-check">
+              <input id="accountCheckPromo" type="checkbox" checked>
+              <span>同时检测权益详情与 Plus 折扣 / 0 元试用资格。</span>
             </label>
             <label class="account-risk-check">
               <input id="accountRiskConfirm" type="checkbox">
               <span>我确认这是自己的账号，并了解在线核验会向 OpenAI 发起请求。</span>
             </label>
             <button id="onlineCheckBtn" type="button">在线核验选中账号</button>
-            <em id="onlineCheckStatus">当前版本先保存配置并提示风险；不会静默联网。</em>
+            <em id="onlineCheckStatus">勾选账号并补齐配置后点击核验；不会静默联网。</em>
           </section>
         </div>
 
         <div class="account-toolbar">
-          <input id="accountSearch" placeholder="搜索邮箱、状态、线索">
+          <input id="accountSearch" placeholder="搜索邮箱、状态、权益、折扣/试用">
           <select id="accountStatusFilter">
             <option value="all">全部状态</option>
             <option value="free">FREE</option>
             <option value="plus">PLUS</option>
             <option value="pro">PRO</option>
+            <option value="team">TEAM</option>
+            <option value="go">GO</option>
+            <option value="promo:free_trial_eligible">0元试用可用</option>
+            <option value="promo:discount_eligible">Plus折扣可用</option>
+            <option value="promo:candidate_new_account">疑似可试(新号)</option>
             <option value="banned">封禁</option>
             <option value="unregistered">未注册</option>
             <option value="unknown">未知</option>
@@ -125,13 +138,14 @@
                 <th></th>
                 <th>账号</th>
                 <th>状态</th>
+                <th>权益详情</th>
+                <th>Plus 折扣 / 0元试用</th>
                 <th>来源</th>
-                <th>订阅时间</th>
                 <th>备注</th>
               </tr>
             </thead>
             <tbody id="accountTableBody">
-              <tr><td colspan="6">暂无账号，先导入。</td></tr>
+              <tr><td colspan="7">暂无账号，先导入。</td></tr>
             </tbody>
           </table>
         </div>

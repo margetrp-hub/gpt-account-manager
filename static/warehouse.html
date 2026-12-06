@@ -1753,6 +1753,12 @@
         }
 
         function rowLifecycleStatus(row, rawStatus = "") {
+          if (row.action === "uploaded_verified" || row.verified_alive === true) {
+            return { label: "已测活存活", tone: "ready", detail: row.message || "刷新上传后测活返回 200 存活" };
+          }
+          if (row.action === "uploaded_probe_failed" || row.verified_alive === false || row.status === "post_refresh_401") {
+            return { label: "测活异常", tone: "bad", detail: row.message || "已上传或刷新，但测活未通过" };
+          }
           const email = firstNonEmpty(row.email, row.account);
           const text = `${rawStatus} ${row.message || ""} ${row.error || ""} ${row.action || ""}`.toLowerCase();
           if (text.includes("access deactivated") || text.includes("deactivated") || text.includes("banned") || text.includes("suspended")) {
@@ -2376,7 +2382,7 @@
             const uploaded = summary.uploaded ?? 0;
             const deleted = summary.deleted ?? 0;
             const message = isRepair
-              ? `刷新完成：处理 ${summary.total ?? 0} 个凭证，已推送 ${uploaded} 个，可用 ${summary.active ?? 0} 个。`
+              ? `刷新完成：处理 ${summary.total ?? 0} 个凭证，已推送 ${uploaded} 个，测活存活 ${summary.verified_alive ?? summary.active ?? 0} 个。`
               : isDelete
                 ? `删除完成：处理 ${summary.total ?? 0} 个，已删除 ${deleted} 个。`
               : `扫描完成：发现 ${found} 个错误账号。`;

@@ -206,6 +206,8 @@ const els = {
   cleanFailed: document.querySelector("#cleanFailed"),
   exportCpa: document.querySelector("#exportCpa"),
   exportSub2: document.querySelector("#exportSub2"),
+  probeRefreshedBtn: document.querySelector("#probeRefreshedBtn"),
+  autoProbeAfterRefresh: document.querySelector("#autoProbeAfterRefresh"),
   pushPoolBtn: document.querySelector("#pushRefreshPoolBtn"),
   clearQueue: document.querySelector("#clearQueue"),
   useProxy: document.querySelector("#useProxy"),
@@ -293,6 +295,7 @@ els.proxyUrl.value = settings.proxy_url || "";
 if (els.loginStrategy) els.loginStrategy.value = "protocol";
 if (els.loginConcurrency) els.loginConcurrency.value = ["1", "2", "3"].includes(String(settings.login_concurrency)) ? String(settings.login_concurrency) : "1";
 if (els.autoUpdateCpa) els.autoUpdateCpa.checked = Boolean(settings.auto_update_cpa);
+if (els.autoProbeAfterRefresh) els.autoProbeAfterRefresh.checked = settings.auto_probe_after_refresh !== false;
 if (els.cpaBaseUrl) els.cpaBaseUrl.value = settings.cpa_base_url || "";
 if (els.cpaManagementKey) els.cpaManagementKey.value = settings.cpa_management_key || "";
 if (els.cpaSyncStatus) els.cpaSyncStatus.textContent = "可手动上传已生成的凭证结果";
@@ -1374,6 +1377,7 @@ function saveSettings() {
     login_strategy: "protocol",
     login_concurrency: loginConcurrency,
     auto_update_cpa: els.autoUpdateCpa ? els.autoUpdateCpa.checked : false,
+    auto_probe_after_refresh: els.autoProbeAfterRefresh ? els.autoProbeAfterRefresh.checked : true,
     cpa_base_url: els.cpaBaseUrl ? els.cpaBaseUrl.value.trim() : "",
     cpa_management_key: els.cpaManagementKey ? els.cpaManagementKey.value.trim() : "",
     task_mode: els.taskMode ? els.taskMode.value : "login",
@@ -1892,6 +1896,9 @@ function renderQueue() {
         || /验证码|接码|waiting_code|manual/i.test(statusText)
       );
     const sourceToneValue = sourceBadgeTone(row.source);
+    const probeBadge = row.probe_status
+      ? `<span class="login-status ${row.probe_alive ? "success" : "failed"}" style="margin-top:4px;display:inline-block;" title="${escapeHtml(row.probe_message || "")}">${escapeHtml(row.probe_label || row.probe_status)}${row.probe_plan ? ` · ${escapeHtml(String(row.probe_plan).toUpperCase())}` : ""}</span>`
+      : "";
     return `
       <tr data-id="${escapeHtml(row.id)}">
         <td><input class="abnormal-check queue-check" type="checkbox" ${state.selectedQueue.has(row.id) ? "checked" : ""}></td>
@@ -1900,7 +1907,7 @@ function renderQueue() {
           <em>${escapeHtml(row.service || "本地邮箱")}${phoneEntry ? ` · 手机 ${escapeHtml(phoneEntry.phone)}` : ""}</em>
         </td>
         <td><span class="source-badge ${escapeHtml(sourceToneValue)}">${escapeHtml(row.service || "本地邮箱")}</span></td>
-        <td><span class="login-status ${escapeHtml(status)}">${escapeHtml(loginLabel(status))}</span></td>
+        <td><span class="login-status ${escapeHtml(status)}">${escapeHtml(loginLabel(status))}</span>${probeBadge}</td>
         <td><div class="login-error" title="${escapeHtml(errorText)}">${escapeHtml(errorText)}</div></td>
         <td>
           <div class="queue-action-stack">
@@ -2871,6 +2878,9 @@ async function startLogin(row) {
         await waitForJob(row, row.jobId);
       }
       const current = rowState(row);
+      if (current.status === "success" && els.autoProbeAfterRefresh?.checked && (row.auth_file || accountForRow(row)?.auth_file)) {
+        await probeRefreshedRows([row], { quiet: true });
+      }
       if (current.status !== "failed" || attempt >= MAX_LOGIN_ATTEMPTS || !shouldAutoRetry(current)) {
         break;
       }
@@ -3163,7 +3173,9 @@ async function manualUploadCpaResults() {
         continue;
       }
       success += 1;
-      addLog(`${email || name} 已手动同步到 CPA`, "success", {
+      const probeInfo = data.result?.probe || {};
+      const probeMsg = probeInfo.status_code ? `（测活 HTTP ${probeInfo.status_code}${probeInfo.ok ? " 存活" : " 异常"}）` : "";
+      addLog(`${email || name} 已同步到 CPA${probeMsg}`, probeInfo.status_code && !probeInfo.ok ? "warning" : "success", {
         step: "upload",
         email,
       });
@@ -3179,6 +3191,72 @@ async function manualUploadCpaResults() {
     toast(message);
   } finally {
     if (els.manualUploadCpa) els.manualUploadCpa.disabled = false;
+  }
+}
+
+async function probeRefreshedRows(rowsArg = null, { quiet = false } = {}) {
+  const candidates = Array.isArray(rowsArg)
+    ? rowsArg
+    : selectedQueueRows({ fallback: "filtered" });
+  const items = candidates
+    .map((row) => ({
+      row,
+      authFile: row.auth_file || accountForRow(row)?.auth_file || null,
+    }))
+    .filter((item) => item.authFile?.access_token || item.authFile?.tokens?.access_token);
+  if (!items.length) {
+    if (!quiet) toast("没有可测活的已刷新凭证（请先执行刷新）");
+    return null;
+  }
+  if (!quiet && els.probeRefreshedBtn) {
+    els.probeRefreshedBtn.disabled = true;
+    els.probeRefreshedBtn.textContent = "测活中...";
+  }
+  try {
+    const response = await fetch("/client-api/accounts/probe-tokens", {
+      method: "POST",
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        proxy_url: els.proxyUrl?.value.trim() || "",
+        items: items.map(({ row, authFile }) => ({
+          id: row.id,
+          email: row.email || authFile?.email || "",
+          access_token: authFile?.access_token || authFile?.tokens?.access_token || "",
+          auth_file: authFile,
+        })),
+      }),
+    });
+    const data = await readJsonResponse(response, "刷新后测活失败");
+    const byId = new Map((data.results || []).map((res) => [String(res.id || ""), res]));
+    items.forEach(({ row }) => {
+      const hit = byId.get(String(row.id || ""));
+      if (!hit) return;
+      row.probe_status = hit.status || "";
+      row.probe_alive = Boolean(hit.alive);
+      row.probe_label = hit.status_label || (hit.alive ? "测活存活" : "测活异常");
+      row.probe_plan = hit.plan_type || "";
+      row.probe_message = hit.message || "";
+      addLog(
+        `${row.email} 刷新后测活：${row.probe_label} (${hit.message || "完成"})`,
+        hit.alive ? "success" : "warning",
+        { step: "post_refresh_probe", email: row.email },
+      );
+    });
+    saveQueue();
+    renderQueue();
+    const summary = data.summary || {};
+    if (!quiet) {
+      toast(`测活完成：存活 ${summary.alive || 0} / ${summary.total || items.length}（401: ${summary.unauthorized_401 || 0}）`);
+    }
+    return data;
+  } catch (err) {
+    if (!quiet) toast(err?.message || "刷新后测活失败");
+    return null;
+  } finally {
+    if (!quiet && els.probeRefreshedBtn) {
+      els.probeRefreshedBtn.disabled = false;
+      els.probeRefreshedBtn.textContent = "刷新后测活";
+    }
   }
 }
 
@@ -3594,6 +3672,7 @@ document.querySelectorAll("[data-queue-filter]").forEach((button) => {
 });
 els.exportCpa.addEventListener("click", () => exportResults("cpa"));
 els.exportSub2.addEventListener("click", () => exportResults("sub2"));
+els.probeRefreshedBtn?.addEventListener("click", () => probeRefreshedRows());
 els.pushPoolBtn?.addEventListener("click", async () => {
   const selected = selectedQueueRows({ fallback: "filtered" });
   let items = selected
@@ -3754,7 +3833,7 @@ els.clearQueue.addEventListener("click", async () => {
   renderSelectedPhoneCodePanel();
   renderSources();
 });
-[els.useProxy, els.proxyUrl, els.loginStrategy, els.loginConcurrency, els.autoUpdateCpa, els.cpaBaseUrl, els.cpaManagementKey, els.taskMode, els.tempSyncApi, els.tempSyncAdminKey, els.tempSyncSitePassword].forEach((input) => {
+[els.useProxy, els.proxyUrl, els.loginStrategy, els.loginConcurrency, els.autoUpdateCpa, els.autoProbeAfterRefresh, els.cpaBaseUrl, els.cpaManagementKey, els.taskMode, els.tempSyncApi, els.tempSyncAdminKey, els.tempSyncSitePassword].forEach((input) => {
   if (input) {
     input.addEventListener("input", saveSettings);
     input.addEventListener("change", saveSettings);

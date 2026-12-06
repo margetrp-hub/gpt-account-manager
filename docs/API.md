@@ -1,10 +1,10 @@
 # GPT账号管理助手客户端接口说明
 
-`2.3.0` 双引擎个人轻量版继续仅保留浏览器前端自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
+`2.4.0` 双引擎个人轻量版继续仅保留浏览器前端自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；原站长 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
 
 ## 健康检查与基础配置
 
-- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.3.0", "mode": "personal", "engine": "local" | "cloudflare", "capabilities": [...]}`（含 `pool-push`、`mail-provision`）。
+- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.0", "mode": "personal", "engine": "local" | "cloudflare", "capabilities": [...]}`（含 `cf-fleet`、`entitlements`、`promo-check`、`post-refresh-probe`、`token-probe`、`pool-push`、`mail-provision`）。
 - `GET /public-config`：返回 `title`、`version`、`mode`、`engine`（`"local"` 或 `"cloudflare"`）、`capabilities`、`announcement`、`top_links` 与 `portable_download_url`。
 
 ## 双引擎、CORS 与 `requires_local_engine`
@@ -28,8 +28,10 @@
 
 - `GET /client-api/accounts`、`GET /client-api/temp-addresses`、`GET /client-api/generic-accounts`
 - `POST /client-api/accounts/import-pickup`、`POST /client-api/temp-addresses/import`、`POST /client-api/temp-addresses/sync-jwts`、`POST /client-api/generic-accounts/import`、`POST /client-api/accounts/delete`
-- `POST /client-api/accounts/check-subscription`：在线核验订阅状态。
-- `POST /client-api/cpa/*` 与 `GET /client-api/cpa/*`：CPA 仓管巡检、修复、删除与 OAuth 刷新任务控制。
+- `POST /client-api/accounts/check-subscription`：在线核验订阅状态、权益详情（到期/续费/工作区/features）与 Plus 折扣/0 元试用资格。
+- `POST /client-api/accounts/probe-tokens`：批量并发测活 `access_token`（双引擎均可用，返回 200 存活 / 401 失效 / 403 封禁风控 / 429 限额与延迟）。
+- `POST /client-api/cf/action`：Cloudflare 多账号舰队代理（支持 `verify`、`overview`、`list-dns`、`upsert-dns`、`delete-dns`、`worker-settings`、`update-worker-vars`，双引擎严格仅请求 `https://api.cloudflare.com/client/v4`）。
+- `POST /client-api/cpa/*` 与 `GET /client-api/cpa/*`：CPA 仓管巡检、修复、删除、替换上传后自动测活与 OAuth 刷新任务控制。
 - `GET /client-api/dashboard-stats`：仪表盘聚合统计。
 - `POST /client-api/proxy/check`：代理出口检测。
 - `POST /client-api/phone-code/poll`、`POST /client-api/phone-provider/*`：长效接码平台余额、订单同步与取码。

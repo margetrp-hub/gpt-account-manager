@@ -99,6 +99,7 @@
               <button id="cleanFailed" class="ghost danger" type="button">清理失败</button>
               <button id="exportCpa" type="button">下载 CPA JSON</button>
               <button id="exportSub2" type="button">下载 sub2 JSON</button>
+              <button id="probeRefreshedBtn" type="button">刷新后测活</button>
               <button id="pushRefreshPoolBtn" type="button">一键推池</button>
               <button id="clearQueue" class="ghost danger" type="button">清空队列</button>
             </div>
@@ -147,6 +148,10 @@
                 <label class="toggle">
                   <input id="autoUpdateCpa" type="checkbox">
                   <span>成功后同步 CPA</span>
+                </label>
+                <label class="toggle">
+                  <input id="autoProbeAfterRefresh" type="checkbox" checked>
+                  <span>刷新成功后自动测活</span>
                 </label>
                 <input id="cpaBaseUrl" placeholder="CPA 地址，例如 http://127.0.0.1:8317">
                 <input id="cpaManagementKey" type="password" placeholder="CPA 管理密钥">

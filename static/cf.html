@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT账号管理助手 - CF 舰队</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="/vendor/ai-design-system/tokens.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
+  <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/user-settings.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/engine-runtime.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/app-shell.js?v={{APP_VERSION}}" defer></script>
+  <script src="/shared/ux-enhancements.js?v={{APP_VERSION}}" defer></script>
+  <script src="/i18n.js?v={{APP_VERSION}}" defer></script>
+  <style>
+    .cf-shell {
+      display: grid;
+      gap: 14px;
+    }
+    .cf-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cf-stat-card {
+      padding: 12px 14px;
+      border: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.28));
+      border-radius: 14px;
+      background: var(--lg-card-bg, rgba(255, 255, 255, 0.7));
+      display: grid;
+      gap: 6px;
+    }
+    .cf-stat-card span {
+      font-size: 12px;
+      color: var(--lg-muted, #64748b);
+      font-weight: 700;
+    }
+    .cf-stat-card strong {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--lg-text, #17243b);
+      line-height: 1.1;
+    }
+    .cf-workspace {
+      display: grid;
+      grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .cf-sidebar,
+    .cf-detail {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    .cf-account-list {
+      display: grid;
+      gap: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+    .cf-account-card {
+      text-align: left;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.28));
+      background: var(--lg-pill-bg, rgba(255, 255, 255, 0.65));
+      display: grid;
+      gap: 4px;
+      cursor: pointer;
+      white-space: normal !important;
+      min-height: auto !important;
+    }
+    .cf-account-card.is-active {
+      border-color: var(--lg-accent, #2563eb) !important;
+      background: var(--lg-accent-soft, rgba(37, 99, 235, 0.12)) !important;
+      box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.35);
+    }
+    .cf-account-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .cf-account-card-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--lg-muted, #64748b);
+      font-weight: 600;
+    }
+    .cf-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(100, 116, 139, 0.14);
+      color: #475569;
+    }
+    .cf-badge.ok {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+    }
+    .cf-badge.err {
+      background: rgba(239, 68, 68, 0.14);
+      color: #b91c1c;
+    }
+    .cf-form-grid {
+      display: grid;
+      gap: 8px;
+    }
+    .cf-form-grid label {
+      display: grid;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lg-muted, #64748b);
+    }
+    .cf-form-grid input,
+    .cf-form-grid select,
+    .cf-form-grid textarea {
+      width: 100%;
+      min-width: 0;
+    }
+    .cf-row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .cf-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.24));
+      padding-bottom: 10px;
+    }
+    .cf-tab[aria-selected="true"] {
+      background: var(--lg-cta-bg, linear-gradient(135deg, #3c82ff, #1f6dff)) !important;
+      color: #fff !important;
+      border-color: transparent !important;
+    }
+    .cf-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.24));
+      border-radius: 12px;
+      background: var(--lg-card-bg, rgba(255, 255, 255, 0.72));
+    }
+    .cf-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+    .cf-table th,
+    .cf-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.18));
+      text-align: left;
+      font-size: 12px;
+      vertical-align: middle;
+    }
+    .cf-table th {
+      font-size: 11px;
+      color: var(--lg-muted, #64748b);
+      font-weight: 800;
+    }
+    .cf-dns-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .cf-dns-toolbar select,
+    .cf-dns-toolbar input {
+      min-width: 160px;
+      flex: 1 1 180px;
+    }
+    .cf-vars-list {
+      display: grid;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .cf-var-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.2fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .cf-guide-list {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--lg-muted, #475569);
+    }
+    @media (max-width: 960px) {
+      .cf-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cf-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body data-app-section="core" data-app-current="cf">
+  <div class="shell cf-shell">
+    <header class="topbar app-header">
+      <a class="brand" href="/" aria-label="GPT账号管理助手">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="23" height="23">
+            <path d="M12 3 3.5 7.4 12 12l8.5-4.6L12 3Z"></path>
+            <path d="m4 12 8 4.3 8-4.3"></path>
+            <path d="m4 16.5 8 4.3 8-4.3"></path>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>GPT账号管理助手</strong>
+          <em>CF 多账号舰队 / Workers 环境变量 / 域名 DNS</em>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="顶部导航">
+        <a class="github-link" href="https://github.com/margetrp-hub/gpt-account-manager" target="_blank" rel="noreferrer" aria-label="GitHub 开源项目">GitHub</a>
+      </nav>
+    </header>
+
+    <nav class="module-tabs" aria-label="功能导航" data-app-nav></nav>
+
+    <section class="cf-stats-grid" aria-label="CF 舰队汇总">
+      <div class="cf-stat-card"><span>CF 账号数</span><strong id="cfTotalAccounts">0</strong></div>
+      <div class="cf-stat-card"><span>已验证可用</span><strong id="cfVerifiedAccounts">0</strong></div>
+      <div class="cf-stat-card"><span>Workers 总数</span><strong id="cfTotalWorkers">0</strong></div>
+      <div class="cf-stat-card"><span>Zones 域名数</span><strong id="cfTotalZones">0</strong></div>
+    </section>
+
+    <main class="cf-workspace">
+      <aside class="panel cf-sidebar" aria-labelledby="cfSidebarTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="cfSidebarTitle">Cloudflare 账号</h2>
+            <p>Scoped API Token 仅保存在本地浏览器，可通过设置中心口令加密备份。</p>
+          </div>
+        </div>
+        <div class="cf-row-actions">
+          <button id="cfVerifyAllBtn" type="button">全部验证</button>
+          <button id="cfOpenImportBtn" type="button">批量导入</button>
+          <button id="cfAddNewBtn" class="primary" type="button">新增账号</button>
+        </div>
+        <div id="cfAccountList" class="cf-account-list">
+          <div class="empty-cell">暂无 Cloudflare 账号，点击下方或上方添加。</div>
+        </div>
+
+        <details id="cfFormPanel" open>
+          <summary style="cursor:pointer;font-weight:700;font-size:13px;">添加 / 编辑 CF 账号</summary>
+          <form id="cfAccountForm" class="cf-form-grid" style="margin-top:10px;">
+            <input id="cfEditId" type="hidden">
+            <label>
+              <span>账号别名</span>
+              <input id="cfNameInput" placeholder="例如：主力号 / 群友引流号 A" required>
+            </label>
+            <label>
+              <span>Scoped API Token</span>
+              <input id="cfTokenInput" type="password" autocomplete="off" placeholder="仅填写 Cloudflare API Token" required>
+            </label>
+            <label>
+              <span>Account ID（留空自动识别）</span>
+              <input id="cfAccountIdInput" placeholder="32 位 Account ID，可留空自动识别">
+            </label>
+            <label>
+              <span>备注（可选）</span>
+              <input id="cfNoteInput" placeholder="例如：绑定域名 / 每日额度备注">
+            </label>
+            <div class="cf-row-actions">
+              <button id="cfSaveAccountBtn" class="primary" type="submit">保存账号</button>
+              <button id="cfResetFormBtn" class="ghost" type="button">清空表单</button>
+            </div>
+          </form>
+        </details>
+      </aside>
+
+      <section class="panel cf-detail" aria-labelledby="cfDetailTitle">
+        <div class="section-head">
+          <div>
+            <h1 id="cfDetailTitle">CF 多账号总控台</h1>
+            <p id="cfCurrentAccountSummary">请在左侧选择或添加一个 Cloudflare 账号，点击「刷新舰队详情」读取 Workers 与域名列表。</p>
+          </div>
+          <div class="cf-row-actions">
+            <button id="cfVerifyCurrentBtn" type="button">验证当前 Token</button>
+            <button id="cfRefreshOverviewBtn" class="primary" type="button">刷新舰队详情</button>
+            <button id="cfDeleteCurrentBtn" class="ghost danger" type="button">删除账号</button>
+          </div>
+        </div>
+
+        <div class="cf-tabs" role="tablist" aria-label="CF 功能视图">
+          <button type="button" class="cf-tab" data-cf-tab="workers" aria-selected="true">Workers 舰队</button>
+          <button type="button" class="cf-tab" data-cf-tab="dns" aria-selected="false">域名与 DNS</button>
+          <button type="button" class="cf-tab" data-cf-tab="guide" aria-selected="false">权限与部署指引</button>
+        </div>
+
+        <section id="cfTabWorkers" data-cf-panel="workers" class="cf-form-grid">
+          <div class="cf-row-actions" style="justify-content:space-between;">
+            <strong id="cfSubdomainLine" style="font-size:13px;">workers.dev 子域：-</strong>
+            <span id="cfCustomDomainsCount" style="font-size:12px;color:var(--lg-muted,#64748b);">自定义域 0 个</span>
+          </div>
+          <div class="cf-table-wrap">
+            <table class="cf-table">
+              <thead>
+                <tr>
+                  <th>Worker 名称</th>
+                  <th>访问地址 / 绑定域</th>
+                  <th>模式</th>
+                  <th>最近修改</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="cfWorkersBody">
+                <tr><td colspan="5">选择账号并点击「刷新舰队详情」后显示 Workers 列表。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="cfTabDns" data-cf-panel="dns" class="cf-form-grid" hidden>
+          <div class="cf-dns-toolbar">
+            <select id="cfZoneSelect" aria-label="选择域名 Zone">
+              <option value="">请先刷新当前账号 Zones</option>
+            </select>
+            <input id="cfDnsSearch" placeholder="搜索记录名或内容">
+            <button id="cfLoadDnsBtn" type="button">拉取 DNS 记录</button>
+            <button id="cfNewDnsBtn" class="primary" type="button">新增 DNS 记录</button>
+          </div>
+          <div class="cf-table-wrap">
+            <table class="cf-table">
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>名称</th>
+                  <th>内容</th>
+                  <th>代理</th>
+                  <th>TTL</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="cfDnsBody">
+                <tr><td colspan="6">选择域名 Zone 后点击「拉取 DNS 记录」。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="cfTabGuide" data-cf-panel="guide" class="cf-form-grid" hidden>
+          <h3 style="margin:0;font-size:15px;">推荐 Scoped API Token 最小权限</h3>
+          <ul class="cf-guide-list">
+            <li><strong>Account · Workers Scripts · Edit</strong>：读取与编辑 Worker 环境变量（如顶部公告 / 群号 / 引流位）。</li>
+            <li><strong>Account · Account Settings · Read</strong>：读取 Account ID 与账号列表。</li>
+            <li><strong>Zone · Zone · Read</strong> + <strong>Zone · DNS · Edit</strong>：查看旗下域名并管理 DNS 解析记录。</li>
+            <li>安全原则：不要使用 Global API Key；所有 Token 仅存在本地浏览器，可去 <a href="/settings.html">设置中心</a> 做口令加密导出。</li>
+          </ul>
+          <div class="cf-row-actions">
+            <button id="cfCopyDeployUrlBtn" type="button">复制 GPT账号管理助手 Deploy 链接</button>
+            <a class="button button-secondary" href="/settings.html">前往设置中心加密备份</a>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- 批量导入模态框 -->
+  <div id="cfImportModal" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cfImportTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Batch Import</p>
+          <h2 id="cfImportTitle">批量导入 Cloudflare 账号</h2>
+        </div>
+        <button id="cfCloseImportBtn" class="icon" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="modal-hint">每行一条，支持四段格式：<code>别名----API_TOKEN----Account_ID(可选)----备注(可选)</code>。</p>
+      <label class="modal-field">
+        <span>账号列表</span>
+        <textarea id="cfImportTextarea" rows="7" spellcheck="false" placeholder="CF主力----cfut_xxxx----0123abcd...----引流站&#10;CF备用----cfut_yyyy"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="cfCancelImportBtn" class="ghost" type="button">取消</button>
+        <button id="cfConfirmImportBtn" class="primary" type="button">导入并保存</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Worker 环境变量编辑模态框 -->
+  <div id="cfVarsModal" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cfVarsTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Worker Settings</p>
+          <h2 id="cfVarsTitle">编辑 Worker 环境变量</h2>
+        </div>
+        <button id="cfCloseVarsBtn" class="icon" type="button" aria-label="关闭">×</button>
+      </div>
+      <p id="cfVarsSub" class="modal-hint">仅修改纯文本环境变量（<code>plain_text</code>），原有 Secret 与绑定会原样保留。</p>
+      <div id="cfVarsList" class="cf-vars-list"></div>
+      <div class="cf-row-actions">
+        <button id="cfAddVarRowBtn" type="button">新增变量行</button>
+        <button id="cfFillGamAnnouncementBtn" type="button">填入迁移公告模板</button>
+      </div>
+      <div class="modal-actions">
+        <button id="cfCancelVarsBtn" class="ghost" type="button">取消</button>
+        <button id="cfSaveVarsBtn" class="primary" type="button">保存变量到 Cloudflare</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- DNS 新增/编辑模态框 -->
+  <div id="cfDnsModal" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cfDnsModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">DNS Record</p>
+          <h2 id="cfDnsModalTitle">DNS 记录</h2>
+        </div>
+        <button id="cfCloseDnsBtn" class="icon" type="button" aria-label="关闭">×</button>
+      </div>
+      <form id="cfDnsForm" class="cf-form-grid">
+        <input id="cfDnsEditId" type="hidden">
+        <label>
+          <span>类型</span>
+          <select id="cfDnsType">
+            <option value="A">A</option>
+            <option value="AAAA">AAAA</option>
+            <option value="CNAME">CNAME</option>
+            <option value="TXT">TXT</option>
+            <option value="MX">MX</option>
+          </select>
+        </label>
+        <label>
+          <span>名称（如 @、mail、api）</span>
+          <input id="cfDnsName" required>
+        </label>
+        <label>
+          <span>内容（IP / 域名 / 文本）</span>
+          <input id="cfDnsContent" required>
+        </label>
+        <label style="grid-template-columns:16px minmax(0,1fr);align-items:center;">
+          <input id="cfDnsProxied" type="checkbox" style="width:16px;height:16px;">
+          <span>开启 Cloudflare 代理（橙云 CDN）</span>
+        </label>
+        <div class="modal-actions">
+          <button id="cfCancelDnsBtn" class="ghost" type="button">取消</button>
+          <button id="cfSaveDnsBtn" class="primary" type="submit">提交 DNS</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/cf.js?v={{APP_VERSION}}" defer></script>
+</body>
+</html>

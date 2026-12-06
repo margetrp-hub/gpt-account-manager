@@ -11,7 +11,7 @@
 | 变量名 | 默认值 | 说明 |
 | --- | --- | --- |
 | `APP_TITLE` | `GPT账号管理助手` | 页面与 `/public-config` 标题 |
-| `APP_VERSION` | `2.3.0` | 版本号（注入 HTML `{{APP_VERSION}}`） |
+| `APP_VERSION` | `2.4.0` | 版本号（注入 HTML `{{APP_VERSION}}`） |
 | `ANNOUNCEMENT` | `""` | 顶部可关闭公告条内容（留空不显示） |
 | `GROUP_LABEL` / `GROUP_URL` | `交流群` / `""` | 顶部交流群外链 |
 | `DOCS_LABEL` / `DOCS_URL` | `使用教程` / `""` | 顶部使用教程外链 |
