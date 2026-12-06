@@ -373,6 +373,8 @@ const state = {
   mailboxSyncRequestId: 0,
   filteredAccountsCacheKey: "",
   filteredAccountsCacheRows: [],
+  statusBusy: false,
+  statusPinned: false,
 };
 const pendingSaveTimers = new Map();
 const saveScheduler = base?.createPendingSaveScheduler?.((key, value) => saveJson(key, value)) || null;
@@ -634,7 +636,7 @@ function payloadHasMaskedCredentials(payload) {
 }
 
 function localCredentialHint() {
-  return "当前浏览器没有可直接收信的邮箱凭证。请在这里导入自己的邮箱/JWT；数据只保存在当前浏览器本地。";
+  return "当前浏览器没有可直接收信的邮箱凭证，请先导入邮箱或 JWT。";
 }
 
 function humanizeMailError(value) {
@@ -1163,8 +1165,8 @@ function setActiveView(view) {
   state.mailboxPage = 1;
   els.clientLogPanel.hidden = view !== "logs";
   els.mailSearchStrip.hidden = view !== "mail";
-  els.mailStatusRow.hidden = view !== "mail";
   els.mailWorkspace.hidden = view !== "mail";
+  syncMailStatusRowVisibility();
   els.importMailboxBtn.textContent = "导入邮箱";
   els.mailboxSearch.placeholder = "搜索邮箱";
   document.querySelectorAll(".module-tab").forEach((item) => item.classList.remove("active"));
@@ -1505,6 +1507,26 @@ function renderCategories() {
   return mailboxWorkspace.renderCategories();
 }
 
+function setMailStatus(text, tone = "idle", { pinned = false } = {}) {
+  state.statusPinned = Boolean(pinned);
+  if (els.statusText) els.statusText.textContent = text;
+  if (els.mailStatusRow) els.mailStatusRow.dataset.tone = tone;
+}
+
+function syncMailStatusRowVisibility() {
+  if (!els.mailStatusRow) return;
+  const inMailView = state.activeView === "mail";
+  const hasContent = state.statusBusy
+    || state.statusPinned
+    || state.accounts.length > 0
+    || state.messages.length > 0
+    || Number(state.messageTotal || 0) > 0;
+  els.mailStatusRow.hidden = !inMailView || !hasContent;
+  if (inMailView && hasContent && !state.statusBusy && !state.statusPinned) {
+    setMailStatus(`已载入 ${state.accounts.length} 个邮箱 · 准备收信`, "idle");
+  }
+}
+
 function renderQuickOtpAndOnboarding() {
   const quickBar = document.querySelector("#quickOtpBar");
   const onboarding = document.querySelector("#onboardingStrip");
@@ -1521,7 +1543,7 @@ function renderQuickOtpAndOnboarding() {
             <p class="eyebrow" style="margin:0;">Quick Start</p>
             <h2 style="margin:2px 0 0;font-size:18px;">快速开始</h2>
           </div>
-          <span class="ui-badge" data-tone="accent">数据仅保存在本地浏览器</span>
+          <span class="ui-badge" data-tone="accent">工作区隔离存储</span>
         </div>
         <div class="gam-onboarding-grid">
           <article class="gam-onboarding-card">
@@ -1641,6 +1663,7 @@ function renderQuickOtpAndOnboarding() {
 
 function renderAccounts() {
   const res = mailboxWorkspace.renderAccounts();
+  syncMailStatusRowVisibility();
   renderQuickOtpAndOnboarding();
   return res;
 }
@@ -1805,6 +1828,7 @@ function iframeDocument(content) {
 }
 
 function renderMessages() {
+  syncMailStatusRowVisibility();
   renderQuickOtpAndOnboarding();
   const messages = state.messages;
   const size = Number(els.pageSize.value || 20);
@@ -1815,14 +1839,28 @@ function renderMessages() {
   const pageItems = messages;
 
   const mailboxSuffix = state.activeMailboxEmail ? ` · ${state.activeMailboxEmail}` : "";
-  const scope = resolvedMessageScope();
+  const hasFilters = Boolean(
+    els.queryInput?.value?.trim()
+    || els.senderInput?.value?.trim()
+    || (els.sourceFilter?.value && els.sourceFilter.value !== "all")
+    || (els.serviceFilter?.value && els.serviceFilter.value !== "all")
+    || (els.typeFilter?.value && els.typeFilter.value !== "all")
+    || (els.categoryFilter?.value && els.categoryFilter.value !== "all")
+    || state.activeMailboxEmail
+  );
+  const hiddenSuffix = hiddenOnPage ? ` · 隐藏 ${hiddenOnPage} 封` : "";
   els.pageSummary.textContent = state.messagesLoading
-    ? "读取邮件缓存中"
-    : `${total} 封匹配邮件${hiddenOnPage ? ` · 本页隐藏 ${hiddenOnPage} 封` : ""}${mailboxSuffix}`;
+    ? "读取缓存中..."
+    : hasFilters
+      ? `匹配 ${total} 封${hiddenSuffix}${mailboxSuffix}`
+      : total > 0
+        ? `共 ${total} 封邮件${hiddenSuffix}`
+        : "暂无缓存邮件";
   els.pageText.textContent = `${state.page} / ${pages}`;
   els.prevPage.disabled = state.page <= 1;
   els.nextPage.disabled = state.page >= pages;
   if (els.deleteFilteredBtn) {
+    const scope = resolvedMessageScope();
     const typeLabel = selectedMailTypeLabel();
     els.deleteFilteredBtn.disabled = !total;
     const scopeLabel = syncScopeLabel(scope);
@@ -2166,9 +2204,11 @@ async function waitForMailFetchJob(jobId, total) {
     const currentEmail = String(job.current_email || "").trim();
     const progress = Math.max(12, Math.min(96, Math.round((processed / totalCount) * 100)));
     setInlineProgress(els.mailProgress, progress, `${processed}/${totalCount}`);
-    els.statusText.textContent = currentEmail
-      ? `正在后台收取 ${processed}/${totalCount} 个邮箱 · 当前 ${currentEmail}`
-      : `正在后台收取 ${processed}/${totalCount} 个邮箱`;
+    setMailStatus(
+      `正在收取 ${processed}/${totalCount}${currentEmail ? ` · ${currentEmail}` : ""}`,
+      "busy",
+      { pinned: true },
+    );
     if (job.status === "success") return job.result || {};
     if (job.status === "failed") throw new Error(job.error || "收信任务失败");
   }
@@ -3354,12 +3394,15 @@ async function syncMail() {
   }
   if (payloadHasMaskedCredentials(payload) && !hasUsableLocalCredentialsForPayload(payload) && !payload.emails.length) {
     toast(localCredentialHint());
-    els.statusText.textContent = "当前浏览器没有真实凭证";
+    setMailStatus("当前浏览器没有可用邮箱凭证，请先导入", "warn", { pinned: true });
+    syncMailStatusRowVisibility();
     return;
   }
   els.syncBtn.disabled = true;
   els.syncBtn.textContent = "刷新中";
-  els.statusText.textContent = `正在后台收取 0/${total} 个邮箱`;
+  state.statusBusy = true;
+  setMailStatus(`正在收取 0/${total} 个邮箱`, "busy", { pinned: true });
+  syncMailStatusRowVisibility();
   setInlineProgress(els.mailProgress, 12, `0/${total}`);
   const beforeCount = Number(state.messageTotal || state.messages.length || 0);
   try {
@@ -3401,9 +3444,13 @@ async function syncMail() {
     const afterCount = Number(state.messageTotal || state.messages.length || 0);
     const newCount = Math.max(0, afterCount - beforeCount);
     state.lastFetchMessageCount = fetchedCount;
-    els.statusText.textContent = errors.length
-      ? `刷新完成：成功 ${okCount}，失败 ${failedCount}，本次取回 ${fetchedCount} 封，新邮件 ${newCount} 封；首个原因：${String(errors[0]).slice(0, 90)}`
-      : `刷新完成：成功 ${okCount}，本次取回 ${fetchedCount} 封，新邮件 ${newCount} 封`;
+    setMailStatus(
+      errors.length
+        ? `收取完成：成功 ${okCount} · 失败 ${failedCount} · 取回 ${fetchedCount} 封 · 新增 ${newCount} 封；${String(errors[0]).slice(0, 80)}`
+        : `收取完成：成功 ${okCount} · 取回 ${fetchedCount} 封 · 新增 ${newCount} 封`,
+      errors.length ? "warn" : "ok",
+      { pinned: true },
+    );
     addClientLog(`收取完成：处理 ${total} 个邮箱，本次取回 ${fetchedCount} 封，新邮件 ${newCount} 封`, errors.length ? "warning" : "success");
     (data.results || []).filter((result) => !result.ok).slice(0, 12).forEach((result) => {
       const label = result.error_label || result.error_code || "收信失败";
@@ -3415,11 +3462,13 @@ async function syncMail() {
     setInlineProgress(els.mailProgress, 100, "完成");
   } catch (error) {
     const message = humanizeMailError(error.message || "刷新失败");
-    els.statusText.textContent = `刷新失败：${String(message).slice(0, 160)}`;
+    setMailStatus(`刷新失败：${String(message).slice(0, 140)}`, "error", { pinned: true });
     addClientLog(`刷新失败：${message}`, "error");
     setInlineProgress(els.mailProgress, 100, "失败");
     toast(message);
   } finally {
+    state.statusBusy = false;
+    syncMailStatusRowVisibility();
     els.syncBtn.disabled = false;
     els.syncBtn.textContent = "收取邮件";
     setTimeout(() => hideInlineProgress(els.mailProgress), 1200);

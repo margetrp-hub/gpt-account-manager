@@ -53,20 +53,20 @@
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="mail">✉ 邮箱接入与一键建址</button>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="pool">⇄ 一键推池目标</button>
           <button type="button" class="gam-settings-nav-btn" data-settings-tab="backup">🔐 加密备份与安全</button>
-          <p style="margin:auto 10px 0;font-size:12px;color:var(--lg-muted);line-height:1.6;">所有密钥与目标池仅保存在你自己的浏览器本地，不会上传服务器。</p>
+          <p style="margin:auto 10px 0;font-size:12px;color:var(--lg-muted);line-height:1.6;">密钥与推池配置仅存于本地浏览器，支持加密备份。</p>
         </aside>
 
         <section class="gam-settings-content">
           <header>
             <p class="eyebrow" style="margin:0 0 4px;">Preference &amp; Integrations</p>
             <h1 id="settingsCenterTitle" style="margin:0 0 6px;font-size:24px;">统一设置中心</h1>
-            <p style="margin:0;color:var(--lg-muted);font-size:13px;">统一配置界面外观、部署连接、邮箱建址接口、推池目标及加密备份。</p>
+            <p style="margin:0;color:var(--lg-muted);font-size:13px;">管理外观主题、部署连接、邮箱建址、推池目标与加密备份。</p>
           </header>
 
           <!-- Tab 1: 外观 -->
           <div class="gam-settings-panel" data-settings-panel="appearance">
             <article class="gam-settings-card">
-              <h3 style="margin:0;font-size:16px;">主题与 AI-Design-System 液态玻璃参数</h3>
+              <h3 style="margin:0;font-size:16px;">外观与界面参数</h3>
               <div class="gam-settings-grid">
                 <label class="gam-settings-field">
                   <span>明暗外观</span>
@@ -102,15 +102,15 @@
               </div>
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;">
                 <input id="settingSpotlight" type="checkbox" checked>
-                <span>启用液态玻璃 1px 指针追踪光学边缘微光</span>
+                <span>启用光标边缘微光效果</span>
               </label>
             </article>
             <article class="gam-settings-card" id="appearancePreviewCard">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong>实时质感预览卡片</strong>
-                <span class="ui-badge" data-tone="accent">AI-Design-System 1.1.0 × Glacier 2.2</span>
+                <strong>外观实时预览</strong>
+                <span class="ui-badge" data-tone="accent">即时生效</span>
               </div>
-              <p style="margin:0;color:var(--lg-muted);font-size:13px;">切换深浅色、密度或字号后立即同步生效。</p>
+              <p style="margin:0;color:var(--lg-muted);font-size:13px;">切换深浅色、主色板、密度或字号后即时生效。</p>
             </article>
           </div>
 
@@ -212,7 +212,7 @@
             <article class="gam-settings-card">
               <h3 style="margin:0;font-size:16px;">个人邮箱接入格式</h3>
               <div class="gam-preset-guide" style="margin:0;">
-                • <strong>Gmail</strong>：<code>imap----you@gmail.com----16位应用专用密码</code>（需切换本机引擎）<br>
+                • <strong>Gmail</strong>：<code>imap----you@gmail.com----16位应用专用密码</code>（支持本地或服务器直连 IMAP）<br>
                 • <strong>QQ / Foxmail</strong>：<code>imap----you@qq.com----16位IMAP授权码</code><br>
                 • <strong>163 / 126</strong>：<code>imap----you@163.com----客户端授权密码</code><br>
                 • <strong>外部接码 API</strong>：支持 <code>{email}</code> 与 <code>{token}</code> 占位符
@@ -274,7 +274,7 @@
           <!-- Tab 5: 加密备份与数据安全 -->
           <div class="gam-settings-panel" data-settings-panel="backup" hidden>
             <article class="gam-settings-card">
-              <h3 style="margin:0;font-size:16px;">本地数据概览（仅保存在当前浏览器）</h3>
+              <h3 style="margin:0;font-size:16px;">当前工作区数据概览</h3>
               <div id="backupSummaryStats" style="font-size:13px;color:var(--lg-muted);">正在统计...</div>
               <div class="gam-settings-grid">
                 <label class="gam-settings-field">
@@ -292,7 +292,7 @@
           </div>
 
           <footer class="gam-settings-save">
-            <span id="settingsDirtyNote" style="font-size:12px;color:var(--lg-muted);">改动可即时预览，点击右侧「保存所有设置」写入浏览器。</span>
+            <span id="settingsDirtyNote" style="font-size:12px;color:var(--lg-muted);">外观即时生效，其它配置点击「保存所有设置」写入。</span>
             <div style="display:flex;gap:8px;">
               <button type="button" id="resetSettingsBtn" class="ghost">恢复默认</button>
               <button type="button" id="saveAllSettingsBtn" class="primary">保存所有设置</button>

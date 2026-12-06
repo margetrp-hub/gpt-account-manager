@@ -483,12 +483,12 @@
       try {
         return await nativeFetch(targetUrl, init);
       } catch {
-        notifyLocalEngineRequired("本机便携引擎未启动或无法连接，请先启动 exe 后重试，或切换回云端引擎。");
+        notifyLocalEngineRequired("本机便携服务未启动或无法连接，请先启动 exe 后重试，或切回服务器模式。");
         return jsonResponse({
           success: false,
-          error: `无法连接本机引擎 (${getLocalEngineUrl()})`,
+          error: `无法连接本地服务 (${getLocalEngineUrl()})`,
           error_code: "local_engine_unreachable",
-          error_hint: "请先双击运行本机便携版，或在顶部切换回云端免费引擎。",
+          error_hint: "请先双击运行本机便携版，或在设置中切换回服务器模式。",
         }, 503);
       }
     }
@@ -674,7 +674,7 @@
       statusEl.textContent = `正在检测 ${target}/healthz ...`;
       const probe = await probeLocalEngine(target);
       statusEl.textContent = probe.ok
-        ? `已连接本机引擎 v${probe.data?.version || ""}（${(probe.data?.capabilities || []).length} 项能力就绪）`
+        ? `已连接本地服务 v${probe.data?.version || ""}（${(probe.data?.capabilities || []).length} 项能力就绪）`
         : `连接失败（${probe.error}）。请确认已双击启动本机便携版。`;
     });
 

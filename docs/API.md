@@ -13,9 +13,13 @@
 - **Private Network Access（CORS）**：服务响应 `OPTIONS` 与跨域请求时校验来源（含 `http://127.0.0.1`、`http://localhost`、自定义 `MAIL_PICKUP_CORS_ORIGINS` 及 `https://*.workers.dev` / `https://*.pages.dev`），并附带 `Access-Control-Allow-Private-Network: true`。
 - **可选边缘兼容**：`worker/` 目录保留了无库边缘静态/公网转发路由，仅作可选兼容运行目标；遇到内网资源或 IMAP 等能力时返回 `error_code: "requires_local_engine"`。
 
+## 页面路由别名
+
+- `/mail-pool`、`/pool-config`：等价路由至 `/cf.html`（邮箱池配置）。
+
 ## 工作区标识
 
-- 浏览器自动生成 `ctgptm.workspaceId` 并通过 `X-Workspace-Id` 请求头传给本机服务。
+- 浏览器自动生成 `ctgptm.workspaceId` 并通过 `X-Workspace-Id` 请求头传给当前服务端（本地部署或服务器部署）。
 
 ## 邮件与验证码
 
@@ -29,8 +33,8 @@
 - `GET /client-api/accounts`、`GET /client-api/temp-addresses`、`GET /client-api/generic-accounts`
 - `POST /client-api/accounts/import-pickup`、`POST /client-api/temp-addresses/import`、`POST /client-api/temp-addresses/sync-jwts`、`POST /client-api/generic-accounts/import`、`POST /client-api/accounts/delete`
 - `POST /client-api/accounts/check-subscription`：基于 `/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`（`plus-1-month-free` / `team-1-month-free`）与 `/backend-api/wham/usage` 核验订阅权益（到期/续费/赠送/工作区/features）及 Plus/Team 0 元试用、折扣资格，返回 `coupon_checks` 逐条证据。
-- `POST /client-api/accounts/probe-tokens`：批量并发测活 `access_token`（双引擎均可用，返回 200 存活 / 401 失效 / 403 封禁风控 / 429 限额与延迟）。
-- `POST /client-api/cf/action`：邮箱池配置 Cloudflare 代理（配合 `/cf.html` / `/mail-pool`，支持 `verify`、`overview`、`list-dns`、`upsert-dns`、`delete-dns`、`worker-settings`、`update-worker-vars`，严格仅请求 `https://api.cloudflare.com/client/v4`）。
+- `POST /client-api/accounts/probe-tokens`：批量并发测活 `access_token`（本地与服务器部署均可用；优先探测 `/backend-api/wham/usage`，`0`/`404` 回退 `accounts/check`，返回 200 存活 / 401 失效 / 403 封禁风控 / 429 限额与延迟）。
+- `POST /client-api/cf/action`：邮箱池配置 Cloudflare 代理（配合 `/cf.html`、`/mail-pool`、`/pool-config`，支持 `verify`、`overview`、`list-dns`、`upsert-dns`、`delete-dns`、`worker-settings`、`update-worker-vars`；仅允许请求 `https://api.cloudflare.com/client/v4`，`update-worker-vars` 严格仅提交 `{"bindings": [...]}`）。
 - `POST /client-api/cpa/*` 与 `GET /client-api/cpa/*`：CPA 仓管巡检、修复、删除、替换上传后自动测活与 OAuth 刷新任务控制。
 - `GET /client-api/dashboard-stats`：仪表盘聚合统计。
 - `POST /client-api/proxy/check`：代理出口检测。

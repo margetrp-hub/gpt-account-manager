@@ -12,7 +12,10 @@
   - 对齐 `reg-factory` 生产实现，基于 `/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`（`plus-1-month-free`、`team-1-month-free`）与 `/backend-api/wham/usage` 解析套餐、到期/续费/赠送标记（`is_gratis`）、工作区与核心功能 `features`，严格区分 `Plus 0元试用`、`Plus折扣可用`、`Team 0元试用`、`已是付费套餐` 与 `无可用活动`，并展示 `coupon_checks` 实测证据；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
 - **完善 401 刷新/上传后测活闭环**：
   - `cpa_client.repair_401`、`refresh_lifecycle` 与 `worker/cpa.mjs` `/client-api/cpa/replace-auth` 上传后自动回查并探测真实可用性（200 存活 / 401 仍失效 / 403 风控）；`refresh_lifecycle_service.py` 明确标出 `post_refresh_401` 与 `verified_alive` 汇总。
-  - 双引擎新增 `POST /client-api/accounts/probe-tokens`，`/refresh.html` 新增「刷新成功后自动测活」勾选框与「刷新后测活」一键批量复测按钮，`/warehouse.html` 同步展示测活存活徽章。
+  - 新增 `POST /client-api/accounts/probe-tokens`（优先探测 `/backend-api/wham/usage`，`0`/`404` 时回退 `accounts/check`），`/refresh.html` 新增「刷新成功后自动测活」勾选框与「刷新后测活」一键批量复测按钮，`/warehouse.html` 同步展示测活存活徽章。
+- **真实推池协议对齐与界面文案细节收敛**：
+  - 一键推池（`server.py` `push_items_to_pool` + `worker/pool.mjs`）严格对齐 Sub2API `POST /api/v1/admin/accounts/data`（标准 `sub2api-data` v1），移除虚构推池目标类型，旧配置平滑迁移。
+  - 重构收件箱状态栏为带状态圆点与计数胶囊的紧凑样式（空态自动隐藏），精简全站说明文字并同步更新仓库文档与接口说明。
 
 ## 2.3.0
 

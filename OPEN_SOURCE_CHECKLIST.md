@@ -7,7 +7,8 @@
 - `server.py`、`http_handlers.py` 及后端 Python 模块
 - `openai_sentinel_token.cjs`
 - `static/`（9 个前端页面与共享静态资源）
-- `scripts/build_pages.py`、`scripts/ci-container-smoke.sh`
+- `scripts/build_pages.py`、`scripts/build_portable.py`、`scripts/ci-container-smoke.sh`
+- `worker/`、`wrangler.jsonc`、`docs/`
 - `start.bat`、`start.sh`、`Dockerfile`、`docker-compose.yml`
 - `.env.example`、`.gitignore`、`README.md`、`DEPLOY.md`、`SECURITY.md`、`CHANGELOG.md`
 - `package.json`、`package-lock.json`、`pyproject.toml`、`requirements.txt`
@@ -16,7 +17,7 @@
 
 - `data/`（最多保留 `data/.keep`）
 - `.cache/`（最多保留 `.cache/.keep`）
-- `dist-pages/`
+- `dist-pages/`、`dist-portable/`、`build/`、`.playwright-cli/`
 - `.ssh/`、`node_modules/`、`output/`、`release/`、`extensions/`
 - `__pycache__/`、`*.zip`、`*.log`、真实 `.env` 文件
 

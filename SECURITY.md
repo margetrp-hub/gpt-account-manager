@@ -12,14 +12,18 @@
 
 - `GPT_ACCOUNT_MANAGER_TEMP_SITE_PASSWORD`
 - CPA management key
+- Cloudflare API Token
+- Sub2API 管理员 Token / API Key
+- iCloud API Key
 - Outlook `refresh_token` / 邮箱密码
 - 临时邮箱 JWT
 - 代理账号和密码
 
 ## 绑定与外网访问建议
 
-- 默认仅监听 `127.0.0.1:8765`，建议仅在本机浏览器中使用。
-- 如确需放开内网或局域网访问，请自行在防火墙或反向代理层做好访问控制；本个人轻量版已移除管理后台登录与 `MAIL_PICKUP_ADMIN_TOKEN`。
+- **本地部署**：默认仅监听 `127.0.0.1:8765`（`deploy_mode=local`），建议仅在本机浏览器中使用。
+- **服务器部署（云端自建）**：Docker Compose 默认启用 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=server` 并绑定宿主机 `127.0.0.1:8765`。对外提供访问时，请在 Nginx / Caddy 等反向代理层配置 HTTPS、Basic Auth 或访问控制列表；本个人轻量版已移除管理后台登录与 `MAIL_PICKUP_ADMIN_TOKEN`。
+- **备份加密**：在 `/settings.html` 设置中心导出的全量备份支持浏览器端 WebCrypto `PBKDF2-SHA256 + AES-256-GCM` 口令加密，换机迁移或异地保存时建议设置高强度口令。
 
 ## 邮件删除
 

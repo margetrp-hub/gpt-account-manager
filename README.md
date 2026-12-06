@@ -35,12 +35,12 @@
 ### 1. 邮箱与查码
 - `/`：**收件箱** — 多来源收信、验证码提取、搜索、封禁邮件提醒与本地删除。
 - `/mailboxes.html`：**邮箱管理** — 4 并发测活与诊断分桶筛选、Webhook 推池、常用导入预设、TXT/JSON 导出。
-- `/cf.html`（别名 `/mail-pool`）：**邮箱池配置** — 一站式管理 Cloudflare 账号、Workers 服务、域名 DNS 解析以及 iCloud / CFMail 临时邮箱建址接口。
+- `/cf.html`（别名 `/mail-pool`、`/pool-config`）：**邮箱池配置** — 一站式管理 Cloudflare 账号与 Token、Workers 服务与环境变量、域名 DNS 解析，以及 iCloud / CFMail 临时邮箱建址接口（含 `Workers 服务`、`域名与 DNS`、`临时邮箱建址`、`Token 权限说明` 4 个视图）。
 
 ### 2. 账号与凭证
 - `/accounts.html`：**订阅管理** — 对齐 ChatGPT 真实接口（`/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`、`plus-1-month-free` / `team-1-month-free` 与 `/backend-api/wham/usage`）检测套餐权益与 Plus/Team 0 元试用、折扣资格；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
 - `/warehouse.html`：**CPA 仓管** — 扫描公网或本机 CLIProxyAPI / CPA 管理端点，处理失效凭证并支持修复后自动测活。
-- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、刷新后自动测活与推池。
+- `/refresh.html`：**凭证刷新** — OpenAI OAuth 协议刷新、长效手机接码池（HeroSMS / SMSBower）、刷新后自动测活与一键推池（支持 CPA `/v0/management/auth-files`、Sub2API `/api/v1/admin/accounts/data` 与通用 Webhook）。
 - `/converter.html`：**Session 转换** — 互转 `12` 种格式：`sub2api`、`CPA`、`Cockpit`、`9router`、`Codex auth.json`、`AxonHub`、`Codex-Manager`、`OpenCode auth.json`、`New API` 渠道 JSON、`TXT 批量`、`CSV 表格` 与 `.env 变量`。
 
 ### 3. 统计与系统
@@ -53,7 +53,11 @@
 
 前往 [Releases](https://github.com/margetrp-hub/gpt-account-manager/releases/latest) 下载 `gpt-account-manager-win-x64.zip`，解压后运行 `gpt-account-manager.exe`（支持 `--port`、`--open`、`--no-browser`）。
 
-源码运行需要 Python 3.10+（核心收信零第三方包；可选 `pip install PySocks` 支持 SOCKS4/5；可选 `pip install curl_cffi` 增强 ChatGPT 在线权益/促销检测 TLS 指纹；可选安装 Node.js 并执行 `npm install --omit=dev` 支持 Sentinel token 生成）：
+源码运行需要 Python 3.10+（核心收信零第三方包）：
+
+- 可选：`pip install PySocks`（支持 `socks4://` / `socks5://` 代理）
+- 可选：`pip install curl_cffi`（在线权益与 Plus/Team 促销检测启用 Chrome TLS 指纹）
+- 可选：Node.js + `npm install --omit=dev`（“凭证刷新”生成 OpenAI Sentinel token）
 
 ```bat
 start.bat
@@ -82,7 +86,7 @@ docker compose up -d --build
 
 不配置任何环境变量即可运行，可在 `.env`（参见 [`.env.example`](.env.example)）中按需配置：
 
-- `MAIL_PICKUP_HOST`、`MAIL_PICKUP_PORT`、`GPT_ACCOUNT_MANAGER_DEPLOY_MODE`（`auto` / `local` / `server`）
+- `MAIL_PICKUP_HOST`、`MAIL_PICKUP_PORT`、`GPT_ACCOUNT_MANAGER_DEPLOY_MODE`（`auto` / `local` / `server`）、`MAIL_PICKUP_NODE_BIN`、`MAIL_PICKUP_FETCH_CONCURRENCY`
 - `GPT_ACCOUNT_MANAGER_APP_TITLE`、`GPT_ACCOUNT_MANAGER_ANNOUNCEMENT`、`GPT_ACCOUNT_MANAGER_GROUP_URL`、`GPT_ACCOUNT_MANAGER_DOCS_URL`、`GPT_ACCOUNT_MANAGER_CUSTOM_LINK_URL`
 - `GPT_ACCOUNT_MANAGER_PORTABLE_URL`、`GPT_ACCOUNT_MANAGER_TEMP_WORKER_URL`、`GPT_ACCOUNT_MANAGER_TEMP_SITE_PASSWORD`、`MAIL_PICKUP_CPA_ALLOW_REMOTE`、`MAIL_PICKUP_CORS_ORIGINS`
 

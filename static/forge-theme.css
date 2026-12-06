@@ -1045,6 +1045,68 @@ code {
   gap: 10px;
 }
 
+#mailStatusRow.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-card-bg);
+  backdrop-filter: blur(12px);
+}
+
+#mailStatusRow .status-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lg-text);
+}
+
+#mailStatusRow .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: var(--lg-muted);
+}
+
+#mailStatusRow[data-tone="ok"] .status-dot {
+  background: #10b981;
+}
+
+#mailStatusRow[data-tone="busy"] .status-dot {
+  background: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
+
+#mailStatusRow[data-tone="warn"] .status-dot {
+  background: #f59e0b;
+}
+
+#mailStatusRow[data-tone="error"] .status-dot {
+  background: #ef4444;
+}
+
+#mailStatusRow .status-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lg-accent-soft);
+  border: 1px solid var(--lg-hairline);
+  color: var(--lg-accent);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .shell,
   .app,
@@ -1084,6 +1146,13 @@ code {
 
   .module-tab-sep {
     display: none;
+  }
+
+  #mailStatusRow.status-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
   }
 }
 

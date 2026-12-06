@@ -30,7 +30,7 @@
         </span>
         <span class="brand-copy">
           <strong>GPT账号管理助手</strong>
-          <em>收件箱 / 邮箱资产 / 订阅管理 / CPA 仓管</em>
+          <em>收件箱 / 邮箱池 / 订阅与刷新 / CPA 仓管</em>
         </span>
       </a>
       <nav class="topnav" aria-label="顶部导航">
@@ -69,7 +69,7 @@
           >
             <span class="mailbox-controls-toggle-copy">
               <strong>工具区</strong>
-              <em>展开搜索、导入、分组与分页</em>
+              <em>搜索、导入、分组与分页</em>
             </span>
             <span id="mailboxControlsToggleText">展开</span>
           </button>
@@ -138,13 +138,16 @@
           </div>
         </div>
 
-        <div class="status-row" id="mailStatusRow" hidden>
-          <span id="statusText">数据只保存在当前浏览器</span>
+        <div class="status-row" id="mailStatusRow" data-tone="idle" hidden>
+          <span class="status-main">
+            <i class="status-dot" aria-hidden="true"></i>
+            <span id="statusText">准备就绪</span>
+          </span>
           <span class="inline-progress" id="mailProgress" hidden>
             <i style="width: 0%"></i>
             <em>0%</em>
           </span>
-          <span id="pageSummary">0 封邮件</span>
+          <span id="pageSummary" class="status-summary-pill">暂无缓存邮件</span>
         </div>
 
         <section id="quickOtpBar" class="gam-quick-otp-bar" hidden></section>
@@ -270,7 +273,7 @@
         </div>
         <button id="closeGroupModal" class="icon" type="button" aria-label="关闭">×</button>
       </div>
-      <p class="modal-hint">创建一个新的邮箱分组名称，保存后会同步到左侧筛选和邮件筛选中。</p>
+      <p class="modal-hint">新建后可用于左侧邮箱和邮件列表筛选。</p>
       <label class="modal-field">
         <span>分组名称</span>
         <input id="groupModalInput" type="text" maxlength="64" placeholder="例如：成功 / 待处理 / 2026-06-01">

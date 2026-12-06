@@ -4,7 +4,7 @@
       id: "outlook",
       label: "Outlook 四段",
       service: "microsoft",
-      guide: "标准四段格式：email----password----client_id----refresh_token（可选 ----分组）。云端模式优先走 Graph，若提示缺权限请点右上角切本机引擎走 IMAP。",
+      guide: "标准四段格式：email----password----client_id----refresh_token（可选 ----分组）。优先走 Graph，若提示缺权限请使用本地/服务器直连 IMAP。",
       sample: "user@outlook.com----password----9e5f94bc-e8a4-4e73-b8be-63364c29d753----M.C5...----默认分组",
     },
     {

@@ -54,7 +54,7 @@
         <div>
           <p class="eyebrow">Dashboard</p>
           <h1 id="dashboard-title">工作区风险仪表盘</h1>
-          <p id="dashboardMeta">读取当前工作区缓存数据。</p>
+          <p id="dashboardMeta">汇总当前工作区缓存邮件、封禁通知与刷新状态。</p>
         </div>
         <div class="dashboard-controls">
           <select id="dashboardDays" aria-label="统计周期">
@@ -75,17 +75,17 @@
         <article class="dashboard-insight-card">
           <span>今日缓存邮件</span>
           <strong id="messageToday">0</strong>
-          <em>当天已写入缓存的邮件数量</em>
+          <em>今日新增入库邮件</em>
         </article>
         <article class="dashboard-insight-card">
           <span>近 7 天缓存邮件</span>
           <strong id="messageWeek">0</strong>
-          <em>用于判断取信是否持续有数据</em>
+          <em>近 7 日新增入库邮件</em>
         </article>
         <article class="dashboard-insight-card">
           <span>最新缓存时间</span>
           <strong id="latestMessageAt">-</strong>
-          <em>按邮件接收/缓存时间统计</em>
+          <em>最近一次入库时间</em>
         </article>
       </section>
 

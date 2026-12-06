@@ -46,7 +46,7 @@
           <div>
             <p class="eyebrow">Account Management</p>
             <h1>订阅管理</h1>
-            <p>管理账号套餐状态、权益详情与邮件订阅线索。</p>
+            <p>核验账号套餐权益、到期续费及 Plus / Team 0 元试用与折扣资格。</p>
           </div>
           <div class="account-risk-note">
             <strong>在线核验</strong>
@@ -79,7 +79,7 @@
 
           <section class="account-online-panel" aria-labelledby="accountOnlineTitle">
             <h2 id="accountOnlineTitle">在线权益 &amp; 折扣核验设置</h2>
-            <p>检测套餐权益与 Plus 折扣、0 元试用资格（需配置代理与 UA）。</p>
+            <p>在线核验套餐权益与优惠资格，需配置可用代理。</p>
             <label>
               <span>代理 URL</span>
               <input id="accountProxyUrl" placeholder="http://user:pass@host:port 或 socks5://host:port">
@@ -93,14 +93,14 @@
             </label>
             <label class="account-risk-check">
               <input id="accountCheckPromo" type="checkbox" checked>
-              <span>同时检测权益详情与 Plus / Team 0 元试用、折扣资格（accounts/check + check_coupon）。</span>
+              <span>同步检测 Plus / Team 0 元试用与折扣资格</span>
             </label>
             <label class="account-risk-check">
               <input id="accountRiskConfirm" type="checkbox">
-              <span>我确认这是自己的账号，并了解在线核验会向 OpenAI 发起请求。</span>
+              <span>确认仅核验自有账号（将通过所填代理请求 OpenAI 接口）</span>
             </label>
             <button id="onlineCheckBtn" type="button">在线核验选中账号</button>
-            <em id="onlineCheckStatus">勾选账号并补齐配置后点击核验；不会静默联网。</em>
+            <em id="onlineCheckStatus">勾选账号并填写代理后点击开始，不会后台自动联网。</em>
           </section>
         </div>
 

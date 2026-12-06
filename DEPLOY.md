@@ -57,9 +57,11 @@ docker compose up -d --build --force-recreate
 | `GPT_ACCOUNT_MANAGER_DEPLOY_MODE` | `auto` | `auto`（按监听地址识别）/ `local` / `server` |
 | `GPT_ACCOUNT_MANAGER_APP_TITLE` | `GPT账号管理助手` | 页面与 `/public-config` 标题 |
 | `GPT_ACCOUNT_MANAGER_ANNOUNCEMENT` | `""` | 顶部可关闭公告条内容 |
-| `GPT_ACCOUNT_MANAGER_GROUP_URL` / `DOCS_URL` / `CUSTOM_LINK_URL` | `""` | 可选顶部自定义链接 |
-| `GPT_ACCOUNT_MANAGER_TEMP_WORKER_URL` | `""` | 可选默认 CFMail 临时邮箱地址 |
+| `GPT_ACCOUNT_MANAGER_GROUP_URL` / `DOCS_URL` / `CUSTOM_LINK_URL` | `""` | 可选顶部自定义链接与文案 |
+| `GPT_ACCOUNT_MANAGER_TEMP_WORKER_URL` / `TEMP_SITE_PASSWORD` | `""` | 可选默认 CFMail 地址与访问口令 |
 | `PORTABLE_DOWNLOAD_URL` / `GPT_ACCOUNT_MANAGER_PORTABLE_URL` | Releases 最新版链接 | 右上角“下载本机便携版”链接 |
+| `MAIL_PICKUP_NODE_BIN` / `MAIL_PICKUP_FETCH_CONCURRENCY` | `node` / `8` | Sentinel 脚本 Node 路径与并发收信数 |
+| `MAIL_PICKUP_CPA_ALLOW_REMOTE` / `MAIL_PICKUP_CORS_ORIGINS` | `1` / `""` | 允许远程 CPA 端点与跨域白名单 |
 
 > 注：仓库内另保留了 `wrangler.jsonc` 与 `worker/` 作为可选无库 Cloudflare Workers 静态/公网转发兼容目标（按需手动运行 `npx wrangler deploy`），日常主推上述本地部署或服务器部署。
 
@@ -70,7 +72,14 @@ docker compose up -d --build --force-recreate
 - 推送到 `main` 后会自动构建静态项目主页 `index.html`。
 - 本地预构建命令：`python scripts/build_pages.py`（输出在已忽略的 `dist-pages/` 目录）。
 
-## 5. 导入格式
+## 5. 开发与回归验证
+
+```bash
+python -m unittest discover -s tests -v
+node --test tests/test_*.js tests/test_*.mjs
+```
+
+## 6. 导入格式
 
 Microsoft / Outlook 邮箱：
 
