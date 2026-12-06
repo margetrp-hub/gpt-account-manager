@@ -1,10 +1,10 @@
 # GPT账号管理助手客户端接口说明
 
-`2.4.0` 仅保留前端页面自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；已移除的 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
+`2.4.1` 仅保留前端页面自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；已移除的 `/admin-api/*`、`/api/*` 与 `/auth/*` 全部返回 `404`。
 
 ## 健康检查与基础配置
 
-- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.0", "mode": "personal", "engine": "local" | "cloudflare", "deploy_mode": "local" | "server", "capabilities": [...]}`（含 `mail-pool-config`、`cf-fleet`、`entitlements`、`promo-check`、`post-refresh-probe`、`token-probe`、`pool-push`、`mail-provision`）。
+- `GET /healthz`：返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.1", "mode": "personal", "engine": "local" | "cloudflare", "deploy_mode": "local" | "server", "capabilities": [...]}`（含 `mail-pool-config`、`cf-fleet`、`entitlements`、`promo-check`、`post-refresh-probe`、`token-probe`、`pool-push`、`mail-provision`）。
 - `GET /public-config`：返回 `title`、`version`、`mode`、`engine`（`"local"` 或 `"cloudflare"`）、`deploy_mode`（`"local"` 或 `"server"`）、`capabilities`、`announcement`、`top_links` 与 `portable_download_url`。
 
 ## 部署模式、工作区与兼容性

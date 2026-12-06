@@ -1,4 +1,4 @@
-# GPT账号管理助手（v2.4.0）
+# GPT账号管理助手（v2.4.1）
 
 - 仓库地址：<https://github.com/margetrp-hub/gpt-account-manager>
 - 项目主页（GitHub Pages）：<https://margetrp-hub.github.io/gpt-account-manager/>

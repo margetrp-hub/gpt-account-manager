@@ -1,5 +1,18 @@
 # 更新记录
 
+## 2.4.1
+
+- **回归「本地部署 / 服务器部署（云端自建）」双形态**：
+  - `server.py` 新增 `detect_deploy_mode()`（支持 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=auto|local|server`），在 `/healthz` 与 `/public-config` 暴露 `deploy_mode`，顶栏与设置中心实时标注运行状态。
+  - 清理配置与仓库说明中不相关的推广预设，并从 GitHub Pages 静态发布中移除离线 `converter.html`。
+- **重构「邮箱池配置」（`/cf.html`、`/mail-pool`、`/pool-config`）与三层分组导航**：
+  - 将导航重整为「邮箱与查码 / 账号与凭证 / 统计与系统」三层结构，在邮箱池配置页集中管理 Cloudflare 多账号、Workers 环境变量、域名 DNS 解析以及 iCloud / CFMail 临时邮箱建址。
+- **外部接口协议真实化对齐**：
+  - **账号权益与优惠资格检测**：对齐 `/backend-api/accounts/check/v4-2023-04-27`、`/backend-api/promo_campaign/check_coupon`（`plus-1-month-free`、`team-1-month-free`）与 `/backend-api/wham/usage`，严格区分 0 元试用、折扣与付费套餐；可选安装 `curl_cffi` 增强浏览器 TLS 指纹。
+  - **一键推池与 Token 测活**：推池对齐 Sub2API `POST /api/v1/admin/accounts/data`（标准 `sub2api-data` v1）与 CPA `/v0/management/auth-files`，移除旧虚构目标并对旧配置平滑迁移；`POST /client-api/accounts/probe-tokens` 优先探测 `/backend-api/wham/usage`；Cloudflare `PATCH /settings` 严格仅提交 `{"bindings": [...]}`。
+- **界面交互与仓库文档同步**：
+  - 重构收件箱状态栏为带状态圆点与计数胶囊的紧凑样式（空态自动隐藏），优化全站说明文案并同步更新仓库文档与脱敏截图。
+
 ## 2.4.0
 
 - **新增邮箱池配置页（`/cf.html`、`/mail-pool` + `/client-api/cf/action`）与三层分组导航**：

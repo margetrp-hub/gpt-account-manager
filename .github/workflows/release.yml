@@ -81,11 +81,10 @@ jobs:
             fi
             cat <<'EOF'
 
-          ## 三种免费使用方式
+          ## 两种运行方式
 
-          1. **Cloudflare 一键免费部署（推荐给群友在线用）**：在仓库首页点击 `Deploy to Cloudflare` 按钮，零服务器费用且零后台存库。
-          2. **Windows 免安装便携版（推荐满血本地用）**：下载下方附件 `gpt-account-manager-win-x64.zip`，解压后双击 `gpt-account-manager.exe` 即可打开浏览器使用（免装 Python）。
-          3. **Docker / 源码运行**：`docker compose up -d --build` 或双击 `start.bat` / `./start.sh`。
+          1. **本地部署（Windows 便携版 / 源码）**：下载下方 `gpt-account-manager-win-x64.zip` 解压后运行 `gpt-account-manager.exe`，或下载源码执行 `start.bat` / `./start.sh`。
+          2. **服务器部署（云端自建）**：克隆仓库后执行 `docker compose up -d --build`（默认 `GPT_ACCOUNT_MANAGER_DEPLOY_MODE=server`，对外访问建议配合 Nginx / Caddy 反代配置 HTTPS）。
           EOF
           } > release-notes.md
 

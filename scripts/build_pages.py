@@ -14,7 +14,7 @@ REPO_URL = "https://github.com/margetrp-hub/gpt-account-manager"
 
 def load_version() -> str:
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-    return str(pkg.get("version") or "2.4.0").strip()
+    return str(pkg.get("version") or "2.4.1").strip()
 
 
 def build_index_html(version: str, screenshots: list[str]) -> str:
