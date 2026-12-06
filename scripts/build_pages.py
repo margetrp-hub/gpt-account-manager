@@ -17,12 +17,26 @@ def load_version() -> str:
     return str(pkg.get("version") or "2.4.1").strip()
 
 
+SCREENSHOT_LABELS = {
+    "account-workbench-masked.png": "收件箱工作台",
+    "cf-fleet-masked.png": "邮箱池配置（Workers / DNS / 临时邮箱）",
+    "mailbox-manager-masked.png": "邮箱管理与并发测活",
+    "cpa-warehouse-masked.png": "CPA 仓管与 401 修复复测",
+    "refresh-workbench-masked.png": "凭证刷新与手机接码",
+    "converter-workbench-masked.png": "Session 12 格式转换",
+    "dashboard-overview-masked.png": "风险与资产仪表盘",
+    "settings-center-masked.png": "统一设置与加密备份",
+}
+SCREENSHOT_ORDER = list(SCREENSHOT_LABELS.keys())
+
+
 def build_index_html(version: str, screenshots: list[str]) -> str:
-    deploy_cf_url = f"https://deploy.workers.cloudflare.com/?url={REPO_URL}"
     portable_url = f"{REPO_URL}/releases/latest"
+    deploy_doc_url = f"{REPO_URL}/blob/main/DEPLOY.md"
+    changelog_url = f"{REPO_URL}/blob/main/CHANGELOG.md"
     cards = [
         ("收件箱 & 验证码提取", "支持 Outlook（Graph/IMAP）、CFMail、iCloud API/分享链接、外部接码 API、CloudMail 及 Gmail/QQ/163，自动提取验证码并标记封禁邮件。"),
-        ("邮箱管理 & 并发测活", "支持 4 并发测活与诊断分桶筛选（存活可用 / 需切本机 / 授权异常 / 待测活），内置常用邮箱导入预设。"),
+        ("邮箱管理 & 并发测活", "支持 4 并发测活与诊断分桶筛选（存活可用 / 需本地处理 / 授权异常 / 待测活），内置常用邮箱导入预设。"),
         ("一键推池 & 导出", "支持将账号与刷新凭证推送至 CPA、Sub2API 或自定义 Webhook，并支持本地备份与导出。"),
         ("设置中心 & 加密备份", "支持深浅色主题、界面密度、iCloud / CFMail 一键建址与 AES-256-GCM 口令加密备份。"),
         ("订阅权益 & 折扣试用检测", "识别 FREE / PLUS / PRO / TEAM / GO 套餐权益（到期/续费/工作区/features）与 Plus 折扣、0 元试用资格。"),
@@ -34,9 +48,13 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
         f'<article class="glass-card"><h3>{title}</h3><p>{desc}</p></article>'
         for title, desc in cards
     )
+    ordered_shots = sorted(
+        screenshots,
+        key=lambda item: SCREENSHOT_ORDER.index(item) if item in SCREENSHOT_ORDER else len(SCREENSHOT_ORDER),
+    )
     shots_html = "\n".join(
-        f'<figure class="shot"><img src="./screenshots/{name}" alt="{name}" loading="lazy"><figcaption>{name}</figcaption></figure>'
-        for name in screenshots
+        f'<figure class="shot"><img src="./screenshots/{name}" alt="{SCREENSHOT_LABELS.get(name, name)}" loading="lazy"><figcaption>{SCREENSHOT_LABELS.get(name, name)}</figcaption></figure>'
+        for name in ordered_shots
     )
     return f"""<!doctype html>
 <html lang="zh-CN">
@@ -210,6 +228,8 @@ def build_index_html(version: str, screenshots: list[str]) -> str:
       <div class="cta-row">
         <a class="btn primary" href="{portable_url}" target="_blank" rel="noreferrer">下载 Windows 便携版</a>
         <a class="btn" href="{REPO_URL}" target="_blank" rel="noreferrer">GitHub 源码</a>
+        <a class="btn" href="{deploy_doc_url}" target="_blank" rel="noreferrer">部署文档</a>
+        <a class="btn" href="{changelog_url}" target="_blank" rel="noreferrer">更新记录</a>
       </div>
     </section>
 
