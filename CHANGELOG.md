@@ -1,5 +1,19 @@
 # 更新记录
 
+## 2.5.0
+
+- **设计库升级至 `AI-Design-System v1.13.0` 与 7 套主色板**：
+  - 同步升级前端设计库样式与 Token，在设置中心扩展至 7 套主色板（`Cobalt`、`Glacier`、`Jade`、`Mineral`、`Vermilion`、`Iris`、`Neutral`），新增可视化色点预览芯片与微组件实时预览区，支持外观偏好即时保存并同步刷新顶栏按钮文案。
+- **线性 SVG 图标体系与全站视觉对齐**：
+  - 将 9 大核心模块导航与设置中心分组图标全面升级为细线性内联 SVG；统一全站品牌名称、顶栏 `GitHub` 链接与操作提示文案，消除残余 Emoji 与历史部署术语。
+- **全局快捷命令面板（`Ctrl/Cmd + K` 与 `/`）**：
+  - 顶栏新增「命令」快捷触发胶囊，实现玻璃态命令面板（`openCommandPalette`）：支持中英文搜索跳转 9 大页面、切换明暗外观、7 套设计库色板与界面密度，内置输入法合成保护（`isComposing` / `keyCode === 229`）、Focus Trap 与关闭焦点还原，并支持 `/` 快速聚焦当前页搜索框。
+- **全站 9 页深色模式高对比适配与布局精修**：
+  - 优化主 CTA 按钮、复选框、原生 `<select>` 渐进增强（`appearance: base-select` + `::picker(select)`）与黏性表头；统一适配 `/cf.html`、`/mailboxes.html`、`/accounts.html`、`/warehouse.html`、`/refresh.html`、`/converter.html` 与 `/dashboard.html` 的暗黑玻璃表面、指标卡、队列面板与日志区对比度。
+  - 桌面端加宽收件箱左侧栏至 `312px` 并重构双行邮箱条目完整展示地址，修复工具区与分页「批量删除」按钮宽度、导入分组提示一致、清空本地彻底重置分类、`/mailboxes.html` 操作列防裁切与 `/accounts.html` 首屏紧凑统计条。
+- **在线演示迁移至 `https://mail.yhoo.lol`**：
+  - 下线旧 GitHub Pages 静态构建工作流与入口，仓库文档与演示入口统一切换至 `https://mail.yhoo.lol`。
+
 ## 2.4.1
 
 - **回归「本地部署 / 服务器部署（云端自建）」双形态**：

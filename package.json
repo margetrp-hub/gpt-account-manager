@@ -1,7 +1,7 @@
 {
   "name": "gpt-account-manager",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "GPT 账号与邮箱工作台（支持本地部署与服务器部署），提供多通道取码、OAuth 刷新、CPA 仓管、真实权益/促销检测与 CF 多账号管理。",
   "repository": {
     "type": "git",

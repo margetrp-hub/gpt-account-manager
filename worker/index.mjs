@@ -90,7 +90,7 @@ function buildTopLinks(env = {}) {
 function publicConfigPayload(env = {}) {
   return {
     title: coerceText(env.APP_TITLE) || "GPT账号管理助手",
-    version: coerceText(env.APP_VERSION) || "2.4.1",
+    version: coerceText(env.APP_VERSION) || "2.5.0",
     mode: "personal",
     engine: "cloudflare",
     capabilities: [...CLOUD_CAPABILITIES],
@@ -112,7 +112,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const normalized = path.toLowerCase().replace(/\/+$/, "") || "/";
-    const version = coerceText(env?.APP_VERSION) || "2.4.1";
+    const version = coerceText(env?.APP_VERSION) || "2.5.0";
 
     if (REMOVED_EXACT.has(normalized) || REMOVED_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
       return new Response("Not Found", { status: 404 });

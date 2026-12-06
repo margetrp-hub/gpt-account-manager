@@ -1,6 +1,6 @@
 # GPT账号管理助手客户端接口说明
 
-`2.4.1` 仅保留前端页面自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；历史版本中已剥离的 `/admin-api/*`、`/api/*` 与 `/auth/*` 路径一律返回 `404`。
+`2.5.0` 仅保留前端页面自用的 `/client-api/*`、`/healthz` 与 `/public-config` 接口；历史版本中已剥离的 `/admin-api/*`、`/api/*` 与 `/auth/*` 路径一律返回 `404`。
 
 ---
 
@@ -33,7 +33,7 @@
 
 | 方法与路径 | 说明 |
 | --- | --- |
-| `GET /healthz` | 返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.4.1", "mode": "personal", "engine": "local" \| "cloudflare", "deploy_mode": "local" \| "server", "capabilities": [...]}` |
+| `GET /healthz` | 返回 `{"ok": true, "app": "gpt-account-manager", "version": "2.5.0", "mode": "personal", "engine": "local" \| "cloudflare", "deploy_mode": "local" \| "server", "capabilities": [...]}` |
 | `GET /public-config` | 返回 `title`、`version`、`mode`、`engine`、`deploy_mode`、`capabilities`、`announcement`、`top_links` 与 `portable_download_url` |
 
 ---

@@ -26,7 +26,7 @@
 
   let publicConfig = {
     title: "GPT账号管理助手",
-    version: "2.4.1",
+    version: "2.5.0",
     mode: "personal",
     engine: "local",
     deploy_mode: "local",

@@ -6,7 +6,7 @@ import { handleCfAction } from "../worker/cf.mjs";
 
 function makeEnv() {
   return {
-    APP_VERSION: "2.4.1",
+    APP_VERSION: "2.5.0",
     ASSETS: {
       async fetch(req) {
         const pathname = new URL(req.url).pathname;
@@ -31,11 +31,11 @@ test("worker serves /cf and /mail-pool routes and exposes mail-pool-config capab
 
   const cfRes = await worker.fetch(new Request("https://demo.workers.dev/cf"), env);
   assert.equal(cfRes.status, 200);
-  assert.equal(await cfRes.text(), "<html><title>CF 2.4.1</title></html>");
+  assert.equal(await cfRes.text(), "<html><title>CF 2.5.0</title></html>");
 
   const aliasRes = await worker.fetch(new Request("https://demo.workers.dev/mail-pool"), env);
   assert.equal(aliasRes.status, 200);
-  assert.equal(await aliasRes.text(), "<html><title>CF 2.4.1</title></html>");
+  assert.equal(await aliasRes.text(), "<html><title>CF 2.5.0</title></html>");
 });
 
 test("handleCfAction validates inputs, masks secrets, and manages workers & dns", async () => {
