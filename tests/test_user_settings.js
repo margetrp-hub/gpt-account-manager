@@ -33,11 +33,18 @@ test("userSettings normalizes settings, syncs legacy keys, and formats pool payl
   assert.equal(reloaded.appearance.palette, "iris");
   assert.equal(reloaded.cfAccounts[0].accountId, "0123456789abcdef0123456789abcdef");
 
-  for (const paletteName of ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"]) {
+  for (const paletteName of ["ios", "google", "glacier", "liquid-glass", "cobalt", "bento", "obsidian", "black-gold", "wasteland-industrial", "neutral-black", "nexus", "pop", "vermilion", "mineral", "jade", "iris", "dream-pink", "powder-blue", "default"]) {
     const palSaved = userSettings.normalizeSettings({ appearance: { palette: paletteName } });
     assert.equal(palSaved.appearance.palette, paletteName);
   }
   assert.equal(userSettings.normalizeSettings({ appearance: { palette: "unknown-x" } }).appearance.palette, "cobalt");
+
+  const designSaved = userSettings.normalizeSettings({ appearance: { design: "bento", font: "noto-serif", fontSize: 17, pack: "bento" } });
+  assert.equal(designSaved.appearance.design, "bento");
+  assert.equal(designSaved.appearance.font, "noto-serif");
+  assert.equal(designSaved.appearance.fontSize, 17);
+  assert.equal(designSaved.appearance.pack, "bento");
+  assert.equal(userSettings.normalizeSettings({ appearance: { design: "unknown-design" } }).appearance.design, "glass");
 
   userSettings.syncLegacyScopedSettings("ws_1", reloaded, mockStorage);
   assert.equal(JSON.parse(storeMap.get("ctgptm.tempSettings:ws_1")).base_url, "https://temp.example.com");

@@ -2215,3 +2215,58 @@ select {
   color: var(--lg-text) !important;
   border-color: transparent !important;
 }
+
+/* AI-Design-System v1.21 Non-Glass Visual Languages Bridge */
+:root.ui-theme[data-ui-design]:not([data-ui-design="glass"]) {
+  --lg-canvas: var(--ui-canvas, #eef3fa);
+  --lg-text: var(--ui-text, #131b26);
+  --lg-muted: var(--ui-muted, #5c6b7e);
+  --lg-backdrop: var(--ui-canvas, #eef3fa);
+  --lg-glass-bg: var(--ui-surface, #ffffff);
+  --lg-surface-bg: var(--ui-surface, #ffffff);
+  --lg-well-bg: var(--ui-soft, #f4f6fa);
+  --lg-card-bg: var(--ui-surface, #ffffff);
+  --lg-field-bg: var(--ui-raised, var(--ui-surface, #ffffff));
+  --lg-rim-border: var(--ui-border, rgba(15, 28, 52, 0.12));
+  --lg-hairline: var(--ui-border, rgba(15, 28, 52, 0.10));
+  --lg-pill-bg: var(--ui-soft, #f4f6fa);
+  --lg-pill-hover: var(--ui-surface, #ffffff);
+  --lg-table-head: var(--ui-soft, #f4f6fa);
+  --radius-panel: var(--ui-panel-radius, 16px);
+  --radius-well: var(--ui-radius, 12px);
+  --radius-field: var(--ui-radius, 10px);
+}
+
+:root.ui-theme[data-ui-design]:not([data-ui-design="glass"])[data-ui-mode="dark"] {
+  --lg-backdrop: var(--ui-canvas, #0b0e14);
+  --lg-glass-bg: var(--ui-surface, #141820);
+  --lg-surface-bg: var(--ui-surface, #141820);
+  --lg-well-bg: var(--ui-soft, #1a202c);
+  --lg-card-bg: var(--ui-surface, #141820);
+  --lg-field-bg: var(--ui-raised, var(--ui-surface, #181e2a));
+}
+
+/* Unified Appearance Picker Popover & Inline Host (.ui-ap-panel from v1.21 core.css) */
+.gam-ap-popover {
+  position: fixed;
+  z-index: 1600;
+  width: min(376px, calc(100vw - 24px));
+  max-height: calc(100vh - 84px);
+  overflow-y: auto;
+  border-radius: var(--ui-panel-radius, 16px);
+  box-shadow: 0 22px 54px -16px rgba(15, 23, 42, 0.34), 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.gam-ap-popover[hidden] {
+  display: none !important;
+}
+
+.gam-ap-popover .ui-ap-panel,
+.gam-ap-inline-host .ui-ap-panel {
+  width: 100%;
+  max-width: 100%;
+}
+
+.gam-ap-inline-host {
+  margin-bottom: 14px;
+}

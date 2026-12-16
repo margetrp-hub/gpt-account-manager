@@ -117,7 +117,10 @@
   }
 
   function pullDraftFromForm() {
+    const latest = settingsApi.loadSettings().appearance;
     draft.appearance = {
+      ...latest,
+      ...draft.appearance,
       theme: els.theme.value === "dark" ? "dark" : "light",
       palette: els.palette.value || "cobalt",
       density: els.density.value === "compact" ? "compact" : "default",

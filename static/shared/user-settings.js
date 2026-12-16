@@ -1,11 +1,69 @@
 (function initUserSettings(rootScope) {
   const SETTINGS_KEY = "ctgptm.settings.v2";
 
+  const ALLOWED_PALETTES = [
+    "ios",
+    "google",
+    "glacier",
+    "liquid-glass",
+    "cobalt",
+    "bento",
+    "obsidian",
+    "black-gold",
+    "wasteland-industrial",
+    "neutral-black",
+    "nexus",
+    "pop",
+    "vermilion",
+    "mineral",
+    "jade",
+    "iris",
+    "dream-pink",
+    "powder-blue",
+    "yellow-violet",
+    "workspace",
+    "warm",
+    "default",
+  ];
+
+  const ALLOWED_DESIGNS = [
+    "base",
+    "ios",
+    "material",
+    "glass",
+    "geist",
+    "carbon",
+    "atelier",
+    "astryx",
+    "brutal",
+    "nexus",
+    "bento",
+    "obsidian",
+  ];
+
+  const ALLOWED_FONTS = [
+    "geist",
+    "system",
+    "manrope",
+    "noto-sans",
+    "noto-serif",
+    "wenkai",
+    "space-grotesk",
+    "plex-mono",
+  ];
+
+  const ALLOWED_MATERIALS = ["solid", "frosted", "glass", "liquid"];
+
   const DEFAULT_APPEARANCE = {
     theme: "light",
+    design: "glass",
     palette: "cobalt",
+    font: "geist",
+    fontSize: 16,
     density: "default",
     fontScale: 1,
+    material: "liquid",
+    pack: "",
     spotlight: true,
   };
 
@@ -82,14 +140,26 @@
     const mail = raw.mailProviders && typeof raw.mailProviders === "object" ? raw.mailProviders : {};
     const fontScaleNum = Number(app.fontScale ?? 1);
     const clampedScale = Number.isFinite(fontScaleNum) ? Math.max(0.9, Math.min(1.25, Math.round(fontScaleNum * 100) / 100)) : 1;
-
-    const ALLOWED_PALETTES = ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"];
+    const rawFontSize = app.fontSize !== undefined && app.fontSize !== null
+      ? Number(app.fontSize)
+      : Math.round(clampedScale * 16);
+    const clampedFontSize = Number.isFinite(rawFontSize) ? Math.max(14, Math.min(18, Math.round(rawFontSize))) : 16;
+    const design = ALLOWED_DESIGNS.includes(app.design) ? app.design : "glass";
+    const font = ALLOWED_FONTS.includes(app.font) ? app.font : "geist";
+    const material = ALLOWED_MATERIALS.includes(app.material)
+      ? app.material
+      : (design === "ios" || design === "glass" ? "liquid" : "solid");
 
     base.appearance = {
       theme: app.theme === "dark" ? "dark" : "light",
+      design,
       palette: ALLOWED_PALETTES.includes(app.palette) ? app.palette : "cobalt",
+      font,
+      fontSize: clampedFontSize,
       density: app.density === "compact" ? "compact" : "default",
       fontScale: clampedScale,
+      material,
+      pack: coerceText(app.pack),
       spotlight: app.spotlight !== false,
     };
 
@@ -164,26 +234,46 @@
     const doc = docArg || (typeof document !== "undefined" ? document : null);
     if (!doc || !doc.documentElement) return;
     const root = doc.documentElement;
-    const ALLOWED_PALETTES = ["cobalt", "glacier", "jade", "mineral", "vermilion", "iris", "default"];
     const theme = appearance.theme === "dark" ? "dark" : "light";
+    const design = ALLOWED_DESIGNS.includes(appearance.design) ? appearance.design : "glass";
     const palette = ALLOWED_PALETTES.includes(appearance.palette) ? appearance.palette : "cobalt";
+    const font = ALLOWED_FONTS.includes(appearance.font) ? appearance.font : "geist";
+    const material = ALLOWED_MATERIALS.includes(appearance.material)
+      ? appearance.material
+      : (design === "ios" || design === "glass" ? "liquid" : "solid");
     const density = appearance.density === "compact" ? "compact" : "default";
     const fontScale = Number(appearance.fontScale ?? 1) || 1;
+    const fontSize = Number(appearance.fontSize);
+    const pack = coerceText(appearance.pack);
     const spotlight = appearance.spotlight !== false;
 
     root.classList.add("ui-theme");
+    root.classList.toggle("dark", theme === "dark");
     root.dataset.theme = theme;
-    root.dataset.uiDesign = "glass";
-    root.dataset.uiMaterial = "liquid";
+    root.dataset.uiDesign = design;
+    root.dataset.uiMaterial = material;
     root.dataset.uiMode = theme;
+    root.dataset.uiFont = font;
     if (palette === "default") {
       delete root.dataset.uiPalette;
     } else {
       root.dataset.uiPalette = palette;
     }
+    if (pack) {
+      root.dataset.uiPack = pack;
+    } else {
+      delete root.dataset.uiPack;
+    }
     root.dataset.uiDensity = density;
     root.dataset.uiSpotlight = spotlight ? "on" : "off";
     root.style.setProperty("--ui-font-scale", String(fontScale));
+    if (Number.isFinite(fontSize) && fontSize >= 14 && fontSize <= 18) {
+      root.style.setProperty("--ui-root-font-size", `${Math.round(fontSize)}px`);
+    }
+    const metaTheme = doc.querySelector?.('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "dark" ? "#080c14" : "#eef3fa");
+    }
   }
 
   function syncLegacyScopedSettings(workspaceId = "public", settingsArg, storageArg) {
@@ -307,6 +397,9 @@
 
   const api = {
     SETTINGS_KEY,
+    ALLOWED_PALETTES,
+    ALLOWED_DESIGNS,
+    ALLOWED_FONTS,
     DEFAULT_APPEARANCE,
     DEFAULT_MAIL_PROVIDERS,
     createDefaultSettings,

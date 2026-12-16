@@ -848,6 +848,114 @@
   background: #ffffff18;
 }
 
+/* 幽灵文本行内补全输入（Ghost Text Input） */
+.ui-ghost-input-wrap {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.ui-ghost-input-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-text);
+}
+.ui-ghost-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-control, 38px);
+  border: 1px solid var(--ui-input-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  transition:
+    border-color var(--ui-fast) var(--ui-ease-out, var(--ui-ease)),
+    box-shadow var(--ui-fast) var(--ui-ease-out, var(--ui-ease));
+}
+.ui-ghost-input-box:focus-within {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 14%, transparent);
+}
+.ui-ghost-input-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+}
+.ui-ghost-input-mirror,
+.ui-ghost-input-field {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  letter-spacing: normal;
+  white-space: pre;
+  overflow: hidden;
+}
+.ui-ghost-input-mirror {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  color: var(--ui-muted);
+  opacity: 0.74;
+  text-overflow: ellipsis;
+}
+.ui-ghost-input-typed {
+  visibility: hidden;
+}
+.ui-ghost-input-suffix {
+  color: inherit;
+}
+.ui-ghost-input-field {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ui-text);
+}
+.ui-ghost-input-field::placeholder {
+  color: var(--ui-muted);
+}
+.ui-ghost-input-hints {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 6px 8px;
+  flex-shrink: 0;
+}
+.ui-ghost-input-accept {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+  font-family: var(--ui-font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ui-ghost-input-accept:hover {
+  color: var(--ui-text);
+  border-color: var(--ui-input-border);
+}
+.ui-ghost-input-help {
+  font-size: 11.5px;
+  color: var(--ui-muted);
+}
+@media (pointer: coarse) {
+  .ui-ghost-input-kbd-only {
+    display: none;
+  }
+}
+
 /* === Agent Tri-Mode Workspace, Chat Message, Thinking, Approval & Citations === */
 
 .ui-agent-shell {
@@ -1019,18 +1127,24 @@
   justify-items: center;
 }
 .ui-chat-avatar {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--ui-soft);
-  border: 1px solid var(--ui-border);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent);
   color: var(--ui-text);
-  font-size: var(--ui-font-caption);
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.02em;
   overflow: hidden;
   flex: none;
+}
+.ui-chat-message[data-role="assistant"] .ui-chat-avatar {
+  background: var(--ui-text);
+  color: var(--ui-surface);
+  border-color: transparent;
 }
 .ui-chat-avatar img {
   width: 100%;
@@ -1056,20 +1170,23 @@
   color: var(--ui-text);
 }
 .ui-chat-bubble {
-  padding: 10px 14px;
-  border-radius: var(--ui-panel-radius);
-  border: 1px solid var(--ui-border);
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--ui-border) 55%, transparent);
   background: var(--ui-soft);
   color: var(--ui-text);
   overflow-wrap: anywhere;
   min-width: 0;
 }
 .ui-chat-message[data-role="user"] .ui-chat-bubble {
-  background: var(--ui-accent-soft);
-  border-color: color-mix(in srgb, var(--ui-accent) 26%, var(--ui-border));
+  background: var(--ui-soft);
+  border-color: color-mix(in srgb, var(--ui-border) 70%, transparent);
 }
 .ui-chat-message[data-role="assistant"] .ui-chat-bubble {
-  background: var(--ui-surface);
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  border-radius: 0;
 }
 .ui-chat-message[data-role="system"] .ui-chat-bubble {
   font-size: var(--ui-font-caption);
@@ -1116,10 +1233,10 @@
 }
 
 .ui-thinking-block {
-  border: 1px solid var(--ui-border);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 65%, transparent);
   border-radius: var(--ui-radius);
-  background: var(--ui-soft);
-  padding: 8px 12px;
+  background: color-mix(in srgb, var(--ui-soft) 50%, transparent);
+  padding: 7px 12px;
   font-size: 0.9em;
 }
 .ui-thinking-block summary {
@@ -1301,9 +1418,9 @@ a.ui-citation-link:hover {
 /* v1.1.0 Agent UI 进阶：代码块、/ 斜杠命令、计划条与回答反馈 */
 .ui-code-block {
   display: grid;
-  border: 1px solid var(--ui-border);
+  border: 1px solid color-mix(in srgb, var(--ui-border) 75%, transparent);
   border-radius: var(--ui-panel-radius);
-  background: var(--ui-surface);
+  background: var(--ui-soft);
   overflow: hidden;
 }
 .ui-code-block-head {
@@ -1312,7 +1429,7 @@ a.ui-citation-link:hover {
   justify-content: space-between;
   gap: var(--ui-space-2);
   padding: 8px 12px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-border) 70%, transparent);
   background: var(--ui-soft);
 }
 .ui-code-block-meta {
@@ -1458,9 +1575,10 @@ a.ui-citation-link:hover {
   display: grid;
   gap: 8px;
   padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-panel-radius);
-  background: var(--ui-soft);
+  border: 0;
+  border-left: 2px solid var(--ui-border);
+  border-radius: 0 var(--ui-radius) var(--ui-radius) 0;
+  background: color-mix(in srgb, var(--ui-soft) 65%, transparent);
 }
 .ui-agent-plan-head {
   display: flex;

@@ -87,6 +87,12 @@
     document.addEventListener("keydown", (ev) => {
       if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.key !== "Escape") return;
+      const openApPopover = document.querySelector("#gamAppearancePopover:not([hidden])");
+      if (openApPopover) {
+        openApPopover.hidden = true;
+        document.querySelector("#gamAppearancePickerBtn")?.setAttribute("aria-expanded", "false");
+        return;
+      }
       const visibleCmd = document.querySelector("#gamCmdBackdrop:not([hidden])");
       if (visibleCmd) {
         if (typeof visibleCmd._closeCmd === "function") visibleCmd._closeCmd();
@@ -421,6 +427,424 @@
     ensurePoolPushModal()._openWith(options);
   }
 
+  const presetsCache = { loaded: null };
+  async function loadAppearancePresets() {
+    if (presetsCache.loaded) return presetsCache.loaded;
+    try {
+      const mod = await import("/vendor/ai-design-system/appearance-presets.js");
+      presetsCache.loaded = mod;
+      return mod;
+    } catch {
+      return null;
+    }
+  }
+
+  const FALLBACK_PALETTES = [
+    { value: "ios", label: "晴空蓝", swatch: "#007AFF" },
+    { value: "google", label: "彩阶蓝", swatch: "#0B57D0" },
+    { value: "glacier", label: "冰川蓝", swatch: "#0E63E5" },
+    { value: "liquid-glass", label: "液态琉璃", swatch: "#0B66E4" },
+    { value: "cobalt", label: "深海钴蓝", swatch: "#355AE8" },
+    { value: "bento", label: "便当暖白", swatch: "#4F46E5" },
+    { value: "obsidian", label: "曜石极光", swatch: "#A78BFA" },
+    { value: "black-gold", label: "黑金流光", swatch: "#D4AF37" },
+    { value: "wasteland-industrial", label: "废土工业", swatch: "#C45109" },
+    { value: "neutral-black", label: "中性墨黑", swatch: "#282828" },
+    { value: "nexus", label: "玄枢炭墨", swatch: "#282828" },
+    { value: "pop", label: "波普撞色", swatch: "#FFD400" },
+    { value: "vermilion", label: "和纸朱印", swatch: "#B83828" },
+    { value: "mineral", label: "烟岚石青", swatch: "#355A66" },
+    { value: "jade", label: "翡翠绿", swatch: "#35765D" },
+    { value: "iris", label: "暮紫星云", swatch: "#675BB2" },
+    { value: "dream-pink", label: "梦境粉", swatch: "#C84B82" },
+    { value: "powder-blue", label: "粉末天青", swatch: "#2B6CB0" },
+  ];
+
+  function syncAppearanceForms(appearance) {
+    const themeSel = document.querySelector("#settingTheme");
+    if (themeSel) themeSel.value = appearance.theme;
+    const palSel = document.querySelector("#settingPalette");
+    if (palSel) palSel.value = appearance.palette;
+    const denSel = document.querySelector("#settingDensity");
+    if (denSel) denSel.value = appearance.density;
+    const scaleSel = document.querySelector("#settingFontScale");
+    if (scaleSel) scaleSel.value = String(appearance.fontScale || 1);
+    document.querySelectorAll("#settingPaletteSwatches [data-palette]").forEach((btn) => {
+      const matched = btn.dataset.palette === appearance.palette;
+      btn.classList.toggle("active", matched);
+      btn.setAttribute("aria-checked", matched ? "true" : "false");
+    });
+    window.GAM?.engineRuntime?.updateThemeButton?.();
+  }
+
+  function commitAppearancePatch(patch, toastMsg) {
+    const settingsApi = window.GAM?.userSettings;
+    if (!settingsApi) return null;
+    const current = settingsApi.loadSettings();
+    current.appearance = { ...current.appearance, ...patch };
+    const saved = settingsApi.saveSettings(current);
+    const runApply = () => {
+      settingsApi.applyAppearanceToDocument(saved.appearance);
+      syncAppearanceForms(saved.appearance);
+      window.dispatchEvent(new CustomEvent("gam:appearance-changed", { detail: saved.appearance }));
+    };
+    if (presetsCache.loaded?.withThemeTransition) {
+      presetsCache.loaded.withThemeTransition(runApply);
+    } else {
+      runApply();
+    }
+    if (toastMsg) showToast(toastMsg);
+    return saved.appearance;
+  }
+
+  function mountAppearancePicker(hostEl, { inline = false } = {}) {
+    if (!hostEl) return;
+    let activeTab = "theme";
+    let presets = null;
+
+    function render() {
+      const settingsApi = window.GAM?.userSettings;
+      if (!settingsApi) return;
+      const app = settingsApi.loadSettings().appearance;
+      const bundles = presets?.DEFAULT_BUNDLES || [];
+      const palettes = presets?.DEFAULT_PALETTES || FALLBACK_PALETTES;
+      const designs = presets?.DEFAULT_DESIGNS || [
+        { value: "base", label: "静序 · 纯平工作台", description: "纯平色块分区" },
+        { value: "ios", label: "液态 · 玻璃", description: "流体折射镜片" },
+        { value: "material", label: "彩阶 · 质感层级", description: "柔和色调分层" },
+        { value: "glass", label: "霜降 · 冰川", description: "冷调霜透磨砂" },
+        { value: "geist", label: "墨界 · 简约黑白", description: "纯黑白高反差" },
+        { value: "carbon", label: "格构 · 工业蓝图", description: "直角精密网格" },
+        { value: "atelier", label: "织光 · 柔光展陈", description: "温润柔光展陈" },
+        { value: "astryx", label: "素构 · 温润纸墨", description: "宣纸微纹质感" },
+        { value: "brutal", label: "波普 · 粗野扁平", description: "高饱和撞色面" },
+        { value: "nexus", label: "玄枢 · 商业中台", description: "沉稳垂直中台" },
+        { value: "bento", label: "便当 · 柔影卡片", description: "暖白圆角卡片" },
+        { value: "obsidian", label: "曜石 · 极光终端", description: "纯黑极光终端" },
+      ];
+      const fonts = presets?.DEFAULT_FONTS || [
+        { value: "geist", label: "极简现代", sample: "Aa", family: "'Geist Variable', sans-serif" },
+        { value: "system", label: "系统原生", sample: "Aa", family: "'Segoe UI', 'PingFang SC', sans-serif" },
+        { value: "manrope", label: "几何人文", sample: "Aa", family: "'Manrope Variable', sans-serif" },
+        { value: "noto-sans", label: "思源黑体", sample: "黑", family: "'Noto Sans SC', sans-serif" },
+        { value: "noto-serif", label: "雅致衬线", sample: "文", family: "'Noto Serif SC', serif" },
+        { value: "wenkai", label: "霞鹜文楷", sample: "楷", family: "'LXGW WenKai', serif" },
+        { value: "space-grotesk", label: "科技几何", sample: "Sg", family: "'Space Grotesk', sans-serif" },
+        { value: "plex-mono", label: "极客等宽", sample: "01", family: "'IBM Plex Mono', monospace" },
+      ];
+      const fontSize = Math.max(14, Math.min(18, Math.round(Number(app.fontSize || 16))));
+      const fillPct = ((fontSize - 14) / 4) * 100;
+      const sizeLabel = presets?.formatAppearanceFontSizeTag
+        ? presets.formatAppearanceFontSizeTag(fontSize)
+        : (fontSize <= 14 ? "较小" : fontSize === 16 ? "标准" : fontSize === 17 ? "偏大" : "大号");
+      const activeDesignMeta = designs.find((d) => d.value === app.design) || designs[0];
+      const activePaletteMeta = palettes.find((p) => p.value === app.palette) || palettes[0];
+      const activeFontMeta = fonts.find((f) => f.value === app.font) || fonts[0];
+
+      const checkSvg = `<span class="ui-ap-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3 5 8.8 9.7 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+
+      let bodyHtml = "";
+      if (activeTab === "theme") {
+        const bundleCards = bundles.map((b) => {
+          const pv = presets?.resolveAppearanceBundlePreview
+            ? presets.resolveAppearanceBundlePreview(b, app.theme)
+            : { bg: b.swatches?.[0] || "#eef3fa", surface: "#ffffff", accent: b.swatches?.[1] || "#0b66e4", border: "rgba(15,23,42,0.12)" };
+          const isAct = app.pack ? app.pack === (b.packId || b.id) : (app.design === b.design && app.palette === b.palette && app.theme === b.mode);
+          const shortName = b.badge || String(b.label || "").split("·")[0].trim();
+          return `
+            <button type="button" class="ui-ap-card" data-ap-bundle="${escapeHtml(b.id)}" ${isAct ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+              ${isAct ? checkSvg : ""}
+              <div class="ui-ap-mini-window" style="background:${pv.bg};border-color:${pv.border || 'rgba(15,23,42,0.12)'}">
+                <div class="ui-ap-mini-bar"><span class="ui-ap-mini-dot" style="background:${pv.accent}"></span><span class="ui-ap-mini-dot" style="background:${pv.border || 'rgba(128,128,128,0.4)'}"></span></div>
+                <div class="ui-ap-mini-body">
+                  <div class="ui-ap-mini-card" style="background:${pv.surface};border-color:${pv.border || 'rgba(15,23,42,0.1)'}">
+                    <span class="ui-ap-mini-line" style="background:${pv.accent};width:64%"></span>
+                    <span class="ui-ap-mini-line-short" style="background:${pv.border || 'rgba(128,128,128,0.4)'}"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ui-ap-card-caption"><span class="ui-ap-card-name">${escapeHtml(shortName)}</span></div>
+            </button>`;
+        }).join("");
+
+        const paletteCards = palettes.map((p) => {
+          const isAct = app.palette === p.value;
+          return `
+            <button type="button" class="ui-ap-palette-card" data-ap-palette="${escapeHtml(p.value)}" ${isAct ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+              <span class="ui-ap-swatch" style="background:${escapeHtml(p.swatch)}"></span>
+              <span class="ui-ap-card-name">${escapeHtml(p.label)}</span>
+            </button>`;
+        }).join("");
+
+        bodyHtml = `
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">明暗模式</span>
+              <span class="ui-ap-section-meta">${app.theme === "dark" ? "深色" : "浅色"}</span>
+            </div>
+            <div class="ui-ap-mode-seg" role="group" aria-label="明暗模式">
+              <button type="button" class="ui-ap-mode-pill" data-ap-mode="light" ${app.theme === "light" ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>浅色</button>
+              <button type="button" class="ui-ap-mode-pill" data-ap-mode="dark" ${app.theme === "dark" ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>深色</button>
+            </div>
+          </div>
+          ${bundleCards ? `
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">精选主题包 (${bundles.length})</span>
+              <span class="ui-ap-section-meta">设计库 v1.21</span>
+            </div>
+            <div class="ui-ap-bundle-grid">${bundleCards}</div>
+          </div>` : ""}
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">主题色板 (${palettes.length})</span>
+              <span class="ui-ap-section-meta">${escapeHtml(activePaletteMeta?.label || app.palette)}</span>
+            </div>
+            <div class="ui-ap-palette-grid">${paletteCards}</div>
+          </div>`;
+      } else if (activeTab === "style") {
+        const designCards = designs.map((d) => {
+          const isAct = app.design === d.value;
+          return `
+            <button type="button" class="ui-ap-card" data-ap-design="${escapeHtml(d.value)}" ${isAct ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+              ${isAct ? checkSvg : ""}
+              <div class="ui-ap-design-stage" data-ap-style="${escapeHtml(d.value)}">
+                <div class="ui-ap-design-tile">
+                  <span class="ui-ap-mini-line" style="background:currentColor;width:78%"></span>
+                  <span class="ui-ap-mini-line-short" style="background:currentColor"></span>
+                </div>
+                <div class="ui-ap-design-accent"></div>
+              </div>
+              <div class="ui-ap-card-caption"><span class="ui-ap-card-name">${escapeHtml(d.label)}</span></div>
+            </button>`;
+        }).join("");
+
+        bodyHtml = `
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">视觉语言 (${designs.length})</span>
+              <span class="ui-ap-section-meta">${escapeHtml(activeDesignMeta?.label || app.design)}</span>
+            </div>
+            <div class="ui-ap-design-grid">${designCards}</div>
+          </div>
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">界面密度</span>
+              <span class="ui-ap-section-meta">${app.density === "compact" ? "紧凑" : "舒适"}</span>
+            </div>
+            <div class="ui-ap-density-grid">
+              <button type="button" class="ui-ap-card" data-ap-density="default" ${app.density !== "compact" ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+                <div class="ui-ap-card-caption"><span class="ui-ap-card-name">舒适</span><span class="ui-ap-card-sub">均衡舒展留白</span></div>
+              </button>
+              <button type="button" class="ui-ap-card" data-ap-density="compact" ${app.density === "compact" ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+                <div class="ui-ap-card-caption"><span class="ui-ap-card-name">紧凑</span><span class="ui-ap-card-sub">高密多行视野</span></div>
+              </button>
+            </div>
+          </div>`;
+      } else {
+        const fontCards = fonts.map((f) => {
+          const isAct = app.font === f.value;
+          return `
+            <button type="button" class="ui-ap-card" data-ap-font="${escapeHtml(f.value)}" ${isAct ? 'data-active="true" aria-pressed="true"' : 'aria-pressed="false"'}>
+              ${isAct ? checkSvg : ""}
+              <span class="ui-ap-font-sample" style="font-family:${escapeHtml(f.family)}">${escapeHtml(f.sample || "Aa")}</span>
+              <div class="ui-ap-card-caption"><span class="ui-ap-card-name">${escapeHtml(f.label)}</span></div>
+            </button>`;
+        }).join("");
+
+        bodyHtml = `
+          <div class="ui-ap-slider-box">
+            <div class="ui-ap-slider-top">
+              <span class="ui-ap-section-label">全局字号</span>
+              <span class="ui-ap-size-pill">${fontSize}px · ${escapeHtml(sizeLabel)}</span>
+            </div>
+            <div class="ui-ap-slider-row">
+              <button type="button" class="ui-ap-step-btn" data-ap-size-step="-1" aria-label="缩小字号" ${fontSize <= 14 ? "disabled" : ""}>A-</button>
+              <div class="ui-ap-range-wrap">
+                <div class="ui-ap-range-track" aria-hidden="true"><div class="ui-ap-range-fill" style="width:${fillPct}%"></div></div>
+                <input type="range" class="ui-ap-range-input" data-ap-size-range min="14" max="18" step="1" value="${fontSize}" aria-label="调整字号">
+              </div>
+              <button type="button" class="ui-ap-step-btn" data-ap-size-step="1" aria-label="放大字号" ${fontSize >= 18 ? "disabled" : ""}>A+</button>
+            </div>
+          </div>
+          <div class="ui-ap-section">
+            <div class="ui-ap-section-head">
+              <span class="ui-ap-section-label">字体风格 (${fonts.length})</span>
+              <span class="ui-ap-section-meta">${escapeHtml(activeFontMeta?.label || app.font)}</span>
+            </div>
+            <div class="ui-ap-font-grid">${fontCards}</div>
+          </div>`;
+      }
+
+      hostEl.innerHTML = `
+        <div class="ui-ap-panel" data-inline="${inline ? "true" : "false"}">
+          <div class="ui-ap-header">
+            <span class="ui-ap-title">外观中心</span>
+            <div class="ui-ap-tabs" role="tablist">
+              <button type="button" class="ui-ap-tab" role="tab" data-ap-tab="theme" aria-selected="${activeTab === "theme" ? "true" : "false"}">主题</button>
+              <button type="button" class="ui-ap-tab" role="tab" data-ap-tab="style" aria-selected="${activeTab === "style" ? "true" : "false"}">风格</button>
+              <button type="button" class="ui-ap-tab" role="tab" data-ap-tab="typography" aria-selected="${activeTab === "typography" ? "true" : "false"}">字体</button>
+            </div>
+          </div>
+          <div class="ui-ap-body">${bodyHtml}</div>
+          <div class="ui-ap-footer">
+            <span class="ui-ap-summary">${app.theme === "dark" ? "深色" : "浅色"} · ${escapeHtml(activePaletteMeta?.label || app.palette)} · ${fontSize}px</span>
+            <button type="button" class="ui-ap-reset-btn" data-ap-reset>恢复默认</button>
+          </div>
+        </div>`;
+
+      hostEl.querySelectorAll("[data-ap-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.dataset.apTab;
+          render();
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          commitAppearancePatch({ theme: btn.dataset.apMode, pack: "" });
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-bundle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const b = bundles.find((item) => item.id === btn.dataset.apBundle);
+          if (!b) return;
+          commitAppearancePatch(
+            {
+              theme: b.mode,
+              design: b.design,
+              palette: b.palette,
+              font: b.font || app.font,
+              material: b.material || (b.design === "ios" || b.design === "glass" ? "liquid" : "solid"),
+              pack: b.packId || b.id,
+            },
+            `已切换主题包：${b.badge || b.label}`,
+          );
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-palette]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          commitAppearancePatch({ palette: btn.dataset.apPalette, pack: "" });
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-design]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextDesign = btn.dataset.apDesign;
+          commitAppearancePatch({
+            design: nextDesign,
+            material: nextDesign === "ios" || nextDesign === "glass" ? "liquid" : "solid",
+            pack: "",
+          });
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-density]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          commitAppearancePatch({ density: btn.dataset.apDensity });
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-font]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          commitAppearancePatch({ font: btn.dataset.apFont });
+        });
+      });
+      hostEl.querySelectorAll("[data-ap-size-step]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextSize = Math.max(14, Math.min(18, fontSize + Number(btn.dataset.apSizeStep)));
+          commitAppearancePatch({ fontSize: nextSize, fontScale: Math.round((nextSize / 16) * 100) / 100 });
+        });
+      });
+      const rangeInput = hostEl.querySelector("[data-ap-size-range]");
+      if (rangeInput) {
+        rangeInput.addEventListener("input", () => {
+          const nextSize = Math.max(14, Math.min(18, Number(rangeInput.value) || 16));
+          commitAppearancePatch({ fontSize: nextSize, fontScale: Math.round((nextSize / 16) * 100) / 100 });
+        });
+      }
+      const resetBtn = hostEl.querySelector("[data-ap-reset]");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          commitAppearancePatch({ ...settingsApi.DEFAULT_APPEARANCE }, "已恢复默认外观");
+        });
+      }
+    }
+
+    window.addEventListener("gam:appearance-changed", render);
+    render();
+    loadAppearancePresets().then((mod) => {
+      if (mod) {
+        presets = mod;
+        render();
+      }
+    });
+  }
+
+  function setupTopbarAppearancePicker() {
+    const mountBtn = () => {
+      const themeBtn = document.querySelector("#gamThemeToggleBtn");
+      if (!themeBtn || document.querySelector("#gamAppearancePickerBtn")) return Boolean(themeBtn);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "gamAppearancePickerBtn";
+      btn.className = "gam-pill-btn";
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "打开外观中心");
+      btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg><span>外观</span>`;
+
+      let popover = document.querySelector("#gamAppearancePopover");
+      if (!popover) {
+        popover = document.createElement("div");
+        popover.id = "gamAppearancePopover";
+        popover.className = "gam-ap-popover";
+        popover.setAttribute("role", "dialog");
+        popover.setAttribute("aria-label", "外观中心");
+        popover.hidden = true;
+        document.body.appendChild(popover);
+        mountAppearancePicker(popover, { inline: false });
+      }
+
+      const positionPopover = () => {
+        const rect = btn.getBoundingClientRect();
+        popover.style.top = `${Math.min(rect.bottom + 8, window.innerHeight - 120)}px`;
+        popover.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+      };
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const willOpen = popover.hidden;
+        popover.hidden = !willOpen;
+        btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen) positionPopover();
+      });
+
+      document.addEventListener("pointerdown", (ev) => {
+        if (popover.hidden) return;
+        if (popover.contains(ev.target) || btn.contains(ev.target)) return;
+        popover.hidden = true;
+        btn.setAttribute("aria-expanded", "false");
+      });
+      window.addEventListener("resize", () => {
+        if (!popover.hidden) positionPopover();
+      });
+
+      themeBtn.parentNode?.insertBefore(btn, themeBtn);
+      return true;
+    };
+
+    if (!mountBtn()) {
+      const obs = new MutationObserver(() => {
+        if (mountBtn()) obs.disconnect();
+      });
+      obs.observe(document.documentElement, { childList: true, subtree: true });
+      setTimeout(() => obs.disconnect(), 8000);
+    }
+
+    const inlineMount = document.querySelector("#gamAppearancePickerMount");
+    if (inlineMount) {
+      mountAppearancePicker(inlineMount, { inline: true });
+    }
+  }
+
+
   function buildCommandItems() {
     const items = [];
     const modules = window.GAM?.appShell?.CORE_MODULES || [
@@ -473,37 +897,16 @@
       },
     });
 
-    const palettes = [
-      { id: "cobalt", name: "钴蓝冰川 (Cobalt)" },
-      { id: "glacier", name: "极地冰蓝 (Glacier)" },
-      { id: "jade", name: "翡翠青玉 (Jade)" },
-      { id: "mineral", name: "矿石青灰 (Mineral)" },
-      { id: "vermilion", name: "朱砂赤橙 (Vermilion)" },
-      { id: "iris", name: "鸢尾紫韵 (Iris)" },
-      { id: "default", name: "中性水晶 (Neutral)" },
-    ];
+    const palettes = FALLBACK_PALETTES;
     palettes.forEach((pal) => {
       items.push({
-        id: `palette:${pal.id}`,
+        id: `palette:${pal.value}`,
         group: "色板",
-        title: `切换主色板：${pal.name}`,
-        subtitle: "设计库 v1.13 即时生效并持久保存",
-        keywords: `palette color 配色 色板 ${pal.id} ${pal.name}`,
+        title: `切换主色板：${pal.label} (${pal.value})`,
+        subtitle: "设计库 v1.21 即时生效并持久保存",
+        keywords: `palette color 配色 色板 ${pal.value} ${pal.label}`,
         run: () => {
-          const settingsApi = window.GAM?.userSettings;
-          if (!settingsApi) return;
-          const current = settingsApi.loadSettings();
-          current.appearance.palette = pal.id;
-          const saved = settingsApi.saveSettings(current);
-          settingsApi.applyAppearanceToDocument(saved.appearance);
-          const sel = document.querySelector("#settingPalette");
-          if (sel) sel.value = pal.id;
-          document.querySelectorAll("#settingPaletteSwatches [data-palette]").forEach((btn) => {
-            const matched = btn.dataset.palette === pal.id;
-            btn.classList.toggle("active", matched);
-            btn.setAttribute("aria-checked", matched ? "true" : "false");
-          });
-          showToast(`已切换主色板：${pal.name}`);
+          commitAppearancePatch({ palette: pal.value, pack: "" }, `已切换主色板：${pal.label}`);
         },
       });
     });
@@ -579,7 +982,7 @@
         </div>
         <div id="gamCmdList" class="gam-cmd-list" role="listbox" aria-label="匹配命令列表"></div>
         <div class="gam-cmd-foot">
-          <span>支持模块跳转、明暗模式、7 套设计库色板切换</span>
+          <span>支持模块跳转、明暗模式、12 套主题包与 18 套设计库色板切换</span>
           <span>Ctrl/Cmd + K 唤起 · / 聚焦搜索</span>
         </div>
       </div>
@@ -768,6 +1171,7 @@
     setupEscModalDismiss();
     setupGlobalShortcuts();
     enhanceImportModal();
+    setupTopbarAppearancePicker();
   }
 
   window.GAM = window.GAM || {};
@@ -776,6 +1180,8 @@
     enhanceImportModal,
     openPoolPushModal,
     openCommandPalette,
+    mountAppearancePicker,
+    setupTopbarAppearancePicker,
   };
 
   if (document.readyState === "loading") {
