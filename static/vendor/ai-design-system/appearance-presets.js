@@ -1,8 +1,8 @@
 export const DEFAULT_FONT_STOPS = Object.freeze([
-  { value: 14, label: "较小" },
-  { value: 16, label: "标准" },
-  { value: 17, label: "偏大" },
-  { value: 18, label: "大号" },
+  { value: 14, label: "小" },
+  { value: 15, label: "标准" },
+  { value: 16, label: "大" },
+  { value: 17, label: "特大" },
 ]);
 
 export const DEFAULT_FONT_SIZE_STOPS = DEFAULT_FONT_STOPS;
@@ -28,28 +28,28 @@ export const DEFAULT_DESIGNS = Object.freeze([
 ]);
 
 export const DEFAULT_PALETTES = Object.freeze([
+  { value: "vermilion", label: "朱砂红", swatch: "#B83828" },
   { value: "ios", label: "晴空蓝", swatch: "#007AFF" },
+  { value: "black-gold", label: "鎏金", swatch: "#D4AF37" },
+  { value: "jade", label: "翡翠绿", swatch: "#35765D" },
+  { value: "iris", label: "暮紫", swatch: "#675BB2" },
+  { value: "neutral-black", label: "炭墨", swatch: "#282828" },
+]);
+
+export const ALL_PALETTES = Object.freeze([
+  ...DEFAULT_PALETTES,
   { value: "google", label: "彩阶蓝", swatch: "#0B57D0" },
   { value: "glacier", label: "冰川蓝", swatch: "#0E63E5" },
   { value: "liquid-glass", label: "液态琉璃", swatch: "#0B66E4" },
   { value: "cobalt", label: "深海钴蓝", swatch: "#355AE8" },
   { value: "bento", label: "便当暖白", swatch: "#4F46E5" },
   { value: "obsidian", label: "曜石极光", swatch: "#A78BFA" },
-  { value: "black-gold", label: "黑金流光", swatch: "#D4AF37" },
   { value: "wasteland-industrial", label: "废土工业", swatch: "#C45109" },
-  { value: "neutral-black", label: "中性墨黑", swatch: "#282828" },
   { value: "nexus", label: "玄枢炭墨", swatch: "#282828" },
   { value: "pop", label: "波普撞色", swatch: "#FFD400" },
-  { value: "vermilion", label: "和纸朱印", swatch: "#B83828" },
   { value: "mineral", label: "烟岚石青", swatch: "#355A66" },
-  { value: "jade", label: "翡翠绿", swatch: "#35765D" },
-  { value: "iris", label: "暮紫星云", swatch: "#675BB2" },
   { value: "dream-pink", label: "梦境粉", swatch: "#C84B82" },
   { value: "powder-blue", label: "粉末天青", swatch: "#2B6CB0" },
-]);
-
-export const ALL_PALETTES = Object.freeze([
-  ...DEFAULT_PALETTES,
   { value: "yellow-violet", label: "黄紫", swatch: "#6B46C1" },
   { value: "workspace", label: "工作区", swatch: "#2563EB" },
   { value: "warm", label: "暖陶纸感", swatch: "#B45309" },
@@ -59,10 +59,26 @@ export const ALL_PALETTES = Object.freeze([
 export const DEFAULT_FONTS = Object.freeze([
   {
     value: "geist",
-    label: "极简现代",
+    label: "现代",
     sample: "Aa",
     family: "'Geist Variable', 'Noto Sans SC Variable', sans-serif",
   },
+  {
+    value: "noto-serif",
+    label: "衬线",
+    sample: "文",
+    family: "'Noto Serif SC Variable', serif",
+  },
+  {
+    value: "plex-mono",
+    label: "等宽",
+    sample: "01",
+    family: "'IBM Plex Mono', 'Noto Sans SC Variable', monospace",
+  },
+]);
+
+export const ALL_FONTS = Object.freeze([
+  ...DEFAULT_FONTS,
   {
     value: "system",
     label: "系统原生",
@@ -82,12 +98,6 @@ export const DEFAULT_FONTS = Object.freeze([
     family: "'Noto Sans SC Variable', sans-serif",
   },
   {
-    value: "noto-serif",
-    label: "雅致衬线",
-    sample: "文",
-    family: "'Noto Serif SC Variable', serif",
-  },
-  {
     value: "wenkai",
     label: "霞鹜文楷",
     sample: "楷",
@@ -99,16 +109,6 @@ export const DEFAULT_FONTS = Object.freeze([
     sample: "Sg",
     family: "'Space Grotesk Variable', 'Noto Sans SC Variable', sans-serif",
   },
-  {
-    value: "plex-mono",
-    label: "极客等宽",
-    sample: "01",
-    family: "'IBM Plex Mono', 'Noto Sans SC Variable', monospace",
-  },
-]);
-
-export const ALL_FONTS = Object.freeze([
-  ...DEFAULT_FONTS,
   {
     value: "fraunces",
     label: "展示衬线",
@@ -139,12 +139,12 @@ export const THEME_PACKS = Object.freeze({
     material: "liquid",
     glassVariant: "clear",
     transparency: 56,
-    decoration: "none",
+    decoration: "gradient",
     font: "system",
     headingFont: "system",
     buttonFeel: "standard",
     motion: "soft",
-    swatches: ["#e6eefb", "#007aff", "#090b10", "#0a84ff"],
+    swatches: ["#e3f0ff", "#007aff", "#081224", "#38a3ff"],
   }),
   frost: Object.freeze({
     id: "frost",
@@ -172,6 +172,7 @@ export const THEME_PACKS = Object.freeze({
     design: "glass",
     palette: "black-gold",
     mode: "dark",
+    previewDarkLock: true,
     material: "glass",
     glassVariant: "regular",
     transparency: 68,
@@ -184,9 +185,9 @@ export const THEME_PACKS = Object.freeze({
   }),
   ink: Object.freeze({
     id: "ink",
-    label: "墨界 · 极简黑白",
-    badge: "墨界黑白",
-    description: "高反差纯黑白与零阴影发丝边框的极简工作台",
+    label: "墨界 · 极简工程",
+    badge: "极简工程",
+    description: "纯白工程网格、锐角发丝边框与零阴影极简工作台",
     design: "geist",
     palette: "neutral-black",
     mode: "light",
@@ -404,28 +405,44 @@ export const THEME_PRESETS = Object.freeze(
   ),
 );
 
+export const CURATED_THEME_PACK_IDS = Object.freeze([
+  "paper",
+  "liquid",
+  "frost-gold",
+  "ink",
+]);
+
+function packToBundle(pack) {
+  return Object.freeze({
+    id: pack.id,
+    packId: pack.id,
+    label: pack.label,
+    badge: pack.badge,
+    description: pack.description,
+    design: pack.design,
+    palette: pack.palette,
+    mode: pack.mode,
+    ...(pack.previewDarkLock ? { previewDarkLock: true } : {}),
+    material: pack.material,
+    glassVariant: pack.glassVariant,
+    ...(pack.transparency !== undefined ? { transparency: pack.transparency } : {}),
+    decoration: pack.decoration,
+    font: pack.font,
+    headingFont: pack.headingFont,
+    buttonFeel: pack.buttonFeel,
+    motion: pack.motion,
+    swatches: pack.swatches,
+  });
+}
+
+export const ALL_BUNDLES = Object.freeze(THEME_PACK_LIST.map(packToBundle));
+
 export const DEFAULT_BUNDLES = Object.freeze(
-  THEME_PACK_LIST.map((pack) =>
-    Object.freeze({
-      id: pack.id,
-      packId: pack.id,
-      label: pack.label,
-      badge: pack.badge,
-      description: pack.description,
-      design: pack.design,
-      palette: pack.palette,
-      mode: pack.mode,
-      material: pack.material,
-      glassVariant: pack.glassVariant,
-      ...(pack.transparency !== undefined ? { transparency: pack.transparency } : {}),
-      decoration: pack.decoration,
-      font: pack.font,
-      headingFont: pack.headingFont,
-      buttonFeel: pack.buttonFeel,
-      motion: pack.motion,
-      swatches: pack.swatches,
-    }),
-  ),
+  CURATED_THEME_PACK_IDS.map((id) => packToBundle(THEME_PACKS[id])),
+);
+
+export const EXTENDED_BUNDLES = Object.freeze(
+  ALL_BUNDLES.filter((bundle) => !CURATED_THEME_PACK_IDS.includes(bundle.id)),
 );
 
 export const APPEARANCE_TAB_ORDER = Object.freeze([
@@ -459,7 +476,12 @@ export const APPEARANCE_MODE_CARDS = Object.freeze([
 
 export function resolveAppearanceBundlePreview(bundle, previewMode) {
   if (bundle.preview) return bundle.preview;
-  const effectiveMode = previewMode === "light" || previewMode === "dark" ? previewMode : bundle.mode;
+  const darkLocked = Boolean(bundle.previewDarkLock || bundle.id === "frost-gold" || bundle.packId === "frost-gold");
+  const effectiveMode = darkLocked
+    ? "dark"
+    : previewMode === "light" || previewMode === "dark"
+      ? previewMode
+      : bundle.mode;
   const isDark = effectiveMode === "dark";
   const hasDualSwatches = Array.isArray(bundle.swatches) && bundle.swatches.length >= 4;
   const bg =
@@ -485,35 +507,81 @@ export function resolveAppearanceBundlePreview(bundle, previewMode) {
   };
 }
 
+let themeSwitchToken = 0;
+let inThemeCallback = false;
+
+export function suppressThemeSwitchTransitions(targetRoot) {
+  if (typeof document === "undefined") return () => {};
+  const root = targetRoot ?? document.documentElement;
+  if (!root?.dataset) return () => {};
+  const token = ++themeSwitchToken;
+  root.dataset.uiThemeSwitching = "true";
+  const clear = () => {
+    if (themeSwitchToken === token && root?.dataset) {
+      delete root.dataset.uiThemeSwitching;
+    }
+  };
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(clear);
+    });
+  } else {
+    setTimeout(clear, 32);
+  }
+  return clear;
+}
+
 export function withThemeTransition(applyTheme) {
   if (typeof applyTheme !== "function") return;
-  if (typeof document === "undefined") {
+  if (typeof document === "undefined" || inThemeCallback) {
     applyTheme();
     return;
   }
   const root = document.documentElement;
+  const token = ++themeSwitchToken;
+  const clearSwitching = () => {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (themeSwitchToken === token && root?.dataset) {
+            delete root.dataset.uiThemeSwitching;
+          }
+        });
+      });
+    } else if (themeSwitchToken === token && root?.dataset) {
+      delete root.dataset.uiThemeSwitching;
+    }
+  };
+  const runApply = () => {
+    inThemeCallback = true;
+    try {
+      applyTheme();
+    } finally {
+      inThemeCallback = false;
+    }
+  };
   const reduce =
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
       : null;
-  if (typeof document.startViewTransition === "function" && !reduce?.matches) {
-    const transition = document.startViewTransition(() => applyTheme());
-    transition?.ready?.catch?.(() => {});
-    transition?.finished?.catch?.(() => {});
-    return;
-  }
   if (root?.dataset) root.dataset.uiThemeSwitching = "true";
+  if (typeof document.startViewTransition === "function" && !reduce?.matches) {
+    try {
+      const transition = document.startViewTransition(runApply);
+      transition?.ready?.catch?.(() => {});
+      Promise.resolve(transition?.finished)
+        .catch(() => {})
+        .finally(clearSwitching);
+      return;
+    } catch {
+      // Fall through to synchronous fallback when ViewTransition cannot start
+    }
+  }
   try {
-    applyTheme();
+    runApply();
     if (root) void root.offsetHeight;
   } finally {
-    if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => {
-        if (root?.dataset) delete root.dataset.uiThemeSwitching;
-      });
-    } else if (root?.dataset) {
-      delete root.dataset.uiThemeSwitching;
-    }
+    clearSwitching();
   }
 }
 

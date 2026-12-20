@@ -56,14 +56,14 @@
 
   const DEFAULT_APPEARANCE = {
     theme: "light",
-    design: "glass",
-    palette: "cobalt",
+    design: "ios",
+    palette: "ios",
     font: "geist",
     fontSize: 16,
     density: "default",
     fontScale: 1,
     material: "liquid",
-    pack: "",
+    pack: "liquid",
     spotlight: true,
   };
 
@@ -235,8 +235,8 @@
     if (!doc || !doc.documentElement) return;
     const root = doc.documentElement;
     const theme = appearance.theme === "dark" ? "dark" : "light";
-    const design = ALLOWED_DESIGNS.includes(appearance.design) ? appearance.design : "glass";
-    const palette = ALLOWED_PALETTES.includes(appearance.palette) ? appearance.palette : "cobalt";
+    const design = ALLOWED_DESIGNS.includes(appearance.design) ? appearance.design : "ios";
+    const palette = ALLOWED_PALETTES.includes(appearance.palette) ? appearance.palette : "ios";
     const font = ALLOWED_FONTS.includes(appearance.font) ? appearance.font : "geist";
     const material = ALLOWED_MATERIALS.includes(appearance.material)
       ? appearance.material

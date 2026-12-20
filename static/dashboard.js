@@ -148,7 +148,23 @@
     return value;
   }
 
-  function renderRank(element, rows, key, emptyText) {
+  function resolveRankTone(row, key, fallbackTone) {
+    if (fallbackTone === "danger" || fallbackTone === "warning") return fallbackTone;
+    const raw = String(row?.[key] || "").toLowerCase();
+    if (key === "type") {
+      if (raw === "banned") return "danger";
+      if (raw === "security") return "warning";
+      return "accent";
+    }
+    if (key === "status") {
+      if (raw === "error" || raw === "failed") return "danger";
+      if (raw === "idle" || raw === "unknown") return "warning";
+      return "accent";
+    }
+    return fallbackTone || "accent";
+  }
+
+  function renderRank(element, rows, key, emptyText, options = {}) {
     if (!element) return;
     const list = Array.isArray(rows) ? rows.filter((row) => Number(row?.count || 0) > 0) : [];
     if (!list.length) {
@@ -157,23 +173,81 @@
       return;
     }
     const max = Math.max(...list.map((row) => Number(row.count || 0)), 1);
+    const defaultTone = options.tone || "accent";
     element.classList.remove("empty");
     element.innerHTML = list.slice(0, 8).map((row) => {
       const count = Number(row.count || 0);
-      const width = Math.max(6, Math.round((count / max) * 100));
+      const width = Math.max(4, Math.round((count / max) * 100));
+      const tone = resolveRankTone(row, key, defaultTone);
       return `
-        <div class="dashboard-rank-row">
-          <div>
+        <div class="dashboard-rank-row" data-tone="${tone}">
+          <div class="dashboard-rank-head">
             <strong>${escapeHtml(rankLabel(row, key))}</strong>
             <span>${numberText(count)}</span>
           </div>
-          <i style="width:${width}%"></i>
+          <div class="dashboard-rank-track"><i style="width:${width}%"></i></div>
         </div>
       `;
     }).join("");
   }
 
-  function renderBars(element, rows, emptyText) {
+  function buildMonotoneSplinePath(points, plotTop, plotBottom) {
+    if (!points.length) return "";
+    if (points.length === 1) {
+      return `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
+    }
+    const n = points.length;
+    const dx = new Array(n - 1);
+    const dy = new Array(n - 1);
+    const secant = new Array(n - 1);
+    for (let i = 0; i < n - 1; i += 1) {
+      dx[i] = points[i + 1].x - points[i].x;
+      dy[i] = points[i + 1].y - points[i].y;
+      secant[i] = dx[i] > 0 ? dy[i] / dx[i] : 0;
+    }
+    const tangent = new Array(n);
+    tangent[0] = secant[0];
+    tangent[n - 1] = secant[n - 2];
+    for (let i = 1; i < n - 1; i += 1) {
+      if (secant[i - 1] * secant[i] <= 0) {
+        tangent[i] = 0;
+      } else {
+        const w1 = 2 * dx[i] + dx[i - 1];
+        const w2 = dx[i] + 2 * dx[i - 1];
+        tangent[i] = (w1 + w2) / (w1 / secant[i - 1] + w2 / secant[i]);
+      }
+    }
+    for (let i = 0; i < n - 1; i += 1) {
+      if (secant[i] === 0) {
+        tangent[i] = 0;
+        tangent[i + 1] = 0;
+      } else {
+        const a = tangent[i] / secant[i];
+        const b = tangent[i + 1] / secant[i];
+        const norm = Math.hypot(a, b);
+        if (norm > 3) {
+          const tau = 3 / norm;
+          tangent[i] = tau * a * secant[i];
+          tangent[i + 1] = tau * b * secant[i];
+        }
+      }
+    }
+    const clampY = (y) => Math.min(plotBottom, Math.max(plotTop, y));
+    const segments = [`M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`];
+    for (let i = 0; i < n - 1; i += 1) {
+      const step = dx[i] / 3;
+      const cp1x = points[i].x + step;
+      const cp1y = clampY(points[i].y + tangent[i] * step);
+      const cp2x = points[i + 1].x - step;
+      const cp2y = clampY(points[i + 1].y - tangent[i + 1] * step);
+      segments.push(
+        `C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${points[i + 1].x.toFixed(2)} ${points[i + 1].y.toFixed(2)}`
+      );
+    }
+    return segments.join(" ");
+  }
+
+  function renderBars(element, rows, emptyText, options = {}) {
     const list = Array.isArray(rows) ? rows : [];
     if (!element) return;
     if (!list.length) {
@@ -181,20 +255,203 @@
       element.textContent = emptyText;
       return;
     }
-    const max = Math.max(...list.map((row) => Number(row.count || 0)), 1);
-    element.classList.remove("empty");
-    element.innerHTML = list.map((row) => {
-      const count = Number(row.count || 0);
-      const height = Math.max(count ? 10 : 2, Math.round((count / max) * 86));
-      const label = String(row.date || "").slice(5);
+
+    const compact = Boolean(options.compact ?? element.classList.contains("compact"));
+    const tone = options.tone || element.dataset.tone || (compact ? "accent" : "danger");
+    const gradId = `splineGrad-${safeClassName(options.id || element.id || tone)}`;
+    const width = 640;
+    const height = compact ? 156 : 184;
+    const padLeft = 38;
+    const padRight = 14;
+    const padTop = 14;
+    const padBottom = 26;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+    const plotBottom = padTop + plotH;
+
+    const counts = list.map((row) => Math.max(0, Number(row?.count || 0) || 0));
+    const total = counts.reduce((sum, n) => sum + n, 0);
+    const rawMax = Math.max(...counts, 0);
+    const yMax = rawMax > 0 ? rawMax : 1;
+
+    const points = list.map((row, index) => {
+      const count = counts[index];
+      const x = list.length === 1
+        ? padLeft + plotW / 2
+        : padLeft + (index / (list.length - 1)) * plotW;
+      const y = rawMax > 0
+        ? plotBottom - (count / yMax) * plotH
+        : plotBottom;
+      const date = String(row?.date || "");
+      return {
+        index,
+        date,
+        shortDate: date.length >= 10 ? date.slice(5) : date,
+        count,
+        x,
+        y,
+      };
+    });
+
+    const gridRows = rawMax >= 2
+      ? [
+          { y: padTop, label: numberText(rawMax) },
+          { y: padTop + plotH / 2, label: numberText(Math.round(rawMax / 2)) },
+          { y: plotBottom, label: "0" },
+        ]
+      : rawMax === 1
+        ? [
+            { y: padTop, label: "1" },
+            { y: padTop + plotH / 2, label: "" },
+            { y: plotBottom, label: "0" },
+          ]
+        : [
+            { y: padTop, label: "" },
+            { y: padTop + plotH / 2, label: "" },
+            { y: plotBottom, label: "0" },
+          ];
+
+    const tickIndices = [];
+    if (points.length <= 7) {
+      for (let i = 0; i < points.length; i += 1) tickIndices.push(i);
+    } else {
+      const targetTicks = 6;
+      for (let k = 0; k < targetTicks; k += 1) {
+        const idx = Math.round((k * (points.length - 1)) / (targetTicks - 1));
+        if (!tickIndices.includes(idx)) tickIndices.push(idx);
+      }
+    }
+
+    let linePath = "";
+    let areaPath = "";
+    if (points.length >= 2) {
+      linePath = buildMonotoneSplinePath(points, padTop, plotBottom);
+      areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(2)} ${plotBottom.toFixed(2)} L ${points[0].x.toFixed(2)} ${plotBottom.toFixed(2)} Z`;
+    } else {
+      const x1 = Math.max(padLeft, points[0].x - 28);
+      const x2 = Math.min(padLeft + plotW, points[0].x + 28);
+      linePath = `M ${x1.toFixed(2)} ${points[0].y.toFixed(2)} L ${x2.toFixed(2)} ${points[0].y.toFixed(2)}`;
+      areaPath = `${linePath} L ${x2.toFixed(2)} ${plotBottom.toFixed(2)} L ${x1.toFixed(2)} ${plotBottom.toFixed(2)} Z`;
+    }
+
+    const gridMarkup = gridRows.map((row, idx) => {
+      const isBaseline = idx === gridRows.length - 1;
+      const y = row.y.toFixed(1);
       return `
-        <div class="dashboard-bar" title="${escapeHtml(row.date)}：${numberText(count)}">
-          <span>${numberText(count)}</span>
-          <i style="height:${height}%"></i>
-          <em>${escapeHtml(label)}</em>
-        </div>
+        <line class="dashboard-spline-grid${isBaseline ? " is-base" : ""}" x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}"></line>
+        ${row.label ? `<text class="dashboard-spline-axis" x="${padLeft - 8}" y="${(row.y + 3.5).toFixed(1)}" text-anchor="end">${escapeHtml(row.label)}</text>` : ""}
       `;
     }).join("");
+
+    const xAxisMarkup = tickIndices.map((idx) => {
+      const pt = points[idx];
+      const anchor = points.length === 1
+        ? "middle"
+        : idx === 0
+          ? "start"
+          : idx === points.length - 1
+            ? "end"
+            : "middle";
+      return `<text class="dashboard-spline-axis" x="${pt.x.toFixed(1)}" y="${(height - 6).toFixed(1)}" text-anchor="${anchor}">${escapeHtml(pt.shortDate || pt.date)}</text>`;
+    }).join("");
+
+    const markerMarkup = points.length <= 14
+      ? points.map((pt) => `<circle class="dashboard-spline-node" cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="2.3"></circle>`).join("")
+      : `<circle class="dashboard-spline-node is-latest" cx="${points[points.length - 1].x.toFixed(2)}" cy="${points[points.length - 1].y.toFixed(2)}" r="2.6"></circle>`;
+
+    const latestPoint = points[points.length - 1];
+    const idleReadout = latestPoint
+      ? `${latestPoint.shortDate || latestPoint.date} · ${numberText(latestPoint.count)}`
+      : "-";
+
+    element.classList.remove("empty");
+    element.dataset.tone = tone;
+    element.innerHTML = `
+      <div class="dashboard-spline" data-tone="${tone}">
+        <div class="dashboard-spline-meta">
+          <div class="dashboard-spline-stats">
+            <span>${escapeHtml(text("合计", "Total"))} <strong>${numberText(total)}</strong></span>
+            <span>${escapeHtml(text("峰值", "Peak"))} <strong>${numberText(rawMax)}</strong></span>
+          </div>
+          <span class="dashboard-spline-readout">${escapeHtml(idleReadout)}</span>
+        </div>
+        <div class="dashboard-spline-stage">
+          <svg class="dashboard-spline-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(element.getAttribute("aria-label") || "")}">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="dashboard-spline-stop-top"></stop>
+                <stop offset="100%" class="dashboard-spline-stop-bot"></stop>
+              </linearGradient>
+            </defs>
+            ${gridMarkup}
+            <path class="dashboard-spline-area" d="${areaPath}" fill="url(#${gradId})"></path>
+            <path class="dashboard-spline-line" d="${linePath}"></path>
+            ${markerMarkup}
+            ${xAxisMarkup}
+            <g class="dashboard-spline-hover">
+              <line class="dashboard-spline-guide" x1="${latestPoint.x.toFixed(2)}" y1="${padTop}" x2="${latestPoint.x.toFixed(2)}" y2="${plotBottom}"></line>
+              <circle class="dashboard-spline-dot" cx="${latestPoint.x.toFixed(2)}" cy="${latestPoint.y.toFixed(2)}" r="4"></circle>
+            </g>
+          </svg>
+          <div class="dashboard-spline-badge" hidden></div>
+        </div>
+      </div>
+    `;
+
+    const stage = element.querySelector(".dashboard-spline-stage");
+    const svg = element.querySelector(".dashboard-spline-svg");
+    const hoverGroup = element.querySelector(".dashboard-spline-hover");
+    const guide = element.querySelector(".dashboard-spline-guide");
+    const activeDot = element.querySelector(".dashboard-spline-dot");
+    const badge = element.querySelector(".dashboard-spline-badge");
+    const readout = element.querySelector(".dashboard-spline-readout");
+    if (!stage || !svg || !hoverGroup || !guide || !activeDot || !badge) return;
+
+    const updateAtClientX = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      const relX = ((clientX - rect.left) / rect.width) * width;
+      let nearest = points[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < points.length; i += 1) {
+        const dist = Math.abs(points[i].x - relX);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearest = points[i];
+        }
+      }
+      const px = nearest.x.toFixed(2);
+      const py = nearest.y.toFixed(2);
+      guide.setAttribute("x1", px);
+      guide.setAttribute("x2", px);
+      activeDot.setAttribute("cx", px);
+      activeDot.setAttribute("cy", py);
+      hoverGroup.setAttribute("data-active", "true");
+      const pctX = (nearest.x / width) * 100;
+      const pctY = (nearest.y / height) * 100;
+      badge.hidden = false;
+      badge.style.left = `${pctX.toFixed(2)}%`;
+      badge.style.top = `${Math.max(10, Math.min(76, pctY)).toFixed(2)}%`;
+      badge.dataset.align = pctX < 18 ? "left" : pctX > 82 ? "right" : "center";
+      badge.innerHTML = `<em>${escapeHtml(nearest.date || nearest.shortDate)}</em><strong>${numberText(nearest.count)}</strong>`;
+      if (readout) {
+        readout.textContent = `${nearest.date || nearest.shortDate} · ${numberText(nearest.count)}`;
+        readout.dataset.hot = "true";
+      }
+    };
+
+    const clearHover = () => {
+      hoverGroup.removeAttribute("data-active");
+      badge.hidden = true;
+      if (readout) {
+        readout.textContent = idleReadout;
+        readout.removeAttribute("data-hot");
+      }
+    };
+
+    stage.addEventListener("pointermove", (event) => updateAtClientX(event.clientX));
+    stage.addEventListener("pointerdown", (event) => updateAtClientX(event.clientX));
+    stage.addEventListener("pointerleave", clearHover);
   }
 
   function riskText(level, reason) {
@@ -278,14 +535,14 @@
     setText(els.refreshToday, numberText(refresh.today));
     setText(els.refreshWeek, numberText(refresh.last_7_days));
 
-    renderBars(els.banDailyBars, banned.daily, text("暂无趋势数据", "No trend data"));
-    renderBars(els.messageDailyBars, messages.daily, text("暂无缓存趋势数据", "No cached mail trend"));
-    renderRank(els.banDomainRank, banned.domains, "domain", text("暂无封禁域名统计", "No banned domain stats"));
-    renderRank(els.planRank, refresh.plans, "plan_type", text("暂无账号类型统计", "No plan stats"));
-    renderRank(els.mailboxStatusRank, mailboxes.status, "status", text("暂无邮箱状态统计", "No mailbox status stats"));
-    renderRank(els.mailboxErrorRank, mailboxes.errors, "error_code", text("暂无邮箱错误统计", "No mailbox error stats"));
-    renderRank(els.messageTypeRank, messages.types, "type", text("暂无邮件分类统计", "No mail type stats"));
-    renderRank(els.messageSourceRank, messages.sources, "source", text("暂无取信来源统计", "No mail source stats"));
+    renderBars(els.banDailyBars, banned.daily, text("暂无趋势数据", "No trend data"), { tone: "danger", compact: false, id: "ban-daily" });
+    renderBars(els.messageDailyBars, messages.daily, text("暂无缓存趋势数据", "No cached mail trend"), { tone: "accent", compact: true, id: "msg-daily" });
+    renderRank(els.banDomainRank, banned.domains, "domain", text("暂无封禁域名统计", "No banned domain stats"), { tone: "danger" });
+    renderRank(els.planRank, refresh.plans, "plan_type", text("暂无账号类型统计", "No plan stats"), { tone: "accent" });
+    renderRank(els.mailboxStatusRank, mailboxes.status, "status", text("暂无邮箱状态统计", "No mailbox status stats"), { tone: "accent" });
+    renderRank(els.mailboxErrorRank, mailboxes.errors, "error_code", text("暂无邮箱错误统计", "No mailbox error stats"), { tone: "warning" });
+    renderRank(els.messageTypeRank, messages.types, "type", text("暂无邮件分类统计", "No mail type stats"), { tone: "accent" });
+    renderRank(els.messageSourceRank, messages.sources, "source", text("暂无取信来源统计", "No mail source stats"), { tone: "accent" });
     renderMessages(banned.messages);
 
     const generated = compactDate(data.generated_at);

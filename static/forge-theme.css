@@ -55,6 +55,9 @@
   --lg-table-head: rgba(240, 246, 255, 0.88);
   --lg-card-bg: var(--lg-well-bg);
   --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root.ui-theme[data-ui-design="glass"] {
   --ui-surface: rgba(255, 255, 255, 0.76);
   --ui-border: rgba(15, 28, 52, 0.10);
   --ui-text: #131b26;
@@ -282,8 +285,9 @@ button,
 .gam-pill-btn:hover,
 button:hover:not(:disabled),
 .button:hover:not(:disabled) {
-  transform: translateY(-1px);
   background: var(--lg-pill-hover) !important;
+  border-color: color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 36%, var(--lg-hairline)) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ui-text, var(--lg-text)) 7%, transparent);
 }
 
 .module-tabs {
@@ -356,6 +360,7 @@ button:not(.primary):not(.button-primary):not(.module-tab):not(.gam-pill-btn):no
 .primary:hover:not(:disabled),
 .button-primary:hover:not(:disabled),
 .segmented button[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: transparent !important;
   background: linear-gradient(135deg, color-mix(in srgb, var(--lg-accent) 78%, #07101f) 0%, color-mix(in srgb, var(--lg-accent) 62%, #050b16) 100%) !important;
   color: #ffffff !important;
 }
@@ -648,13 +653,22 @@ code {
   text-align: left;
   padding: 12px 14px !important;
   border-radius: var(--radius-well) !important;
-  border: 1px solid var(--lg-hairline) !important;
-  background: var(--lg-well-bg) !important;
+  border: 1px solid var(--ui-border, var(--lg-hairline)) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 28%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent) !important;
   white-space: normal !important;
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-height: auto !important;
+}
+
+.gam-engine-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 40%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-raised, var(--lg-pill-hover)) !important;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ui-text, #131b26) 8%, transparent) !important;
 }
 
 .gam-engine-card strong {
@@ -839,7 +853,7 @@ code {
 .gam-quick-otp-code {
   font-family: var(--font-mono);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--lg-accent);
   font-variant-numeric: tabular-nums;
@@ -926,9 +940,12 @@ code {
 .gam-health-pill {
   text-align: left;
   padding: 10px 14px !important;
-  border-radius: var(--radius-well) !important;
-  border: 1px solid var(--lg-hairline) !important;
-  background: var(--lg-well-bg) !important;
+  border-radius: var(--ui-panel-radius, var(--radius-well)) !important;
+  border: 1px solid var(--ui-border, var(--lg-hairline)) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent) !important;
   display: flex !important;
   flex-direction: column;
   align-items: flex-start !important;
@@ -939,9 +956,15 @@ code {
   white-space: normal !important;
 }
 
+.gam-health-pill:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 38%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-raised, var(--lg-pill-hover)) !important;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ui-text, #131b26) 8%, transparent) !important;
+}
+
 .gam-health-pill span {
   font-size: 11px;
-  color: var(--lg-muted);
+  color: var(--ui-muted, var(--lg-muted));
   font-weight: 600;
 }
 
@@ -949,17 +972,17 @@ code {
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--lg-text);
+  color: var(--ui-text, var(--lg-text));
 }
 
-.gam-health-pill[data-tone="ok"] strong { color: var(--lg-success); }
-.gam-health-pill[data-tone="local"] strong { color: var(--lg-warning); }
-.gam-health-pill[data-tone="invalid"] strong { color: var(--lg-danger); }
+.gam-health-pill[data-tone="ok"] strong { color: var(--ui-success, var(--lg-success)); }
+.gam-health-pill[data-tone="local"] strong { color: var(--ui-warning, var(--lg-warning)); }
+.gam-health-pill[data-tone="invalid"] strong { color: var(--ui-danger, var(--lg-danger)); }
 
 .gam-health-pill.is-active {
-  border-color: var(--lg-accent) !important;
-  background: var(--lg-pill-active-bg) !important;
-  box-shadow: 0 0 0 2px var(--lg-accent-soft) !important;
+  border-color: var(--ui-accent, var(--lg-accent)) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 30%, transparent) !important;
 }
 
 /* Unified Modals & Pool Push Dialog */
@@ -1284,7 +1307,7 @@ code {
   font-size: 12px !important;
   font-weight: 700 !important;
   cursor: pointer;
-  transition: border-color 0.16s var(--lg-ease), box-shadow 0.16s var(--lg-ease), transform 0.16s var(--lg-ease) !important;
+  transition: border-color 0.16s var(--lg-ease), box-shadow 0.16s var(--lg-ease), background-color 0.16s var(--lg-ease) !important;
 }
 
 .gam-palette-chip i {
@@ -1298,7 +1321,8 @@ code {
 
 .gam-palette-chip:hover {
   border-color: color-mix(in srgb, var(--lg-accent) 45%, transparent) !important;
-  transform: translateY(-1px);
+  background: var(--lg-pill-hover) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ui-text, var(--lg-text)) 7%, transparent);
 }
 
 .gam-palette-chip.active,
@@ -1921,39 +1945,58 @@ select {
 
 .account-stat {
   min-height: 58px !important;
-  padding: 8px 12px !important;
-  background: var(--lg-well-bg) !important;
-  border-color: var(--lg-hairline) !important;
+  padding: 10px 12px !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  border: 1px solid var(--ui-border, var(--lg-hairline)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent) !important;
 }
 
 .account-stat span {
-  color: var(--lg-muted) !important;
+  color: var(--ui-muted, var(--lg-muted)) !important;
 }
 
 .account-stat strong {
-  color: var(--lg-text) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
   font-size: 20px !important;
   font-variant-numeric: tabular-nums;
 }
 
 .account-stat.premium {
-  border-color: color-mix(in srgb, var(--lg-accent) 34%, transparent) !important;
-  background: color-mix(in srgb, var(--lg-accent) 10%, var(--lg-well-bg)) !important;
+  border-color: color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 28%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+}
+
+.account-stat.premium strong {
+  color: var(--ui-accent, var(--lg-accent)) !important;
 }
 
 .account-stat.promo {
-  border-color: color-mix(in srgb, var(--lg-success) 34%, transparent) !important;
-  background: color-mix(in srgb, var(--lg-success) 10%, var(--lg-well-bg)) !important;
+  border-color: color-mix(in srgb, var(--ui-success, var(--lg-success)) 28%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+}
+
+.account-stat.promo strong {
+  color: var(--ui-success, var(--lg-success)) !important;
 }
 
 .account-stat.danger {
-  border-color: color-mix(in srgb, var(--lg-danger) 34%, transparent) !important;
-  background: color-mix(in srgb, var(--lg-danger) 10%, var(--lg-well-bg)) !important;
+  border-color: color-mix(in srgb, var(--ui-danger, var(--lg-danger)) 28%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+}
+
+.account-stat.danger strong {
+  color: var(--ui-danger, var(--lg-danger)) !important;
 }
 
 .account-stat.warning {
-  border-color: color-mix(in srgb, var(--lg-warning) 34%, transparent) !important;
-  background: color-mix(in srgb, var(--lg-warning) 10%, var(--lg-well-bg)) !important;
+  border-color: color-mix(in srgb, var(--ui-warning, var(--lg-warning)) 28%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+}
+
+.account-stat.warning strong {
+  color: var(--ui-warning, var(--lg-warning)) !important;
 }
 
 .account-risk-note,
@@ -2039,14 +2082,36 @@ select {
   color: var(--lg-muted) !important;
 }
 
-/* Dashboard Page (/dashboard.html): Top 8 Insight & KPI Cards Dark Mode Parity */
+/* Dashboard Page (/dashboard.html): 1px Porcelain Hairline Cards, Splines & Semantic Rails */
 .dashboard-risk-card,
 .dashboard-insight-card,
 .dashboard-kpi,
 .dashboard-mini-grid > * {
-  background: var(--lg-well-bg) !important;
-  border-color: var(--lg-hairline) !important;
-  color: var(--lg-text) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  border: 1px solid var(--ui-border, var(--lg-hairline)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
+}
+
+:root[data-theme="dark"] .dashboard-risk-card,
+:root[data-theme="dark"] .dashboard-insight-card,
+:root[data-theme="dark"] .dashboard-kpi,
+:root[data-theme="dark"] .dashboard-mini-grid > *,
+:root[data-theme="dark"] .account-stat,
+:root[data-theme="dark"] .cf-stat-card,
+:root[data-theme="dark"] .gam-health-pill,
+:root.ui-theme[data-ui-mode="dark"] .dashboard-risk-card,
+:root.ui-theme[data-ui-mode="dark"] .dashboard-insight-card,
+:root.ui-theme[data-ui-mode="dark"] .dashboard-kpi,
+:root.ui-theme[data-ui-mode="dark"] .dashboard-mini-grid > *,
+:root.ui-theme[data-ui-mode="dark"] .account-stat,
+:root.ui-theme[data-ui-mode="dark"] .cf-stat-card,
+:root.ui-theme[data-ui-mode="dark"] .gam-health-pill {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.24) !important;
 }
 
 .dashboard-risk-card span,
@@ -2056,50 +2121,100 @@ select {
 .dashboard-kpi span,
 .dashboard-kpi em,
 .dashboard-mini-grid span {
-  color: var(--lg-muted) !important;
+  color: var(--ui-muted, var(--lg-muted)) !important;
 }
 
 .dashboard-risk-card strong,
 .dashboard-insight-card strong,
-.dashboard-kpi strong {
-  color: var(--lg-text) !important;
+.dashboard-kpi strong,
+.dashboard-mini-grid strong {
+  color: var(--ui-text, var(--lg-text)) !important;
   font-variant-numeric: tabular-nums;
 }
 
 .dashboard-risk-card.high strong,
 .dashboard-kpi.danger strong {
-  color: var(--lg-danger) !important;
+  color: var(--ui-danger, var(--lg-danger)) !important;
 }
 
 .dashboard-risk-card.warning strong,
 .dashboard-kpi.warning strong {
-  color: var(--lg-warning) !important;
+  color: var(--ui-warning, var(--lg-warning)) !important;
 }
 
 .dashboard-risk-card.attention strong {
-  color: var(--lg-accent) !important;
+  color: var(--ui-accent, var(--lg-accent)) !important;
 }
 
 .dashboard-risk-card.normal strong,
 .dashboard-kpi.ok strong {
-  color: var(--lg-success) !important;
+  color: var(--ui-success, var(--lg-success)) !important;
 }
 
-/* CF Pool Page (/cf.html): Card Surface Token Fix */
+.dashboard-table {
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
+}
+
+.dashboard-table th {
+  background: var(--lg-table-head) !important;
+  color: var(--ui-muted, var(--lg-muted)) !important;
+  border-bottom-color: var(--ui-border, var(--lg-hairline)) !important;
+}
+
+.dashboard-table td {
+  border-bottom-color: var(--ui-border, var(--lg-hairline)) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
+}
+
+.dashboard-table td strong {
+  color: var(--ui-text, var(--lg-text)) !important;
+}
+
+/* Tokenized 3px Hairline Progress Meters (#mailProgress, #queueProgress, #login-progress) */
+.inline-progress::before,
+.queue-progress span,
+.login-progress .progress-track {
+  height: 3px !important;
+  background: color-mix(in srgb, var(--ui-border, var(--lg-hairline)) 88%, transparent) !important;
+}
+
+.inline-progress i,
+.queue-progress i,
+.login-progress .progress-track span {
+  background: var(--ui-accent, var(--lg-accent)) !important;
+  box-shadow: none !important;
+}
+
+.inline-progress i {
+  height: 3px !important;
+}
+
+/* CF Pool Page (/cf.html): 1px Porcelain Hairline Cards */
 .cf-stat-card,
 .cf-account-card,
 .cf-provision-card {
-  background: var(--lg-well-bg) !important;
-  border-color: var(--lg-hairline) !important;
-  color: var(--lg-text) !important;
+  background: var(--ui-surface, var(--lg-card-bg)) !important;
+  border: 1px solid var(--ui-border, var(--lg-hairline)) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
+}
+
+.cf-account-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ui-accent, var(--lg-accent)) 38%, var(--ui-border, var(--lg-hairline))) !important;
+  background: var(--ui-raised, var(--lg-pill-hover)) !important;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ui-text, #131b26) 8%, transparent) !important;
 }
 
 .cf-stat-card span {
-  color: var(--lg-muted) !important;
+  color: var(--ui-muted, var(--lg-muted)) !important;
 }
 
 .cf-stat-card strong {
-  color: var(--lg-text) !important;
+  color: var(--ui-text, var(--lg-text)) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Warehouse Page (/warehouse.html): Dark Mode Card & Action Fix */

@@ -819,10 +819,10 @@
       }
 
       .progress-track {
-        height: 8px;
+        height: 3px;
         overflow: hidden;
         border-radius: 999px;
-        background: rgba(47, 117, 255, 0.12);
+        background: color-mix(in srgb, var(--ui-border, rgba(142, 165, 199, 0.36)) 88%, transparent);
       }
 
       .progress-track span {
@@ -830,14 +830,16 @@
         width: 0%;
         height: 100%;
         border-radius: inherit;
-        background: linear-gradient(90deg, #3c82ff, #08add8);
+        background: var(--ui-accent, var(--accent));
         transition: width 180ms ease;
       }
 
       .progress-meta {
-        color: var(--muted);
-        font-size: 0.8rem;
-        font-weight: 800;
+        color: var(--ui-muted, var(--muted));
+        font-family: var(--ui-font-mono, var(--mono));
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
       }
 
       .job-log-list {
@@ -1004,6 +1006,7 @@
     <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}" />
     <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}" />
     <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}" />
+    <link rel="stylesheet" href="/vendor/ai-design-system/kinetic.css?v={{APP_VERSION}}" />
     <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}" />
   <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
   <script src="/shared/user-settings.js?v={{APP_VERSION}}" defer></script>

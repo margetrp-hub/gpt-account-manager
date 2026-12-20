@@ -261,7 +261,7 @@ a {
   background: rgba(255, 255, 255, 0.66);
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   padding: 7px 10px;
 }
 
@@ -287,7 +287,7 @@ a {
   gap: 5px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .recover-tools input {
@@ -358,7 +358,7 @@ a {
   gap: 5px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .recover-backup-grid input[type="password"] {
@@ -419,7 +419,7 @@ a {
   gap: 5px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .recover-vault-grid input {
@@ -533,7 +533,7 @@ a {
   color: #28506e;
   text-decoration: none;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   padding: 4px 7px;
   cursor: pointer;
 }
@@ -564,7 +564,7 @@ a {
 .usage-badge strong {
   color: #17395d;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .topnav a:hover,
@@ -641,7 +641,7 @@ a {
   color: #4a6286;
   text-decoration: none;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .plugin-tab:hover {
@@ -1128,7 +1128,7 @@ button:disabled {
   text-align: center;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .inline-form,
@@ -1375,7 +1375,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: rgba(37, 64, 95, 0.08);
   color: #426384;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 600;
   transition: transform 0.18s ease, background 0.18s ease;
 }
 
@@ -1403,7 +1403,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 
 .refresh-config-block summary strong {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .refresh-config-block summary em {
@@ -1426,7 +1426,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: rgba(239, 246, 255, 0.86);
   color: #2563eb;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .refresh-config-body {
@@ -1478,7 +1478,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   min-width: 0;
   color: #64748b;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1515,7 +1515,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 }
 
 .credential-hint-bar strong {
-  font-weight: 900;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1729,7 +1729,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 .phone-section-heading strong {
   color: #25405f;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .phone-provider-toolbar,
@@ -1813,7 +1813,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   white-space: nowrap;
   color: #64748b;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -1948,7 +1948,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   gap: 5px;
   color: #526983;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1988,7 +1988,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   border-radius: 999px;
   color: #526983;
   font-size: 10.5px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .phone-mode-tabs input:checked + span {
@@ -2076,7 +2076,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: rgba(248, 251, 255, 0.72);
   color: #526983;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2108,13 +2108,13 @@ body.mailbox-controls-collapsed .mailbox-panel {
 .phone-code-panel strong {
   color: #25405f;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .phone-code-panel span {
   color: #64748b;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .phone-code-panel button {
@@ -2229,7 +2229,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: rgba(236, 245, 255, 0.8);
   color: #2563eb;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .queue-action-stack {
@@ -2262,7 +2262,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   background: rgba(236, 245, 255, 0.75);
   color: #25405f;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -2468,14 +2468,13 @@ body.mailbox-controls-collapsed .mailbox-panel {
   border: 1px solid rgba(209, 224, 244, 0.78);
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.62);
-  transition: border-color var(--motion-fast), background-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast);
+  transition: border-color var(--motion-fast), background-color var(--motion-fast), box-shadow var(--motion-fast);
 }
 
 .mailbox-row:hover {
   border-color: rgba(47, 117, 255, 0.32);
   background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 7px 18px rgba(47, 117, 255, 0.08);
-  transform: translateX(1px);
+  box-shadow: 0 2px 8px rgba(47, 117, 255, 0.08);
 }
 
 .mailbox-row.active {
@@ -2546,7 +2545,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   color: var(--muted);
   font-size: 10.5px;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .mailbox-meta i {
@@ -2555,7 +2554,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   color: #6a7c94;
   font-size: 9.5px;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2585,7 +2584,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   border-radius: 999px;
   background: rgba(117, 132, 151, 0.1);
   color: #5f6f86;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .source-badge {
@@ -2597,7 +2596,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   border-radius: 999px;
   font-size: 10px;
   line-height: 1.3;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .source-badge.ms {
@@ -2716,7 +2715,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   align-items: center;
   gap: 7px;
   min-width: 150px;
-  color: var(--accent);
+  color: var(--ui-accent, var(--accent));
   font-size: 11px;
 }
 
@@ -2728,10 +2727,10 @@ body.mailbox-controls-collapsed .mailbox-panel {
   display: block;
   width: 0%;
   max-width: 100%;
-  height: 6px;
+  height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), #15a1a1);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.32) inset;
+  background: var(--ui-accent, var(--accent));
+  box-shadow: none;
   transition: width var(--motion-med);
 }
 
@@ -2740,9 +2739,9 @@ body.mailbox-controls-collapsed .mailbox-panel {
   content: "";
   grid-column: 1;
   grid-row: 1;
-  height: 6px;
+  height: 3px;
   border-radius: 999px;
-  background: rgba(142, 165, 199, .22);
+  background: color-mix(in srgb, var(--ui-border, rgba(142, 165, 199, 0.36)) 88%, transparent);
   overflow: hidden;
 }
 
@@ -2754,6 +2753,9 @@ body.mailbox-controls-collapsed .mailbox-panel {
 .inline-progress em {
   grid-column: 2;
   font-style: normal;
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted, var(--muted));
   white-space: nowrap;
 }
 
@@ -2763,9 +2765,9 @@ body.mailbox-controls-collapsed .mailbox-panel {
   align-items: center;
   gap: 8px;
   min-height: 18px;
-  color: var(--accent);
+  color: var(--ui-accent, var(--accent));
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .queue-progress[hidden] {
@@ -2782,12 +2784,15 @@ body.mailbox-controls-collapsed .mailbox-panel {
   width: 0%;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), #15a1a1);
+  background: var(--ui-accent, var(--accent));
   transition: width .18s ease;
 }
 
 .queue-progress em {
   font-style: normal;
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted, var(--muted));
   white-space: nowrap;
 }
 
@@ -2834,7 +2839,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   margin: 12px 0;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .login-stats span,
@@ -3258,7 +3263,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 }
 
 .mail-item:hover {
-  transform: translateY(-1px);
+  border-color: rgba(47, 117, 255, 0.34);
   box-shadow: 0 6px 14px rgba(47, 117, 255, 0.07);
 }
 
@@ -3314,14 +3319,13 @@ body.mailbox-controls-collapsed .mailbox-panel {
   color: var(--danger);
   background: rgba(212, 61, 81, 0.1);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
-  transition: background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast);
+  transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
 }
 
 .mail-delete-one:hover {
-  background: rgba(212, 61, 81, 0.18);
-  transform: scale(1.06);
+  background: rgba(212, 61, 81, 0.2);
 }
 
 .mail-item-top strong,
@@ -3350,7 +3354,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   color: #315982;
   font-size: 10px;
   line-height: 1.45;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .mail-item-top em {
@@ -3403,7 +3407,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
     linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.34)),
     radial-gradient(circle at 50% 36%, rgba(47, 117, 255, 0.08), transparent 28%);
   color: #8fa0ba;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .detail-meta {
@@ -3545,7 +3549,7 @@ label span {
   color: var(--muted);
   font-size: 12px;
   margin: 0 0 6px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .wide-label {
@@ -3672,7 +3676,7 @@ label span {
 .health-hero p {
   margin: 6px 0 0;
   color: var(--muted);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .health-kv {
@@ -3716,7 +3720,7 @@ label span {
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -3770,7 +3774,7 @@ label span {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.55;
 }
 
@@ -3832,7 +3836,7 @@ body.modal-open {
 .modal-field span {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .modal-file {
@@ -3916,7 +3920,7 @@ body.modal-open {
   background: rgba(246, 250, 255, 0.74);
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.45;
 }
 
@@ -3946,7 +3950,7 @@ body.modal-open {
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 600;
   letter-spacing: 0;
 }
 
@@ -4047,10 +4051,12 @@ body.modal-open {
 .account-stat,
 .account-import-panel,
 .account-online-panel {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--ui-border, var(--line));
+  border-radius: var(--ui-panel-radius, var(--radius));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.88));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 32%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent);
 }
 
 .account-risk-note {
@@ -4085,36 +4091,53 @@ body.modal-open {
 }
 
 .account-stat span {
-  color: var(--muted);
+  color: var(--ui-muted, var(--muted));
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .account-stat strong {
-  color: var(--ink);
+  color: var(--ui-text, var(--ink));
   font-size: 26px;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .account-stat.premium {
-  border-color: rgba(47, 117, 255, 0.22);
-  background: rgba(237, 245, 255, 0.84);
+  border-color: color-mix(in srgb, var(--ui-accent, var(--accent)) 28%, var(--ui-border, var(--line)));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.9));
+}
+
+.account-stat.premium strong {
+  color: var(--ui-accent, var(--accent));
 }
 
 .account-stat.promo {
-  border-color: rgba(16, 185, 129, 0.26);
-  background: rgba(236, 253, 245, 0.86);
+  border-color: color-mix(in srgb, var(--ui-success, var(--ok)) 28%, var(--ui-border, var(--line)));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.9));
+}
+
+.account-stat.promo strong {
+  color: var(--ui-success, var(--ok));
 }
 
 .account-stat.danger {
-  border-color: rgba(212, 61, 81, 0.24);
-  background: rgba(255, 245, 247, 0.84);
+  border-color: color-mix(in srgb, var(--ui-danger, var(--danger)) 28%, var(--ui-border, var(--line)));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.9));
+}
+
+.account-stat.danger strong {
+  color: var(--ui-danger, var(--danger));
 }
 
 .account-stat.warning {
-  border-color: rgba(214, 158, 46, 0.24);
-  background: rgba(255, 250, 235, 0.9);
+  border-color: color-mix(in srgb, var(--ui-warning, #b86b08) 28%, var(--ui-border, var(--line)));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.9));
+}
+
+.account-stat.warning strong {
+  color: var(--ui-warning, #b86b08);
 }
 
 .account-manager-grid {
@@ -4136,7 +4159,7 @@ body.modal-open {
   gap: 5px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .account-import-panel textarea,
@@ -4197,7 +4220,7 @@ body.modal-open {
   background: rgba(229, 237, 248, 0.76);
   color: #5f7191;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -4232,7 +4255,7 @@ body.modal-open {
   background: rgba(244, 249, 255, 0.96);
   color: #51627a;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .account-table td strong,
@@ -4268,7 +4291,7 @@ body.modal-open {
   padding: 0 8px;
   border-radius: 999px;
   font-size: 11px !important;
-  font-weight: 900 !important;
+  font-weight: 600 !important;
 }
 
 .account-status.status-free {
@@ -4330,7 +4353,7 @@ body.modal-open {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   background: rgba(100, 116, 139, 0.12);
   color: #475569 !important;
 }
@@ -4399,7 +4422,7 @@ body.modal-open {
 .mailbox-manager-brand strong {
   color: var(--ink);
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .mailbox-manager-brand em {
@@ -4522,7 +4545,7 @@ body.modal-open {
   background: rgba(255, 255, 255, 0.62);
   color: #73839c;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -4628,7 +4651,7 @@ body.modal-open {
   background: rgba(236, 246, 255, 0.96);
   color: #60708a;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .mailbox-manager-table tr:last-child td {
@@ -4683,7 +4706,7 @@ body.modal-open {
 .mailbox-email em {
   color: var(--danger);
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .mailbox-secret {
@@ -4768,7 +4791,7 @@ body.modal-open {
   margin-right: auto;
   color: var(--muted);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .mailbox-manager-pagination select {
@@ -4867,7 +4890,6 @@ body.modal-open {
   border-color: rgba(47, 117, 255, 0.32);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 12px 26px rgba(47, 117, 255, 0.11);
-  transform: translateY(-2px);
 }
 
 .plugin-card span {
@@ -4879,7 +4901,7 @@ body.modal-open {
   background: rgba(47, 117, 255, 0.1);
   color: var(--accent);
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .plugin-card strong {
@@ -4993,10 +5015,12 @@ body.modal-open {
 .dashboard-insight-card {
   min-height: 96px;
   padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--ui-border, var(--line));
+  border-radius: var(--ui-panel-radius, var(--radius));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.92));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 32%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent);
   display: grid;
   align-content: space-between;
   gap: 6px;
@@ -5005,66 +5029,67 @@ body.modal-open {
 .dashboard-risk-card {
   position: relative;
   overflow: hidden;
-  border-color: rgba(142, 165, 199, 0.34);
+  padding-left: 16px;
 }
 
 .dashboard-risk-card::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 5px;
-  background: #8ea5c7;
+  width: 3px;
+  background: var(--ui-border, #8ea5c7);
 }
 
 .dashboard-risk-card.high::before {
-  background: var(--danger);
+  background: var(--ui-danger, var(--danger));
 }
 
 .dashboard-risk-card.warning::before {
-  background: #d98218;
+  background: var(--ui-warning, #d98218);
 }
 
 .dashboard-risk-card.attention::before {
-  background: #2267ff;
+  background: var(--ui-accent, #2267ff);
 }
 
 .dashboard-risk-card.normal::before {
-  background: var(--ok);
+  background: var(--ui-success, var(--ok));
 }
 
 .dashboard-risk-card span,
 .dashboard-risk-card em,
 .dashboard-insight-card span,
 .dashboard-insight-card em {
-  color: var(--muted);
+  color: var(--ui-muted, var(--muted));
   font-size: 12px;
   font-style: normal;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.35;
 }
 
 .dashboard-risk-card strong,
 .dashboard-insight-card strong {
-  color: var(--ink);
+  color: var(--ui-text, var(--ink));
   font-size: 24px;
   line-height: 1.05;
-  letter-spacing: 0;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-risk-card.high strong {
-  color: var(--danger);
+  color: var(--ui-danger, var(--danger));
 }
 
 .dashboard-risk-card.warning strong {
-  color: #a65d0b;
+  color: var(--ui-warning, #a65d0b);
 }
 
 .dashboard-risk-card.attention strong {
-  color: #2267ff;
+  color: var(--ui-accent, #2267ff);
 }
 
 .dashboard-risk-card.normal strong {
-  color: var(--ok);
+  color: var(--ui-success, var(--ok));
 }
 
 .dashboard-kpi-grid {
@@ -5076,10 +5101,12 @@ body.modal-open {
 .dashboard-kpi {
   min-height: 102px;
   padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(247, 251, 255, 0.68));
-  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--ui-border, var(--line));
+  border-radius: var(--ui-panel-radius, var(--radius));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.92));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 32%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent);
   display: grid;
   align-content: space-between;
   gap: 6px;
@@ -5089,29 +5116,30 @@ body.modal-open {
 .dashboard-kpi em,
 .dashboard-mini-grid span,
 .dashboard-table td em {
-  color: var(--muted);
+  color: var(--ui-muted, var(--muted));
   font-size: 12px;
   font-style: normal;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .dashboard-kpi strong {
-  color: var(--ink);
-  font-size: 34px;
+  color: var(--ui-text, var(--ink));
+  font-size: 32px;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-kpi.danger strong {
-  color: var(--danger);
+  color: var(--ui-danger, var(--danger));
 }
 
 .dashboard-kpi.warning strong {
-  color: #a65d0b;
+  color: var(--ui-warning, #a65d0b);
 }
 
 .dashboard-kpi.ok strong {
-  color: var(--ok);
+  color: var(--ui-success, var(--ok));
 }
 
 .dashboard-main-grid {
@@ -5141,68 +5169,235 @@ body.modal-open {
 }
 
 .dashboard-bars {
-  min-height: 210px;
-  display: flex;
-  align-items: stretch;
-  gap: 5px;
-  overflow-x: auto;
-  padding: 8px 4px 2px;
+  min-height: 196px;
+  display: block;
+  overflow: visible;
+  padding: 2px 0 0;
 }
 
 .dashboard-bars.compact {
-  min-height: 172px;
+  min-height: 168px;
 }
 
-.dashboard-bar {
-  min-width: 28px;
-  flex: 1 0 28px;
-  display: grid;
-  grid-template-rows: 18px minmax(110px, 1fr) 18px;
-  align-items: end;
-  justify-items: center;
-  gap: 5px;
-}
-
-.dashboard-bar span,
-.dashboard-bar em {
-  color: #718299;
-  font-size: 10px;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.dashboard-bar i {
-  width: 100%;
-  min-height: 2px;
-  border-radius: 5px 5px 2px 2px;
-  background: linear-gradient(180deg, #ff6b7c, #d43d51);
-  box-shadow: 0 8px 18px rgba(212, 61, 81, 0.18);
-}
-
-.dashboard-bars.compact .dashboard-bar {
-  grid-template-rows: 18px minmax(78px, 1fr) 18px;
-}
-
-.dashboard-bars.compact .dashboard-bar i {
-  background: linear-gradient(180deg, #43a4ff, #2267ff);
-  box-shadow: 0 8px 18px rgba(34, 103, 255, 0.16);
-}
-
-.dashboard-rank-list {
+.dashboard-spline {
+  --spline-color: var(--ui-accent, var(--accent));
   display: grid;
   gap: 8px;
 }
 
+.dashboard-spline[data-tone="danger"] {
+  --spline-color: var(--ui-danger, var(--danger));
+}
+
+.dashboard-spline[data-tone="warning"] {
+  --spline-color: var(--ui-warning, #b86b08);
+}
+
+.dashboard-spline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dashboard-spline-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--ui-muted, var(--muted));
+}
+
+.dashboard-spline-stats strong {
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ui-text, var(--ink));
+  margin-left: 3px;
+}
+
+.dashboard-spline-readout {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border, var(--line));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.85));
+  color: var(--ui-muted, var(--muted));
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.dashboard-spline-readout[data-hot="true"] {
+  border-color: color-mix(in srgb, var(--spline-color) 42%, var(--ui-border, var(--line)));
+  color: var(--spline-color);
+}
+
+.dashboard-spline-stage {
+  position: relative;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.dashboard-spline-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.dashboard-spline-grid {
+  stroke: color-mix(in srgb, var(--ui-border, rgba(142, 165, 199, 0.34)) 82%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.dashboard-spline-grid.is-base {
+  stroke-dasharray: none;
+  stroke: color-mix(in srgb, var(--ui-border, rgba(142, 165, 199, 0.45)) 100%, transparent);
+}
+
+.dashboard-spline-axis {
+  fill: var(--ui-muted, var(--muted));
+  font-family: var(--ui-font-mono, var(--mono));
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-spline-stop-top {
+  stop-color: var(--spline-color);
+  stop-opacity: 0.16;
+}
+
+.dashboard-spline-stop-bot {
+  stop-color: var(--spline-color);
+  stop-opacity: 0.01;
+}
+
+.dashboard-spline-area {
+  pointer-events: none;
+}
+
+.dashboard-spline-line {
+  fill: none;
+  stroke: var(--spline-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.dashboard-spline-node {
+  fill: var(--ui-surface, #ffffff);
+  stroke: var(--spline-color);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.dashboard-spline-hover {
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+
+.dashboard-spline-hover[data-active="true"] {
+  opacity: 1;
+}
+
+.dashboard-spline-guide {
+  stroke: color-mix(in srgb, var(--spline-color) 42%, var(--ui-border, rgba(142, 165, 199, 0.5)));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.dashboard-spline-dot {
+  fill: var(--ui-surface, #ffffff);
+  stroke: var(--spline-color);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.dashboard-spline-badge {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--spline-color) 32%, var(--ui-border, var(--line)));
+  background: var(--ui-surface, #ffffff);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent),
+    0 4px 12px color-mix(in srgb, var(--ui-text, #131b26) 10%, transparent);
+  white-space: nowrap;
+}
+
+.dashboard-spline-badge[hidden] {
+  display: none;
+}
+
+.dashboard-spline-badge[data-align="left"] {
+  transform: translate(0, calc(-100% - 10px));
+}
+
+.dashboard-spline-badge[data-align="right"] {
+  transform: translate(-100%, calc(-100% - 10px));
+}
+
+.dashboard-spline-badge em {
+  font-style: normal;
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--ui-muted, var(--muted));
+}
+
+.dashboard-spline-badge strong {
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--spline-color);
+}
+
+.dashboard-rank-list {
+  display: grid;
+  gap: 10px;
+}
+
 .dashboard-rank-list.compact {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .dashboard-rank-row {
+  --rank-rail-color: var(--ui-accent, var(--accent));
   display: grid;
-  gap: 5px;
+  gap: 6px;
 }
 
-.dashboard-rank-row div {
+.dashboard-rank-row[data-tone="warning"] {
+  --rank-rail-color: var(--ui-warning, #b86b08);
+}
+
+.dashboard-rank-row[data-tone="danger"] {
+  --rank-rail-color: var(--ui-danger, var(--danger));
+}
+
+.dashboard-rank-row .dashboard-rank-head,
+.dashboard-rank-row > div:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5219,19 +5414,32 @@ body.modal-open {
 }
 
 .dashboard-rank-row strong {
-  color: #263d5b;
-  font-weight: 850;
+  color: var(--ui-text, var(--ink));
+  font-weight: 600;
 }
 
 .dashboard-rank-row span {
-  color: var(--accent);
-  font-weight: 900;
+  color: var(--rank-rail-color);
+  font-family: var(--ui-font-mono, var(--mono));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.dashboard-rank-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-border, rgba(142, 165, 199, 0.36)) 82%, transparent);
+  overflow: hidden;
 }
 
 .dashboard-rank-row i {
-  height: 6px;
+  display: block;
+  height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #43a4ff, #2267ff);
+  background: var(--rank-rail-color);
+  transition: width 240ms var(--ui-ease-out, ease);
 }
 
 .dashboard-mini-grid {
@@ -5243,17 +5451,21 @@ body.modal-open {
 .dashboard-mini-grid div {
   min-height: 64px;
   padding: 10px;
-  border: 1px solid rgba(142, 165, 199, 0.22);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--ui-border, rgba(142, 165, 199, 0.22));
+  border-radius: var(--ui-radius, var(--radius));
+  background: var(--ui-surface, rgba(255, 255, 255, 0.88));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 28%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent);
   display: grid;
   gap: 5px;
 }
 
 .dashboard-mini-grid strong {
-  color: var(--ink);
+  color: var(--ui-text, var(--ink));
   font-size: 22px;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .dashboard-table-panel {

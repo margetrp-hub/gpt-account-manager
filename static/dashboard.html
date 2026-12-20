@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
+<html lang="zh-CN" class="ui-theme" data-ui-design="ios" data-ui-material="liquid" data-ui-palette="ios" data-ui-pack="liquid" data-ui-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/kinetic.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
   <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
@@ -120,7 +121,7 @@
               <p>按本机时区汇总每日收到的 Access Deactivated / 封禁 / 停用邮件。</p>
             </div>
           </div>
-          <div id="banDailyBars" class="dashboard-bars" aria-label="每日封禁邮件趋势"></div>
+          <div id="banDailyBars" class="dashboard-bars" data-tone="danger" aria-label="每日封禁邮件趋势"></div>
         </section>
 
         <section class="panel dashboard-rank-panel">
@@ -140,7 +141,7 @@
               <p>按本机时区汇总当前工作区已缓存邮件，用来确认取信是否持续进入系统。</p>
             </div>
           </div>
-          <div id="messageDailyBars" class="dashboard-bars compact" aria-label="每日缓存邮件趋势"></div>
+          <div id="messageDailyBars" class="dashboard-bars compact" data-tone="accent" aria-label="每日缓存邮件趋势"></div>
         </section>
 
         <section class="panel dashboard-rank-panel">

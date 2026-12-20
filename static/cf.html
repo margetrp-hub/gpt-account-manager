@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" class="ui-theme" data-ui-design="glass" data-ui-material="liquid" data-ui-palette="cobalt" data-ui-mode="light">
+<html lang="zh-CN" class="ui-theme" data-ui-design="ios" data-ui-material="liquid" data-ui-palette="ios" data-ui-pack="liquid" data-ui-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/vendor/ai-design-system/core.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/vendor/ai-design-system/languages.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/vendor/ai-design-system/effects.css?v={{APP_VERSION}}">
+  <link rel="stylesheet" href="/vendor/ai-design-system/kinetic.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/styles.css?v={{APP_VERSION}}">
   <link rel="stylesheet" href="/forge-theme.css?v={{APP_VERSION}}">
   <script src="/shared/local-store.js?v={{APP_VERSION}}" defer></script>
@@ -29,21 +30,25 @@
     }
     .cf-stat-card {
       padding: 12px 14px;
-      border: 1px solid var(--lg-hairline, rgba(142, 165, 199, 0.28));
-      border-radius: 14px;
-      background: var(--lg-card-bg, rgba(255, 255, 255, 0.7));
+      border: 1px solid var(--ui-border, var(--lg-hairline, rgba(142, 165, 199, 0.28)));
+      border-radius: var(--ui-panel-radius, 12px);
+      background: var(--ui-surface, var(--lg-card-bg, rgba(255, 255, 255, 0.88)));
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 32%, transparent),
+        0 1px 2px color-mix(in srgb, var(--ui-text, #131b26) 4%, transparent);
       display: grid;
       gap: 6px;
     }
     .cf-stat-card span {
       font-size: 12px;
-      color: var(--lg-muted, #64748b);
-      font-weight: 700;
+      color: var(--ui-muted, var(--lg-muted, #64748b));
+      font-weight: 600;
     }
     .cf-stat-card strong {
       font-size: 24px;
-      font-weight: 800;
-      color: var(--lg-text, #17243b);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ui-text, var(--lg-text, #17243b));
       line-height: 1.1;
     }
     .cf-workspace {
@@ -79,9 +84,9 @@
       min-height: auto !important;
     }
     .cf-account-card.is-active {
-      border-color: var(--lg-accent, #2563eb) !important;
-      background: var(--lg-accent-soft, rgba(37, 99, 235, 0.12)) !important;
-      box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.35);
+      border-color: var(--ui-accent, var(--lg-accent, #2563eb)) !important;
+      background: color-mix(in srgb, var(--ui-accent, var(--lg-accent, #2563eb)) 7%, var(--ui-surface, var(--lg-card-bg))) !important;
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-accent, var(--lg-accent, #2563eb)) 32%, transparent);
     }
     .cf-account-card-head {
       display: flex;
