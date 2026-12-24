@@ -1,5 +1,5 @@
-@ai-design-system/tokens 1.35.0
-@ai-design-system/styles 1.35.0
+@ai-design-system/tokens 1.36.0
+@ai-design-system/styles 1.36.0
 License: MIT
-Source: https://github.com/margetrp-hub/AI-Design-System (6a11159)
+Source: https://github.com/margetrp-hub/AI-Design-System (e6615c3)
 Files: tokens.css, appearance-presets.js, core.css, languages.css, effects.css, ai.css, kinetic.css, desktop-shell.css

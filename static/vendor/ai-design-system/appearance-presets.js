@@ -735,3 +735,73 @@ export function normalizeAppearanceFontMetrics({
     tickCount,
   };
 }
+
+export const THEME_EDITOR_DEFAULTS = Object.freeze({
+  canvas: "#ffffff",
+  sidebar: "#f4f4f5",
+  surface: "#ffffff",
+  text: "#18181b",
+  accent: "#18181b",
+  border: "#e4e4e7",
+});
+
+export const THEME_EDITOR_PRESETS = Object.freeze([
+  Object.freeze({
+    id: "ink",
+    label: "墨界 Ink",
+    swatch: THEME_EDITOR_DEFAULTS.accent,
+    tokens: Object.freeze({ ...THEME_EDITOR_DEFAULTS }),
+  }),
+  Object.freeze({
+    id: "paper",
+    label: "宣纸 Paper",
+    swatch: "#8c6d46",
+    tokens: Object.freeze({
+      canvas: "#f8f5ef",
+      sidebar: "#efe9de",
+      surface: "#fffdf9",
+      text: "#2c241b",
+      accent: "#8c6d46",
+      border: "#e2d8c8",
+    }),
+  }),
+  Object.freeze({
+    id: "frost-gold",
+    label: "霜降黑金",
+    swatch: "#d9b65b",
+    tokens: Object.freeze({
+      canvas: "#0d1016",
+      sidebar: "#131722",
+      surface: "#181d2b",
+      text: "#eef2f8",
+      accent: "#d9b65b",
+      border: "#2a3142",
+    }),
+  }),
+  Object.freeze({
+    id: "liquid",
+    label: "液态晴空",
+    swatch: "#0ea5e9",
+    tokens: Object.freeze({
+      canvas: "#f4f8fc",
+      sidebar: "#eaf2fa",
+      surface: THEME_EDITOR_DEFAULTS.surface,
+      text: "#0f172a",
+      accent: "#0ea5e9",
+      border: "#d6e4f0",
+    }),
+  }),
+  Object.freeze({
+    id: "matcha",
+    label: "抹茶竹韵",
+    swatch: "#2f6f4e",
+    tokens: Object.freeze({
+      canvas: "#f4f7f4",
+      sidebar: "#e8efe9",
+      surface: THEME_EDITOR_DEFAULTS.surface,
+      text: "#1c2a22",
+      accent: "#2f6f4e",
+      border: "#d2dfd6",
+    }),
+  }),
+]);

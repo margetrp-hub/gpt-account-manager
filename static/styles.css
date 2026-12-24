@@ -1,3 +1,5 @@
+@layer legacy;
+@layer legacy {
 :root {
   color-scheme: light;
   --bg: #eaf5ff;
@@ -148,7 +150,7 @@ a {
   border-radius: var(--radius);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.62));
   box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(var(--ui-blur-lg));
   transition: border-color var(--motion-med), box-shadow var(--motion-med), background var(--motion-med);
 }
 
@@ -178,7 +180,7 @@ a {
   place-items: center;
   border-radius: 8px;
   background: linear-gradient(145deg, #28b9f2, #2478ff);
-  color: #fff;
+  color: var(--ui-surface);
   box-shadow: 0 12px 26px rgba(47, 117, 255, 0.32);
 }
 
@@ -618,7 +620,7 @@ a {
 .module-tab.active {
   min-width: 100px;
   background: linear-gradient(135deg, #43a4ff, #2267ff);
-  color: #fff;
+  color: var(--ui-surface);
   box-shadow: 0 12px 24px rgba(47, 117, 255, 0.28);
 }
 
@@ -838,13 +840,13 @@ button:disabled {
 .primary {
   border-color: transparent;
   background: linear-gradient(135deg, #3c82ff, #1f6dff);
-  color: #fff;
+  color: var(--ui-surface);
   box-shadow: 0 12px 24px rgba(47, 117, 255, 0.22);
 }
 
 .primary:hover:not(:disabled) {
   background: linear-gradient(135deg, #2b76ff, #075fd5);
-  color: #fff;
+  color: var(--ui-surface);
 }
 
 .ghost {
@@ -1674,7 +1676,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 
 .phone-flow-steps span.is-done b {
   background: #16a34a;
-  color: #fff;
+  color: var(--ui-surface);
 }
 
 .phone-mode-row,
@@ -1802,7 +1804,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 }
 
 .phone-provider-actions button.primary {
-  color: #fff;
+  color: var(--ui-surface);
 }
 
 .phone-provider-status {
@@ -1993,7 +1995,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 
 .phone-mode-tabs input:checked + span {
   background: #2563eb;
-  color: #fff;
+  color: var(--ui-surface);
   box-shadow: 0 5px 14px rgba(37, 99, 235, 0.22);
 }
 
@@ -3269,7 +3271,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
 
 .mail-item.active {
   border-color: rgba(47, 117, 255, 0.56);
-  background: #fff;
+  background: var(--ui-surface);
   box-shadow: inset 4px 0 0 var(--accent), 0 10px 20px rgba(47, 117, 255, 0.08);
 }
 
@@ -3502,7 +3504,7 @@ body.mailbox-controls-collapsed .mailbox-panel {
   max-height: 420px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 .plain-fallback {
@@ -3790,12 +3792,12 @@ body.modal-open {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--ui-z-header);
   display: grid;
   place-items: center;
   padding: 18px;
   background: rgba(23, 36, 59, 0.36);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(var(--ui-blur-sm));
 }
 
 .modal-backdrop[hidden] {
@@ -3977,12 +3979,12 @@ body.modal-open {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  z-index: 50;
+  z-index: var(--ui-z-header);
   max-width: min(420px, calc(100vw - 28px));
   padding: 12px 15px;
   border-radius: var(--radius);
-  background: #17243b;
-  color: #fff;
+  background: var(--ink, var(--ui-text));
+  color: var(--ui-surface);
   box-shadow: var(--shadow);
   opacity: 0;
   pointer-events: none;
@@ -6016,4 +6018,5 @@ body.modal-open {
   .dashboard-insight-card strong {
     font-size: 21px;
   }
+}
 }
