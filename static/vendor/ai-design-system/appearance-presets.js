@@ -144,6 +144,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "system",
     buttonFeel: "standard",
     motion: "soft",
+    density: "comfortable",
     swatches: ["#e3f0ff", "#007aff", "#081224", "#38a3ff"],
   }),
   frost: Object.freeze({
@@ -162,6 +163,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "geist",
     buttonFeel: "standard",
     motion: "soft",
+    density: "comfortable",
     swatches: ["#eef5fc", "#0e63e5", "#091120", "#5cb2ff"],
   }),
   "frost-gold": Object.freeze({
@@ -181,6 +183,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "geist",
     buttonFeel: "standard",
     motion: "soft",
+    density: "comfortable",
     swatches: ["#f7f4ec", "#b88928", "#0b0a08", "#e2be68"],
   }),
   ink: Object.freeze({
@@ -198,6 +201,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "geist",
     buttonFeel: "flat",
     motion: "crisp",
+    density: "compact",
     swatches: ["#ffffff", "#111111", "#09090b", "#f4f4f6"],
   }),
   wasteland: Object.freeze({
@@ -215,6 +219,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "space-grotesk",
     buttonFeel: "flat",
     motion: "crisp",
+    density: "compact",
     swatches: ["#eceff2", "#c45109", "#0b0e12", "#f59e0b"],
   }),
   tonal: Object.freeze({
@@ -232,6 +237,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "manrope",
     buttonFeel: "standard",
     motion: "standard",
+    density: "comfortable",
     swatches: ["#f0f4f9", "#0b57d0", "#131314", "#a8c7fa"],
   }),
   paper: Object.freeze({
@@ -249,6 +255,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "noto-serif",
     buttonFeel: "stamp",
     motion: "crisp",
+    density: "comfortable",
     swatches: ["#f6f2eb", "#b83828", "#161311", "#e37e6b"],
   }),
   atelier: Object.freeze({
@@ -266,6 +273,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "fraunces",
     buttonFeel: "tactile",
     motion: "soft",
+    density: "comfortable",
     swatches: ["#f7f6fb", "#675bb2", "#110f1a", "#c4b9ee"],
   }),
   pop: Object.freeze({
@@ -283,6 +291,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "space-grotesk",
     buttonFeel: "stamp",
     motion: "crisp",
+    density: "comfortable",
     swatches: ["#fffdf5", "#ffd400", "#121212", "#ffd400"],
   }),
   nexus: Object.freeze({
@@ -300,6 +309,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "geist",
     buttonFeel: "standard",
     motion: "crisp",
+    density: "compact",
     swatches: ["#f1f2f4", "#282828", "#121316", "#e6e6e6"],
   }),
   bento: Object.freeze({
@@ -317,6 +327,7 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "manrope",
     buttonFeel: "standard",
     motion: "soft",
+    density: "comfortable",
     swatches: ["#faf7f2", "#4f46e5", "#141210", "#818cf8"],
   }),
   obsidian: Object.freeze({
@@ -335,7 +346,26 @@ export const THEME_PACKS = Object.freeze({
     headingFont: "space-grotesk",
     buttonFeel: "flat",
     motion: "crisp",
+    density: "compact",
     swatches: ["#f3f5f9", "#6d28d9", "#000000", "#a78bfa"],
+  }),
+  base: Object.freeze({
+    id: "base",
+    label: "静序 · 纯平工作台",
+    badge: "纯平基线",
+    description: "零阴影纯平色块分区、1px 发丝边框与高可读极简工作台",
+    design: "base",
+    palette: "default",
+    mode: "light",
+    material: "solid",
+    glassVariant: "regular",
+    decoration: "none",
+    font: "manrope",
+    headingFont: "manrope",
+    buttonFeel: "standard",
+    motion: "standard",
+    density: "comfortable",
+    swatches: ["#f7f8fa", "#18191c", "#0d0e11", "#f2f3f6"],
   }),
 });
 
@@ -400,6 +430,7 @@ export const THEME_PRESETS = Object.freeze(
         headingFont: pack.headingFont,
         buttonFeel: pack.buttonFeel,
         motion: pack.motion,
+        density: pack.density,
       }),
     ]),
   ),
@@ -431,6 +462,7 @@ function packToBundle(pack) {
     headingFont: pack.headingFont,
     buttonFeel: pack.buttonFeel,
     motion: pack.motion,
+    density: pack.density,
     swatches: pack.swatches,
   });
 }

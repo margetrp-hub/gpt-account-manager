@@ -2015,7 +2015,10 @@
   @keyframes uiBurst3{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:translate(-14px,8px) scale(.2);}}
   @keyframes uiBurst4{0%{opacity:1;transform:translate(0,0) scale(1);}100%{opacity:0;transform:translate(14px,8px) scale(.2);}}
 }
+.ui-ribbed-refraction{position:relative;overflow:hidden;isolation:isolate;}
+.ui-ribbed-refraction::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,rgba(255,255,255,.16) 0 2px,rgba(255,255,255,.02) 2px 11px,rgba(0,0,0,.06) 11px 13px);mix-blend-mode:soft-light;opacity:.68;transition:opacity 240ms var(--ui-ease);}
+.ui-quiet-luxury-card{position:relative;overflow:hidden;border-radius:var(--ui-panel-radius,16px);border:1px solid color-mix(in srgb,var(--ui-ql-soft,var(--ui-border)) 58%,transparent);background:var(--ui-ql-gradient,var(--ui-surface));color:var(--ui-ql-ink,var(--ui-text));}
 @media (prefers-reduced-motion:reduce){
   .ui-liquid-btn-spinner,.ui-ripple-ring{animation:none;}
-  .ui-coin-flip,.ui-magnetic-field-inner,.ui-slide-confirm-thumb,.ui-slide-confirm-fill{transition:none;}
+  .ui-coin-flip,.ui-magnetic-field-inner,.ui-slide-confirm-thumb,.ui-slide-confirm-fill,.ui-ribbed-refraction::after{transition:none;}
 }
