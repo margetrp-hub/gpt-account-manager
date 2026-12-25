@@ -436,7 +436,9 @@ a.gam-pill-btn:active {
 
 .mailbox-manager-brand strong,
 .mailbox-side-note strong,
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   color: var(--lg-text);
 }
 
@@ -479,7 +481,6 @@ label span,
 .counter,
 .status-pill,
 .stat-value,
-.mail-code-pill,
 td,
 time {
   font-variant-numeric: lining-nums tabular-nums;
@@ -552,13 +553,11 @@ code {
 }
 
 .ok,
-.ok-text,
 .status-line.is-ok {
   color: var(--lg-success);
 }
 
 .bad,
-.bad-text,
 .danger,
 .status-line.is-error {
   color: var(--lg-danger);
@@ -1200,26 +1199,26 @@ code {
 
 @media (max-width: 720px) {
   .shell,
-  .app,
-  .gam-announcement-bar {
+.app,
+.gam-announcement-bar {
     width: calc(100vw - 14px);
     margin: 8px auto;
   }
 
   .topbar,
-  .module-tabs,
-  .toolbar,
-  .panel,
-  .search-strip,
-  .mail-list-panel,
-  .mail-detail-panel,
-  .gam-engine-modal,
-  .gam-pool-modal {
+.module-tabs,
+.toolbar,
+.panel,
+.search-strip,
+.mail-list-panel,
+.mail-detail-panel,
+.gam-engine-modal,
+.gam-pool-modal {
     border-radius: var(--radius-well);
   }
 
   .gam-engine-grid,
-  .gam-settings-layout {
+.gam-settings-layout {
     grid-template-columns: 1fr;
   }
 
@@ -1410,7 +1409,7 @@ select {
   }
 
   :root[data-theme="dark"] ::picker(select),
-  :root.ui-theme[data-ui-mode="dark"] ::picker(select) {
+:root.ui-theme[data-ui-mode="dark"] ::picker(select) {
     background: #161e2e;
     color: #f2f6fc;
   }
@@ -1776,23 +1775,21 @@ select {
 
 .gam-engine-modal,
 .gam-pool-modal,
-.gam-cmd-modal,
-.modal-card {
+.gam-cmd-modal {
   transition: transform 0.22s var(--lg-ease), opacity 0.2s var(--lg-ease);
 }
 
 @starting-style {
   .gam-engine-backdrop:not([hidden]),
-  .gam-pool-backdrop:not([hidden]),
-  .gam-cmd-backdrop:not([hidden]),
-  .modal-backdrop:not([hidden]) {
+.gam-pool-backdrop:not([hidden]),
+.gam-cmd-backdrop:not([hidden]),
+.modal-backdrop:not([hidden]) {
     opacity: 0;
   }
 
   .gam-engine-backdrop:not([hidden]) .gam-engine-modal,
-  .gam-pool-backdrop:not([hidden]) .gam-pool-modal,
-  .gam-cmd-backdrop:not([hidden]) .gam-cmd-modal,
-  .modal-backdrop:not([hidden]) .modal-card {
+.gam-pool-backdrop:not([hidden]) .gam-pool-modal,
+.gam-cmd-backdrop:not([hidden]) .gam-cmd-modal {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
@@ -1800,24 +1797,23 @@ select {
 
 @media (prefers-reduced-motion: reduce) {
   .panel::after,
-  .card::after,
-  .gam-quick-otp-card::after,
-  .gam-onboarding-card::after,
-  .gam-settings-card::after {
+.card::after,
+.gam-quick-otp-card::after,
+.gam-onboarding-card::after,
+.gam-settings-card::after {
     display: none;
   }
 
   .gam-engine-backdrop,
-  .gam-pool-backdrop,
-  .gam-cmd-backdrop,
-  .modal-backdrop,
-  .gam-engine-modal,
-  .gam-pool-modal,
-  .gam-cmd-modal,
-  .modal-card,
-  .gam-palette-chip,
-  button,
-  a {
+.gam-pool-backdrop,
+.gam-cmd-backdrop,
+.modal-backdrop,
+.gam-engine-modal,
+.gam-pool-modal,
+.gam-cmd-modal,
+.gam-palette-chip,
+button,
+a {
     transition: none !important;
     animation: none !important;
   }
@@ -1887,8 +1883,6 @@ select {
   color: var(--lg-accent);
 }
 
-.mailbox-head-counts strong,
-.mailbox-counts strong,
 #mailboxControlsToggleText,
 .language-switch span.is-active {
   color: var(--lg-accent);
@@ -1896,7 +1890,6 @@ select {
 
 .mailbox-controls-toggle,
 .inline-file-button,
-.mailbox-counts span,
 #enqueueSelectedRefreshBtn {
   background: var(--lg-well-bg);
   color: var(--lg-text);
@@ -1909,8 +1902,8 @@ select {
 
 @media (max-width: 980px) {
   .workspace,
-  .sidebar,
-  .mailbox-panel {
+.sidebar,
+.mailbox-panel {
     height: auto;
     max-height: none;
     overflow: visible;
