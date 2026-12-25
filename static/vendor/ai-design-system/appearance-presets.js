@@ -365,7 +365,7 @@ export const THEME_PACKS = Object.freeze({
     buttonFeel: "standard",
     motion: "standard",
     density: "comfortable",
-    swatches: ["#f7f8fa", "#18191c", "#0d0e11", "#f2f3f6"],
+    swatches: ["#f7f8fa", "#18191c", "#0c1018", "#f2f5fa"],
   }),
 });
 
@@ -650,7 +650,7 @@ export function applyAppearanceToRoot(state = {}, root, options = {}) {
         if (meta) {
           meta.setAttribute(
             "content",
-            options.themeColor ?? (resolvedMode === "dark" ? "#0d0e11" : "#ffffff"),
+            options.themeColor ?? (resolvedMode === "dark" ? "#0c1018" : "#ffffff"),
           );
         }
       }
