@@ -30,9 +30,11 @@
   --ui-panel-radius:12px;
   --ui-shadow:inset 0 1px 0 #ffffffcc,0 1px 2px #14171f0a,0 6px 18px -4px #14171f0a;
   --ui-shadow-sm:0 1px 2px color-mix(in srgb, var(--ui-text) 6%, transparent);
+  --ui-shadow-inset-sm:inset 0 1px 2px color-mix(in srgb, var(--ui-text) 4%, transparent);
   --ui-shadow-md:0 6px 18px -6px color-mix(in srgb, var(--ui-text) 14%, transparent);
   --ui-shadow-lg:0 16px 36px -12px color-mix(in srgb, var(--ui-text) 22%, transparent);
   --ui-shadow-focus:0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent);
+  --ui-shadow-success:0 0 0 3px color-mix(in srgb, var(--ui-success) 16%, transparent);
   --ui-shadow-danger:0 0 0 3px color-mix(in srgb, var(--ui-danger) 16%, transparent);
   --ui-shadow-accent-inset:inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 32%, transparent);
   --ui-shadow-accent-glow:0 2px 8px -2px color-mix(in srgb, var(--ui-accent) 48%, transparent);

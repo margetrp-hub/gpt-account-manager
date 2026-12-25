@@ -659,7 +659,8 @@ circle at 35% 32%,
 color-mix(in srgb, var(--ui-surface) 65%, var(--ui-orb-color)),
 var(--ui-orb-color)
 );
-box-shadow: 0 0 10px color-mix(in srgb, var(--ui-orb-color) 40%, transparent);
+--ui-orb-glow: 0 0 10px color-mix(in srgb, var(--ui-orb-color) 40%, transparent);
+box-shadow: var(--ui-orb-glow);
 }
 .ui-presence-orb[data-state="listening"] .ui-presence-orb-ring,
 .ui-presence-orb[data-state="thinking"] .ui-presence-orb-ring,
@@ -856,13 +857,13 @@ width: 100%;
 }
 }
 .ui-task-log .ui-button[data-variant] {
-background: #ffffff09;
+background: color-mix(in srgb, var(--task-text) 5%, transparent);
 color: var(--task-text);
-border-color: #ffffff25;
+border-color: color-mix(in srgb, var(--task-text) 18%, transparent);
 box-shadow: none;
 }
 .ui-task-log .ui-button[data-variant]:hover {
-background: #ffffff18;
+background: color-mix(in srgb, var(--task-text) 12%, transparent);
 }
 .ui-ghost-input-wrap {
 display: grid;
